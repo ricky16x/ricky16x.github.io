@@ -1,0 +1,21 @@
+{
+  "name": "ricky16x.github.io",
+  "version": "1.0.0",
+  "description": "A lightweight, static portfolio website that mimics a Linux terminal environment. It is designed for GitHub Pages and can be customized with profile data, technical skills, and sample project entries without requiring a backend or build tooling.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricky16x/ricky16x.github.io.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ricky16x/ricky16x.github.io/issues"
+  },
+  "homepage": "https://github.com/ricky16x/ricky16x.github.io#readme"
+}
