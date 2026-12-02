@@ -35,8 +35,8 @@ const QUICK_COMMANDS = [
   'help',
   'neofetch',
   'projects',
+  'project tickr',
   'project deferra',
-  'experience',
   'cd projects',
   'sudo hire-me',
 ];
@@ -253,7 +253,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           { text: `Role:     Backend Engineer / Systems Builder`, tone: 'normal' },
           { text: `Intern:   Vibrant Biosolutions (Java/Spring Boot/PostgreSQL)`, tone: 'normal' },
           { text: `Research: Network Security Lab (NDSS 2027 submission)`, tone: 'normal' },
-          { text: `Flagship: Deferra (8-svc BNPL) • Verdis-Go (79K req/s)`, tone: 'normal' },
+          { text: `Flagship: TICKR (12-svc) • Deferra (8-svc) • Verdis-Go (79K/s)`, tone: 'normal' },
           { text: `Ratings:  LeetCode Knight (2003) • JEE Main Top 1%`, tone: 'success' },
         ]);
         return;
@@ -287,7 +287,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         pushEntry(trimmed, [
           { text: '[sudo] password for recruiter: ********', tone: 'muted' },
           { text: '✓ Verified: Strong fundamentals in Go, Java/Spring Boot, C++17, PostgreSQL', tone: 'success' },
-          { text: '✓ Verified: 8-service BNPL platform + 79K req/s Redis clone + NDSS 2027 paper', tone: 'success' },
+          { text: '✓ Verified: TICKR (12-svc trading engine) + Deferra + Verdis-Go (79K/s)', tone: 'success' },
           { text: `Reach out at ${PROFILE.email} or ${PROFILE.phone}`, tone: 'accent' },
         ]);
         return;

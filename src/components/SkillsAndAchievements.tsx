@@ -18,7 +18,7 @@ export const SkillsAndAchievements: React.FC = () => {
       : SKILL_GROUPS.filter((g) => g.category === activeCategory);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6">
+    <div className="animate-fade-up mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6">
       {/* Skills */}
       <section>
         <div className="flex flex-col justify-between gap-4 border-b border-zinc-800 pb-6 md:flex-row md:items-end">
@@ -58,7 +58,7 @@ export const SkillsAndAchievements: React.FC = () => {
             {visibleGroups.map((group) => (
               <div
                 key={group.category}
-                className="rounded-xl border border-zinc-800 bg-zinc-900/35 p-5"
+                className="card-flashy rounded-xl border border-zinc-800 bg-zinc-900/40 p-5"
               >
                 <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider accent-text">
                   <Layers className="h-3.5 w-3.5" />
@@ -111,7 +111,7 @@ export const SkillsAndAchievements: React.FC = () => {
           {ACHIEVEMENTS.map((item) => (
             <div
               key={item.title}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/35 p-5"
+              className="card-flashy rounded-xl border border-zinc-800 bg-zinc-900/40 p-5"
             >
               <div className="flex items-center justify-between">
                 <span className="font-mono text-xs text-zinc-400">{item.title}</span>

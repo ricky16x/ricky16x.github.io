@@ -66,7 +66,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'nav-projects',
         label: 'Go to Projects & Labs',
-        subtitle: 'Interactive Deferra, Verdis-Go, CipherChat simulators',
+        subtitle: 'Interactive TICKR, Deferra, Verdis-Go, CipherChat simulators',
         group: 'Pages',
         icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
         action: () => {

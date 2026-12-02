@@ -12,6 +12,7 @@ import { PROJECTS, Project } from '../data/portfolio';
 import {
   CipherChatPlayground,
   DeferraPlayground,
+  TickrPlayground,
   VerdisPlayground,
 } from './Playgrounds';
 
@@ -41,7 +42,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onOpenTerminal
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <section className="animate-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="flex flex-col justify-between gap-4 border-b border-zinc-800 pb-6 md:flex-row md:items-end">
         <div>
           <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
@@ -81,7 +82,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onOpenTerminal
           return (
             <article
               key={project.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/35 p-6 transition hover:border-zinc-700"
+              className="card-flashy rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 backdrop-blur"
             >
               <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                 <div className="max-w-3xl">
@@ -147,6 +148,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onOpenTerminal
               </div>
 
               {/* Interactive Playground for flagship systems */}
+              {project.id === 'tickr' && (
+                <div className="mt-5">
+                  <TickrPlayground />
+                </div>
+              )}
               {project.id === 'deferra' && (
                 <div className="mt-5">
                   <DeferraPlayground />

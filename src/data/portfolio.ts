@@ -37,12 +37,12 @@ export const PROFILE = {
   handle: 'ricky16x',
   title: 'Backend Engineer & Systems Builder',
   eyebrow: 'backend engineer / systems builder',
-  headline: 'Engineering resilient backends, distributed ledgers, and low-latency systems.',
+  headline: 'Engineering high-throughput trading engines, distributed ledgers, and low-latency systems.',
   summary:
-    'Computer Science undergraduate at IIIT Delhi focused on backend microservices, distributed systems, database internals, and security research.',
+    'Computer Science undergraduate at IIIT Delhi focused on backend microservices, matching engines, distributed systems, database internals, and security research.',
   aboutParagraphs: [
     'I’m a Computer Science & Engineering undergraduate at IIIT Delhi (2023–2027) building software that handles concurrency, financial correctness, persistence, and observability under real load.',
-    'From an 8-service BNPL platform with double-entry ledgers and transactional outboxes to a 79K req/s Redis-compatible store in Go and an A* NDSS 2027 security paper submission, I care about systems that work cleanly at scale.',
+    'From a 12-service trading platform (TICKR) and an 8-service BNPL ledger (Deferra) to a 79K req/s Redis-compatible store (Verdis-Go) and an A* NDSS 2027 paper submission, I build systems engineered for zero-drift reliability.',
   ],
   email: 'rounak23449@iiitd.ac.in',
   phone: '+91 7982542472',
@@ -84,6 +84,52 @@ export interface Project {
 }
 
 export const PROJECTS: Project[] = [
+  {
+    id: 'tickr',
+    name: 'TICKR',
+    tagline: '12-Service Trading & Market-Simulation Platform',
+    summary:
+      '12-service trading platform in Go & Next.js with a single-writer actor matching engine, fixed-point int64 arithmetic, and immutable double-entry PostgreSQL ledger.',
+    description:
+      'Engineered a 12-service trading and market-simulation platform with a single-writer actor matching engine, snapshot and ordered command-log crash recovery, fixed-point int64 arithmetic, and an immutable double-entry PostgreSQL ledger.',
+    stack: ['Go', 'Next.js', 'PostgreSQL', 'Kafka', 'RabbitMQ', 'Redis', 'Docker'],
+    features: [
+      'Single-writer actor matching engine with snapshot & ordered command-log crash recovery and fixed-point int64 arithmetic',
+      'Immutable double-entry PostgreSQL ledger with deadlock-free sorted FOR UPDATE balance reservations',
+      'Key-sharded Kafka consumers across 15 topics fed by transactional outboxes and SHA-256 idempotency keys',
+      'Publisher-confirmed RabbitMQ workers with dead-letter queue (DLQ) redrive pipelines',
+    ],
+    metrics: [
+      { label: 'Architecture', value: '12 Services', detail: 'Go + Next.js + Docker' },
+      { label: 'Event Mesh', value: '15 Topics', detail: 'Key-sharded Kafka' },
+      { label: 'Precision', value: 'int64', detail: 'Fixed-point arithmetic' },
+      { label: 'Reliability', value: 'DLQ + Outbox', detail: 'SHA-256 idempotency' },
+    ],
+    architecture: [
+      {
+        title: '1. Sorted Reservations',
+        detail: 'Deadlock-free sorted FOR UPDATE locks reserve funds with SHA-256 idempotency keys.',
+      },
+      {
+        title: '2. Single-Writer Actor',
+        detail: 'Deterministic matching engine processes orders lock-free with int64 fixed-point math.',
+      },
+      {
+        title: '3. Command Log & Ledger',
+        detail: 'Ordered command-log + snapshots enable crash recovery alongside an immutable double-entry ledger.',
+      },
+      {
+        title: '4. Kafka & RabbitMQ Mesh',
+        detail: 'Transactional outbox fans out to 15 key-sharded Kafka topics and publisher-confirmed RabbitMQ DLQ workers.',
+      },
+    ],
+    github: 'https://github.com/ricky16x',
+    demo: '',
+    startDate: '2026',
+    endDate: '2026',
+    notes: '12-service distributed trading & market simulation built for deterministic matching and crash recovery.',
+    category: 'Distributed Systems',
+  },
   {
     id: 'deferra',
     name: 'Deferra',
@@ -429,7 +475,7 @@ export const TERMINAL_COMMANDS = [
   { command: 'about', description: 'Display engineering introduction' },
   { command: 'skills', description: 'List technical skills by category' },
   { command: 'projects', description: 'List all featured projects' },
-  { command: 'project <name>', description: 'Inspect a project (e.g. project deferra)' },
+  { command: 'project <name>', description: 'Inspect a project (e.g. project tickr, project deferra)' },
   { command: 'experience', description: 'Display internship & research experience' },
   { command: 'education', description: 'Display academic background' },
   { command: 'achievements', description: 'Display LeetCode, NDSS paper & exam ranks' },

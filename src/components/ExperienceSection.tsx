@@ -4,7 +4,7 @@ import { EXPERIENCES } from '../data/portfolio';
 
 export const ExperienceSection: React.FC = () => {
   return (
-    <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <section className="animate-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="border-b border-zinc-800 pb-6">
         <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
           Experience &amp; Research
@@ -21,7 +21,7 @@ export const ExperienceSection: React.FC = () => {
           return (
             <article
               key={exp.id}
-              className="flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/35 p-6 transition hover:border-zinc-700"
+              className="card-flashy flex flex-col justify-between rounded-xl border border-zinc-800 bg-zinc-900/40 p-6 backdrop-blur"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">

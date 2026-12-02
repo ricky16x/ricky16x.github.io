@@ -1,5 +1,216 @@
 import React, { useState } from 'react';
-import { Play, RotateCcw, Lock, Database, Layers } from 'lucide-react';
+import { Play, RotateCcw, Lock, Database, Layers, Activity } from 'lucide-react';
+
+interface OrderLevel {
+  priceCents: number;
+  qty: number;
+}
+
+export const TickrPlayground: React.FC = () => {
+  const [bids, setBids] = useState<OrderLevel[]>([
+    { priceCents: 18420, qty: 15 },
+    { priceCents: 18400, qty: 30 },
+  ]);
+  const [asks, setAsks] = useState<OrderLevel[]>([
+    { priceCents: 18450, qty: 12 },
+    { priceCents: 18480, qty: 25 },
+  ]);
+  const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
+  const [priceCents, setPriceCents] = useState(18450);
+  const [qty, setQty] = useState(8);
+  const [seq, setSeq] = useState(1042);
+  const [lastMatch, setLastMatch] = useState<{
+    filled: number;
+    execPrice: number;
+    topic: string;
+    hash: string;
+  }>({
+    filled: 10,
+    execPrice: 18440,
+    topic: 'tickr.orders.matched [p3/15]',
+    hash: '9f86d081884c7d65',
+  });
+
+  const submitOrder = () => {
+    const nextSeq = seq + 1;
+    setSeq(nextSeq);
+    const pseudoSha = ((nextSeq * 2654435761) >>> 0).toString(16).padStart(8, '0') + 'a4c1e90b';
+
+    if (side === 'BUY') {
+      const bestAsk = asks[0];
+      if (bestAsk && priceCents >= bestAsk.priceCents) {
+        const filled = Math.min(qty, bestAsk.qty);
+        const remAsk = bestAsk.qty - filled;
+        const remQty = qty - filled;
+        setAsks((prev) =>
+          remAsk > 0 ? [{ ...bestAsk, qty: remAsk }, ...prev.slice(1)] : prev.slice(1)
+        );
+        if (remQty > 0) {
+          setBids((prev) =>
+            [{ priceCents, qty: remQty }, ...prev].sort((a, b) => b.priceCents - a.priceCents).slice(0, 4)
+          );
+        }
+        setLastMatch({
+          filled,
+          execPrice: bestAsk.priceCents,
+          topic: `tickr.orders.matched [p${nextSeq % 15}/15]`,
+          hash: pseudoSha,
+        });
+      } else {
+        setBids((prev) =>
+          [{ priceCents, qty }, ...prev].sort((a, b) => b.priceCents - a.priceCents).slice(0, 4)
+        );
+        setLastMatch({
+          filled: 0,
+          execPrice: priceCents,
+          topic: `tickr.book.resting [p${nextSeq % 15}/15]`,
+          hash: pseudoSha,
+        });
+      }
+    } else {
+      const bestBid = bids[0];
+      if (bestBid && priceCents <= bestBid.priceCents) {
+        const filled = Math.min(qty, bestBid.qty);
+        const remBid = bestBid.qty - filled;
+        const remQty = qty - filled;
+        setBids((prev) =>
+          remBid > 0 ? [{ ...bestBid, qty: remBid }, ...prev.slice(1)] : prev.slice(1)
+        );
+        if (remQty > 0) {
+          setAsks((prev) =>
+            [{ priceCents, qty: remQty }, ...prev].sort((a, b) => a.priceCents - b.priceCents).slice(0, 4)
+          );
+        }
+        setLastMatch({
+          filled,
+          execPrice: bestBid.priceCents,
+          topic: `tickr.orders.matched [p${nextSeq % 15}/15]`,
+          hash: pseudoSha,
+        });
+      } else {
+        setAsks((prev) =>
+          [{ priceCents, qty }, ...prev].sort((a, b) => a.priceCents - b.priceCents).slice(0, 4)
+        );
+        setLastMatch({
+          filled: 0,
+          execPrice: priceCents,
+          topic: `tickr.book.resting [p${nextSeq % 15}/15]`,
+          hash: pseudoSha,
+        });
+      }
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-zinc-800 bg-zinc-950/90 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+        <div className="flex items-center gap-2 font-mono text-xs font-semibold accent-text">
+          <Activity className="h-3.5 w-3.5" />
+          <span>Interactive Single-Writer Actor Matching Engine (int64 Cents)</span>
+        </div>
+        <span className="font-mono text-[11px] text-zinc-400">
+          cmd_log seq #{seq}
+        </span>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 font-mono text-xs">
+          <button
+            type="button"
+            onClick={() => setSide('BUY')}
+            className={`rounded-md px-3 py-1 transition ${
+              side === 'BUY' ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400'
+            }`}
+          >
+            BUY
+          </button>
+          <button
+            type="button"
+            onClick={() => setSide('SELL')}
+            className={`rounded-md px-3 py-1 transition ${
+              side === 'SELL' ? 'bg-rose-500/20 text-rose-300' : 'text-zinc-400'
+            }`}
+          >
+            SELL
+          </button>
+        </div>
+
+        <label className="font-mono text-[11px] text-zinc-400">
+          Price (int64 cents)
+          <input
+            type="number"
+            step={10}
+            value={priceCents}
+            onChange={(e) => setPriceCents(Number(e.target.value))}
+            className="mt-1 block w-28 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-white outline-none focus:border-zinc-600"
+          />
+        </label>
+
+        <label className="font-mono text-[11px] text-zinc-400">
+          Qty
+          <input
+            type="number"
+            min={1}
+            max={100}
+            value={qty}
+            onChange={(e) => setQty(Math.max(1, Number(e.target.value)))}
+            className="mt-1 block w-20 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-white outline-none focus:border-zinc-600"
+          />
+        </label>
+
+        <button
+          type="button"
+          onClick={submitOrder}
+          className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold text-zinc-950 transition hover:brightness-110"
+          style={{ backgroundColor: 'var(--accent)' }}
+        >
+          <Play className="h-3 w-3" />
+          <span>Match Order</span>
+        </button>
+      </div>
+
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px]">
+          <div className="mb-1.5 text-zinc-500">ORDER BOOK (FIXED-POINT INT64)</div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="text-[10px] text-emerald-400">BIDS</div>
+              {bids.map((b, i) => (
+                <div key={i} className="flex justify-between text-zinc-300">
+                  <span>{b.priceCents}¢</span>
+                  <span>×{b.qty}</span>
+                </div>
+              ))}
+            </div>
+            <div>
+              <div className="text-[10px] text-rose-400">ASKS</div>
+              {asks.map((a, i) => (
+                <div key={i} className="flex justify-between text-zinc-300">
+                  <span>{a.priceCents}¢</span>
+                  <span>×{a.qty}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px] text-zinc-300">
+          <div className="text-zinc-500">OUTBOX &amp; LEDGER EVENT</div>
+          <div className="mt-1">
+            Status:{' '}
+            <span className={lastMatch.filled > 0 ? 'text-emerald-400' : 'accent-text'}>
+              {lastMatch.filled > 0
+                ? `FILLED ${lastMatch.filled} @ ${lastMatch.execPrice}¢`
+                : `RESTING @ ${lastMatch.execPrice}¢`}
+            </span>
+          </div>
+          <div className="mt-0.5 text-zinc-400">Kafka: {lastMatch.topic}</div>
+          <div className="mt-0.5 text-zinc-400">SHA-256: {lastMatch.hash}</div>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 function hashKeyToShard(key: string): number {
   let h = 0;
