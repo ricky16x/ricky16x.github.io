@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { X, Trash2 } from 'lucide-react';
+import { X, Trash2, Terminal as TerminalIcon, Maximize2, Minimize2 } from 'lucide-react';
 import {
   ACHIEVEMENTS,
   EDUCATION,
@@ -13,12 +13,15 @@ import {
   ThemeId,
 } from '../data/portfolio';
 
+export type PageRoute = '/' | '/projects' | '/experience' | '/about';
+
 interface TerminalModalProps {
   open: boolean;
   initialCommand?: string;
   theme: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
   onCopy: (text: string, label: string) => void;
+  onNavigate: (route: PageRoute) => void;
   onClose: () => void;
 }
 
@@ -34,7 +37,7 @@ const QUICK_COMMANDS = [
   'projects',
   'project deferra',
   'experience',
-  'skills',
+  'cd projects',
   'sudo hire-me',
 ];
 
@@ -44,12 +47,16 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   theme,
   onThemeChange,
   onCopy,
+  onNavigate,
   onClose,
 }) => {
   const [entries, setEntries] = useState<OutputEntry[]>([]);
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState(-1);
+  const [minimized, setMinimized] = useState(false);
+  const [maximized, setMaximized] = useState(false);
+
   const nextId = useRef(1);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -79,6 +86,28 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         return;
       }
 
+      if (cmd === 'cd') {
+        const target = arg.toLowerCase().replace(/^\//, '');
+        if (!target || target === '~' || target === 'home') {
+          onNavigate('/');
+          pushEntry(trimmed, [{ text: 'Navigated to / (Overview)', tone: 'success' }]);
+        } else if (target === 'projects' || target === 'project') {
+          onNavigate('/projects');
+          pushEntry(trimmed, [{ text: 'Navigated to /projects', tone: 'success' }]);
+        } else if (target === 'experience' || target === 'research') {
+          onNavigate('/experience');
+          pushEntry(trimmed, [{ text: 'Navigated to /experience', tone: 'success' }]);
+        } else if (target === 'about' || target === 'skills' || target === 'resume') {
+          onNavigate('/about');
+          pushEntry(trimmed, [{ text: 'Navigated to /about', tone: 'success' }]);
+        } else {
+          pushEntry(trimmed, [
+            { text: `cd: no such page "${arg}". Try: ~, projects, experience, about`, tone: 'warn' },
+          ]);
+        }
+        return;
+      }
+
       if (cmd === 'help') {
         pushEntry(trimmed, [
           { text: 'Available commands:', tone: 'accent' },
@@ -86,6 +115,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             text: `  ${c.command.padEnd(18, ' ')} ${c.description}`,
             tone: 'normal' as const,
           })),
+          { text: '  cd <page>          Navigate pages (~ | projects | experience | about)', tone: 'normal' },
         ]);
         return;
       }
@@ -281,7 +311,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
       if (cmd === 'ls') {
         pushEntry(trimmed, [
-          { text: 'about.txt   skills.txt   projects.json   RounakDeyResume.pdf', tone: 'normal' },
+          { text: 'overview/   projects/   experience/   about/   RounakDeyResume.pdf', tone: 'normal' },
         ]);
         return;
       }
@@ -305,20 +335,23 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         { text: `Command not found: ${cmd}. Type "help" to see available commands.`, tone: 'warn' },
       ]);
     },
-    [onClose, onCopy, onThemeChange, pushEntry, theme]
+    [onClose, onCopy, onNavigate, onThemeChange, pushEntry, theme]
   );
 
   useEffect(() => {
     if (!open) return;
-    setEntries([
-      {
-        id: 0,
-        lines: [
-          { text: `Welcome to ${PROFILE.handle}@portfolio — interactive engineering shell.`, tone: 'accent' },
-          { text: 'Type "help" or click a quick command below. Press ESC to close.', tone: 'muted' },
-        ],
-      },
-    ]);
+    setMinimized(false);
+    if (entries.length === 0) {
+      setEntries([
+        {
+          id: 0,
+          lines: [
+            { text: `Welcome to ${PROFILE.handle}@portfolio — interactive engineering shell.`, tone: 'accent' },
+            { text: 'Type "help" or click a quick command below. Use the window dots to close, minimize, or maximize.', tone: 'muted' },
+          ],
+        },
+      ]);
+    }
     if (initialCommand) {
       window.setTimeout(() => executeCommand(initialCommand), 60);
     }
@@ -327,18 +360,53 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-  }, [entries]);
+  }, [entries, minimized]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || minimized) return;
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onEsc);
     return () => window.removeEventListener('keydown', onEsc);
-  }, [open, onClose]);
+  }, [open, minimized, onClose]);
 
   if (!open) return null;
+
+  // Minimized floating dock bar
+  if (minimized) {
+    return (
+      <div className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl border border-slate-700 bg-[#0c111b]/95 px-3 py-2 shadow-2xl backdrop-blur">
+        <button
+          type="button"
+          onClick={() => setMinimized(false)}
+          className="flex items-center gap-2 font-mono text-xs text-slate-200 hover:text-white"
+        >
+          <TerminalIcon className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
+          <span>{PROFILE.handle}@portfolio:~</span>
+          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+            minimized
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setMinimized(false)}
+          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+          title="Restore terminal"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-rose-400"
+          title="Close terminal"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      </div>
+    );
+  }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowUp') {
@@ -398,15 +466,41 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       aria-label="Interactive portfolio terminal"
     >
       <div
-        className="flex h-[34rem] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-[#080c13] shadow-2xl"
+        className={`flex flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-[#080c13] shadow-2xl transition-all duration-200 ${
+          maximized ? 'h-[92vh] w-full max-w-6xl' : 'h-[34rem] w-full max-w-3xl'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Titlebar */}
+        {/* Titlebar with working macOS window controls */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-[#0c111b] px-4 py-2.5">
           <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full bg-rose-500/80" />
-            <span className="h-3 w-3 rounded-full bg-amber-400/80" />
-            <span className="h-3 w-3 rounded-full bg-emerald-500/80" />
+            <button
+              type="button"
+              onClick={onClose}
+              title="Close terminal"
+              aria-label="Close terminal"
+              className="group flex h-3.5 w-3.5 items-center justify-center rounded-full bg-rose-500/90 transition hover:bg-rose-400"
+            >
+              <X className="h-2.5 w-2.5 text-rose-950 opacity-0 group-hover:opacity-100" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMinimized(true)}
+              title="Minimize terminal"
+              aria-label="Minimize terminal"
+              className="group flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400/90 transition hover:bg-amber-300"
+            >
+              <Minimize2 className="h-2 w-2 text-amber-950 opacity-0 group-hover:opacity-100" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMaximized((prev) => !prev)}
+              title={maximized ? 'Restore size' : 'Maximize terminal'}
+              aria-label={maximized ? 'Restore size' : 'Maximize terminal'}
+              className="group flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500/90 transition hover:bg-emerald-400"
+            >
+              <Maximize2 className="h-2 w-2 text-emerald-950 opacity-0 group-hover:opacity-100" />
+            </button>
             <span className="ml-2 font-mono text-xs text-slate-400">
               {PROFILE.handle}@portfolio:~
             </span>
@@ -484,7 +578,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="type a command (e.g. help, neofetch, project deferra)..."
+            placeholder="type a command (e.g. help, neofetch, cd projects)..."
             spellCheck={false}
             autoComplete="off"
             className="w-full bg-transparent text-slate-100 placeholder-slate-600 outline-none"

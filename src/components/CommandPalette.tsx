@@ -10,10 +10,12 @@ import {
   X,
 } from 'lucide-react';
 import { PROFILE, PROJECTS, THEMES, ThemeId } from '../data/portfolio';
+import { PageRoute } from './TerminalModal';
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
+  onNavigate: (route: PageRoute) => void;
   onOpenTerminal: (initialCmd?: string) => void;
   onThemeChange: (theme: ThemeId) => void;
   onCopy: (text: string, label: string) => void;
@@ -31,6 +33,7 @@ interface PaletteItem {
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   open,
   onClose,
+  onNavigate,
   onOpenTerminal,
   onThemeChange,
   onCopy,
@@ -50,46 +53,46 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const items: PaletteItem[] = useMemo(() => {
     const navItems: PaletteItem[] = [
       {
-        id: 'nav-projects',
-        label: 'Jump to Projects',
-        subtitle: 'Verdis-Go, CipherChat, Pesky Birds',
-        group: 'Navigation',
+        id: 'nav-home',
+        label: 'Go to Overview',
+        subtitle: 'Home page & directory',
+        group: 'Pages',
         icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
         action: () => {
-          document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
+          onNavigate('/');
+          onClose();
+        },
+      },
+      {
+        id: 'nav-projects',
+        label: 'Go to Projects & Labs',
+        subtitle: 'Interactive Deferra, Verdis-Go, CipherChat simulators',
+        group: 'Pages',
+        icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
+        action: () => {
+          onNavigate('/projects');
           onClose();
         },
       },
       {
         id: 'nav-research',
-        label: 'Jump to Research',
-        subtitle: 'Network Security Lab, IIIT Delhi',
-        group: 'Navigation',
+        label: 'Go to Experience & Research',
+        subtitle: 'Vibrant Biosolutions & Network Security Lab',
+        group: 'Pages',
         icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
         action: () => {
-          document.getElementById('research')?.scrollIntoView({ behavior: 'smooth' });
+          onNavigate('/experience');
           onClose();
         },
       },
       {
-        id: 'nav-skills',
-        label: 'Jump to Skills & Stack',
-        subtitle: 'C/C++, Golang, Java, Kafka, Redis, PostgreSQL',
-        group: 'Navigation',
+        id: 'nav-about',
+        label: 'Go to Skills & Resume',
+        subtitle: 'Technical stack, LeetCode 2003, PDF Resume',
+        group: 'Pages',
         icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
         action: () => {
-          document.getElementById('skills')?.scrollIntoView({ behavior: 'smooth' });
-          onClose();
-        },
-      },
-      {
-        id: 'nav-achievements',
-        label: 'Jump to Achievements & Education',
-        subtitle: 'LeetCode Knight (1977), Codeforces Expert (1671)',
-        group: 'Navigation',
-        icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
-        action: () => {
-          document.getElementById('achievements')?.scrollIntoView({ behavior: 'smooth' });
+          onNavigate('/about');
           onClose();
         },
       },

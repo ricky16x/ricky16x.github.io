@@ -1,17 +1,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navbar } from './components/Navbar';
-import { Hero } from './components/Hero';
+import { OverviewPage } from './components/OverviewPage';
 import { ProjectsSection } from './components/ProjectsSection';
 import { ExperienceSection } from './components/ExperienceSection';
 import { SkillsAndAchievements } from './components/SkillsAndAchievements';
 import { ContactFooter } from './components/ContactFooter';
-import { TerminalModal } from './components/TerminalModal';
+import { PageRoute, TerminalModal } from './components/TerminalModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ThemeId } from './data/portfolio';
 
 const THEME_STORAGE_KEY = 'ricky16x-portfolio-theme';
 
+function parseHashRoute(): PageRoute {
+  const hash = window.location.hash.replace(/^#/, '');
+  if (hash === '/projects' || hash === '/experience' || hash === '/about') {
+    return hash;
+  }
+  return '/';
+}
+
 export function App() {
+  const [route, setRoute] = useState<PageRoute>(parseHashRoute);
   const [theme, setTheme] = useState<ThemeId>(() => {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'obsidian' || saved === 'midnight' || saved === 'aurora') {
@@ -31,6 +40,15 @@ export function App() {
   }, [theme]);
 
   useEffect(() => {
+    const onHashChange = () => {
+      setRoute(parseHashRoute());
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -39,6 +57,12 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleNavigate = useCallback((nextRoute: PageRoute) => {
+    window.location.hash = nextRoute === '/' ? '' : nextRoute;
+    setRoute(nextRoute);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
   const handleOpenTerminal = useCallback((initialCmd?: string) => {
@@ -55,19 +79,27 @@ export function App() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#07090e] text-slate-100">
+    <div className="flex min-h-screen flex-col bg-[#09090b] text-zinc-100">
       <Navbar
+        route={route}
+        onNavigate={handleNavigate}
         theme={theme}
         onThemeChange={setTheme}
         onOpenTerminal={() => handleOpenTerminal()}
         onOpenPalette={() => setPaletteOpen(true)}
       />
 
-      <main>
-        <Hero onOpenTerminal={handleOpenTerminal} onCopy={handleCopy} />
-        <ProjectsSection onOpenTerminal={handleOpenTerminal} />
-        <ExperienceSection />
-        <SkillsAndAchievements />
+      <main className="flex-1">
+        {route === '/' && (
+          <OverviewPage
+            onNavigate={handleNavigate}
+            onOpenTerminal={handleOpenTerminal}
+            onCopy={handleCopy}
+          />
+        )}
+        {route === '/projects' && <ProjectsSection onOpenTerminal={handleOpenTerminal} />}
+        {route === '/experience' && <ExperienceSection />}
+        {route === '/about' && <SkillsAndAchievements />}
       </main>
 
       <ContactFooter
@@ -83,6 +115,7 @@ export function App() {
           setTerminalOpen(false);
           setTerminalInitialCmd(undefined);
         }}
+        onNavigate={handleNavigate}
         onThemeChange={setTheme}
         onCopy={handleCopy}
       />
@@ -90,13 +123,14 @@ export function App() {
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
+        onNavigate={handleNavigate}
         onOpenTerminal={handleOpenTerminal}
         onThemeChange={setTheme}
         onCopy={handleCopy}
       />
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-2.5 font-mono text-xs text-emerald-400 shadow-xl backdrop-blur">
+        <div className="fixed bottom-5 right-5 z-50 rounded-lg border border-zinc-700 bg-zinc-900/95 px-4 py-2.5 font-mono text-xs text-emerald-400 shadow-xl backdrop-blur">
           ✔ {toast}
         </div>
       )}
