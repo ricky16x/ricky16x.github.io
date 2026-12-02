@@ -75,12 +75,17 @@ export interface Project {
   features: string[];
   metrics: ProjectMetric[];
   architecture: ProjectArchitectureStep[];
-  github: string;
+  github?: string;
   demo: string;
-  startDate: string;
-  endDate: string;
+  startDate?: string;
+  endDate?: string;
   notes: string;
-  category: 'Distributed Systems' | 'Systems & Storage' | 'Security & Networking' | 'OOP & Simulation';
+  category:
+    | 'Distributed Systems'
+    | 'Systems & Storage'
+    | 'Security & Networking'
+    | 'OOP & Simulation'
+    | 'Games & Interactive';
 }
 
 export const PROJECTS: Project[] = [
@@ -306,6 +311,21 @@ export const PROJECTS: Project[] = [
     endDate: '2026',
     notes: 'Built as a modular game architecture with reusable game entities and render hooks.',
     category: 'OOP & Simulation',
+  },
+  {
+    id: 'delhi-exe',
+    name: 'Delhi-Exe',
+    tagline: 'Playable Browser Game',
+    summary: 'A game by Rounak, playable at delhi-exe.vercel.app.',
+    description:
+      'A game by Rounak, available to play at delhi-exe.vercel.app. Open the live build and give it a try.',
+    stack: ['Browser game'],
+    features: ['Play the live game directly from the portfolio.'],
+    metrics: [{ label: 'Status', value: 'Live', detail: 'Playable in browser' }],
+    architecture: [],
+    demo: 'https://delhi-exe.vercel.app/',
+    notes: 'Live game project.',
+    category: 'Games & Interactive',
   },
 ];
 

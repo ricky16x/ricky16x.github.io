@@ -152,7 +152,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         pushEntry(trimmed, [
           { text: 'Featured Projects (run "project <name>" for details):', tone: 'accent' },
           ...PROJECTS.map((p) => ({
-            text: `  • ${p.id.padEnd(14, ' ')} — ${p.tagline} (${p.startDate})`,
+            text: `  • ${p.id.padEnd(14, ' ')} — ${p.tagline}${p.startDate ? ` (${p.startDate})` : ''}`,
             tone: 'normal' as const,
           })),
         ]);
@@ -180,7 +180,8 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           { text: match.description, tone: 'normal' },
           { text: `Stack: ${match.stack.join(', ')}`, tone: 'muted' },
           ...match.features.map((f) => ({ text: `  ✓ ${f}`, tone: 'success' as const })),
-          { text: `GitHub: ${match.github}`, tone: 'accent' },
+          ...(match.github ? [{ text: `GitHub: ${match.github}`, tone: 'accent' as const }] : []),
+          ...(match.demo ? [{ text: `Live demo: ${match.demo}`, tone: 'accent' as const }] : []),
         ]);
         return;
       }

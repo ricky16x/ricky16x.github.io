@@ -27,6 +27,7 @@ const TICKER_ITEMS = [
   'TICKR • 12-Service Trading Engine • 15 Kafka Topics',
   'Deferra • 8-Service BNPL • 93.3 req/s • 0 Errors',
   'Verdis-Go • 79K GET req/s • 16-Way Sharded Locks',
+  'Delhi-Exe • Playable Browser Game',
   'Vibrant Biosolutions • 12+ Spring Boot APIs • 20% SQL Speedup',
   'LeetCode 2003 (Knight) • 350+ Solved',
   'NDSS 2027 • A* Research Paper (Under Review)',
@@ -199,8 +200,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                   Projects &amp; Interactive Systems Labs
                 </h3>
                 <p className="mt-1.5 text-sm text-zinc-400">
-                  Play with the live TICKR Matching Engine, Deferra BNPL double-entry ledger,
-                  Verdis-Go 16-shard RESP simulator, and CipherChat AEAD inspector.
+                  Explore the TICKR Matching Engine, Deferra ledger, Verdis-Go RESP simulator,
+                  CipherChat AEAD inspector, and Delhi-Exe browser game.
                 </p>
               </div>
               <div className="mt-4 flex flex-wrap gap-1.5 font-mono text-[11px] text-zinc-300">
@@ -210,6 +211,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5">Deferra</span>
                 <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5">Verdis-Go</span>
                 <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5">CipherChat</span>
+                <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-cyan-200">
+                  Delhi-Exe
+                </span>
               </div>
             </button>
 
