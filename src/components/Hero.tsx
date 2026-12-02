@@ -5,14 +5,13 @@ import {
   FileText,
   Mail,
   Phone,
-  Github,
-  Linkedin,
   Check,
   Copy,
   Activity,
   Cpu,
   ShieldCheck,
 } from 'lucide-react';
+import { GitHubIcon, LinkedInIcon } from './Icons';
 import { PROFILE } from '../data/portfolio';
 
 interface HeroProps {
@@ -150,7 +149,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenTerminal, onCopy }) => {
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-1.5 font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
             >
-              <Github className="h-3.5 w-3.5" />
+              <GitHubIcon className="h-3.5 w-3.5" />
               <span>GitHub</span>
             </a>
 
@@ -160,7 +159,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenTerminal, onCopy }) => {
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-1.5 font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
             >
-              <Linkedin className="h-3.5 w-3.5" />
+              <LinkedInIcon className="h-3.5 w-3.5" />
               <span>LinkedIn</span>
             </a>
           </div>
@@ -220,13 +219,13 @@ export const Hero: React.FC<HeroProps> = ({ onOpenTerminal, onCopy }) => {
 
                   <div className="rounded-xl border border-slate-800/80 bg-slate-950/70 p-3">
                     <div className="font-mono text-[11px] uppercase text-slate-400">
-                      Sharded Concurrency
+                      Deferra BNPL
                     </div>
                     <div className="mt-1 font-display text-2xl font-bold text-white">
-                      16-Way
+                      93.3 <span className="text-xs font-normal text-slate-400">req/s</span>
                     </div>
                     <div className="mt-0.5 font-mono text-[11px] text-slate-400">
-                      60–71K/s @ 500 clients
+                      8 services • 0 errors
                     </div>
                   </div>
                 </div>
@@ -254,7 +253,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenTerminal, onCopy }) => {
                   </svg>
                 </div>
 
-                {/* Competitive Programming Ratings */}
+                {/* Key Ratings & Research */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 px-3.5 py-2.5">
                     <div className="flex items-center justify-between">
@@ -263,17 +262,17 @@ export const Hero: React.FC<HeroProps> = ({ onOpenTerminal, onCopy }) => {
                         Knight
                       </span>
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-white">1977</div>
+                    <div className="mt-1 font-mono text-lg font-bold text-white">2003</div>
                   </div>
 
                   <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 px-3.5 py-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-slate-400">Codeforces</span>
-                      <span className="rounded bg-blue-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-blue-300">
-                        Expert
+                      <span className="text-xs text-slate-400">NDSS 2027</span>
+                      <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+                        A* Paper
                       </span>
                     </div>
-                    <div className="mt-1 font-mono text-lg font-bold text-white">1671</div>
+                    <div className="mt-1 font-mono text-sm font-bold text-white">Under Review</div>
                   </div>
                 </div>
               </div>

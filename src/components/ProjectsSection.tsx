@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Github,
   Layers,
   Terminal,
   ChevronDown,
@@ -8,17 +7,24 @@ import {
   CheckCircle2,
   Cpu,
 } from 'lucide-react';
+import { GitHubIcon } from './Icons';
 import { PROJECTS, Project } from '../data/portfolio';
 
 interface ProjectsSectionProps {
   onOpenTerminal: (initialCmd?: string) => void;
 }
 
-const CATEGORIES = ['All', 'Systems & Storage', 'Security & Networking', 'OOP & Simulation'] as const;
+const CATEGORIES = [
+  'All',
+  'Distributed Systems',
+  'Systems & Storage',
+  'Security & Networking',
+  'OOP & Simulation',
+] as const;
 
 export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onOpenTerminal }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  const [expandedArchId, setExpandedArchId] = useState<string | null>('verdis-go');
+  const [expandedArchId, setExpandedArchId] = useState<string | null>('deferra');
 
   const visibleProjects =
     selectedCategory === 'All'
@@ -40,8 +46,9 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onOpenTerminal
             Projects built from first principles.
           </h2>
           <p className="mt-2 max-w-2xl text-sm text-slate-400 sm:text-base">
-            From a Redis-compatible in-memory store in Go to an X25519/AES-256-GCM encrypted chat
-            server in C++17. Inspect any architecture pipeline below.
+            From an 8-service BNPL distributed ledger and a 79K req/s Redis-compatible store in Go
+            to an X25519/AES-256-GCM encrypted chat server in C++17. Inspect any architecture
+            pipeline below.
           </p>
         </div>
 
@@ -114,7 +121,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onOpenTerminal
                     rel="noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:border-slate-500 hover:bg-slate-800"
                   >
-                    <Github className="h-3.5 w-3.5" />
+                    <GitHubIcon className="h-3.5 w-3.5" />
                     <span>GitHub</span>
                   </a>
                 </div>
