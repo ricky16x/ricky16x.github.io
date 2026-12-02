@@ -1,22 +1,22 @@
 import React from 'react';
 import { Terminal, Command, Palette, FileText } from 'lucide-react';
 import { PROFILE, THEMES, ThemeId } from '../data/portfolio';
-import { PageRoute } from './TerminalModal';
+import { RouteState } from '../lib/browser';
 
 interface NavbarProps {
-  route: PageRoute;
-  onNavigate: (route: PageRoute) => void;
+  route: RouteState;
+  onNavigate: (route: RouteState) => void;
   theme: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
   onOpenTerminal: () => void;
   onOpenPalette: () => void;
 }
 
-const NAV_PAGES: { label: string; route: PageRoute }[] = [
-  { label: 'Overview', route: '/' },
-  { label: 'Projects & Labs', route: '/projects' },
-  { label: 'Experience', route: '/experience' },
-  { label: 'Skills & Resume', route: '/about' },
+const NAV_PAGES: { label: string; route: RouteState; href: string }[] = [
+  { label: 'Overview', route: { page: 'overview' }, href: '#/' },
+  { label: 'Projects', route: { page: 'projects' }, href: '#/projects' },
+  { label: 'Experience', route: { page: 'experience' }, href: '#/experience' },
+  { label: 'Skills & Resume', route: { page: 'about' }, href: '#/about' },
 ];
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -27,85 +27,97 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenTerminal,
   onOpenPalette,
 }) => {
-  const themeOrder: ThemeId[] = ['obsidian', 'midnight', 'aurora'];
+  const themeOrder: ThemeId[] = ['obsidian', 'midnight', 'aurora', 'light'];
   const nextTheme = themeOrder[(themeOrder.indexOf(theme) + 1) % themeOrder.length];
 
+  const handleLinkClick = (e: React.MouseEvent, target: RouteState) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    onNavigate(target);
+  };
+
   return (
-    <header className="sticky top-0 z-40 border-b border-zinc-800/90 bg-[#09090b]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-        <button
-          type="button"
-          onClick={() => onNavigate('/')}
-          className="group flex items-center gap-2.5 font-mono text-sm font-semibold tracking-tight text-zinc-100"
+    <header
+      className="sticky top-0 z-40 border-b"
+      style={{ backgroundColor: 'var(--bg-base)', borderColor: 'var(--border-subtle)' }}
+    >
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <a
+          href="#/"
+          onClick={(e) => handleLinkClick(e, { page: 'overview' })}
+          className="group flex items-center gap-2.5 font-mono text-sm font-semibold tracking-tight text-primary"
         >
-          <span
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-700 bg-zinc-900 text-xs transition-colors group-hover:border-zinc-500"
-            style={{ color: 'var(--accent)' }}
-          >
+          <span className="elevated-box flex h-7 w-7 items-center justify-center rounded-md border text-xs accent-text">
             &gt;_
           </span>
           <span>
             {PROFILE.handle}
-            <span className="text-zinc-500">@iiitd</span>
+            <span className="text-secondary">@iiitd</span>
           </span>
-        </button>
+        </a>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
           {NAV_PAGES.map((item) => {
-            const active = route === item.route;
+            const active = route.page === item.route.page;
             return (
-              <button
-                key={item.route}
-                type="button"
-                onClick={() => onNavigate(item.route)}
+              <a
+                key={item.href}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => handleLinkClick(e, item.route)}
                 className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
                   active
-                    ? 'bg-zinc-800/90 text-white'
-                    : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100'
+                    ? 'elevated-box border text-primary'
+                    : 'text-secondary hover:text-primary'
                 }`}
               >
                 {item.label}
-              </button>
+              </a>
             );
           })}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => onThemeChange(nextTheme)}
-            title={`Theme: ${THEMES[theme].label}`}
-            className="flex items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-700 hover:text-white"
+            title={`Theme: ${THEMES[theme].label} (click to switch to ${THEMES[nextTheme].label})`}
+            aria-label={`Switch theme, current ${THEMES[theme].label}`}
+            className="surface-card flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium text-primary transition hover:border-current"
           >
-            <Palette className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-            <span className="hidden sm:inline">{THEMES[theme].label.split(' ')[0]}</span>
+            <Palette className="h-3.5 w-3.5 accent-text" />
+            <span>{THEMES[theme].label}</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenPalette}
-            className="hidden items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5 font-mono text-xs text-zinc-300 transition hover:border-zinc-700 hover:text-white sm:flex"
+            className="surface-card flex items-center gap-1 rounded-md border px-2.5 py-1.5 font-mono text-xs text-primary transition hover:border-current"
             title="Command Palette (Ctrl/Cmd + K)"
+            aria-label="Open command palette"
           >
-            <Command className="h-3.5 w-3.5 text-zinc-400" />
-            <span>K</span>
+            <Command className="h-3.5 w-3.5 text-secondary" />
+            <span className="hidden sm:inline">K</span>
           </button>
 
           <a
             href={PROFILE.resumeUrl}
             target="_blank"
             rel="noreferrer"
-            className="hidden items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900/80 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800 lg:flex"
+            className="surface-card flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium text-primary transition hover:border-current"
+            title={`Open Resume PDF (${PROFILE.resumeUpdated})`}
+            aria-label="Open Resume PDF"
           >
-            <FileText className="h-3.5 w-3.5" style={{ color: 'var(--accent)' }} />
-            <span>PDF</span>
+            <FileText className="h-3.5 w-3.5 accent-text" />
+            <span className="hidden sm:inline">PDF</span>
           </a>
 
           <button
             type="button"
             onClick={onOpenTerminal}
-            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-semibold text-zinc-950 transition hover:opacity-90"
-            style={{ backgroundColor: 'var(--accent)' }}
+            className="accent-bg flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
           >
             <Terminal className="h-3.5 w-3.5" />
             <span>Shell</span>
@@ -114,25 +126,28 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile Nav Bar */}
-      <div className="flex gap-1 overflow-x-auto border-t border-zinc-800/80 px-4 py-2 md:hidden">
+      <nav
+        className="flex gap-1 overflow-x-auto border-t px-4 py-2 md:hidden"
+        style={{ borderColor: 'var(--border-subtle)' }}
+        aria-label="Mobile navigation"
+      >
         {NAV_PAGES.map((item) => {
-          const active = route === item.route;
+          const active = route.page === item.route.page;
           return (
-            <button
-              key={item.route}
-              type="button"
-              onClick={() => onNavigate(item.route)}
-              className={`shrink-0 rounded-md px-3 py-1 text-xs font-medium transition ${
-                active
-                  ? 'bg-zinc-800 text-white'
-                  : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+            <a
+              key={item.href}
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              onClick={(e) => handleLinkClick(e, item.route)}
+              className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+                active ? 'elevated-box border text-primary' : 'text-secondary'
               }`}
             >
               {item.label}
-            </button>
+            </a>
           );
         })}
-      </div>
+      </nav>
     </header>
   );
 };
