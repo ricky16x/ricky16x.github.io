@@ -119,8 +119,14 @@ export function App() {
       const card = (e.target as HTMLElement | null)?.closest('.card-interactive') as HTMLElement | null;
       if (!card) return;
       const rect = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      card.style.setProperty('--mx', `${x}px`);
+      card.style.setProperty('--my', `${y}px`);
+      const rx = ((0.5 - y / rect.height) * 5).toFixed(2);
+      const ry = ((x / rect.width - 0.5) * 5).toFixed(2);
+      card.style.setProperty('--rx', `${rx}deg`);
+      card.style.setProperty('--ry', `${ry}deg`);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });

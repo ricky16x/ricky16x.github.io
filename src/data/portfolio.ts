@@ -162,7 +162,7 @@ export const PROJECTS: Project[] = [
       'Load-tested across 100 merchants at 93.3 req/s with 329.84 ms p99 latency and zero errors',
     ],
     metrics: [
-      { label: 'Services / DBs', value: '8 / 5', detail: 'Isolated microservices' },
+      { label: 'Architecture', value: '8 Services', detail: 'Across 5 databases' },
       { label: 'Load Test', value: '93.3 req/s', detail: '100 merchants, 0 errors' },
       { label: 'p99 Latency', value: '329.84 ms', detail: 'Under full load' },
       { label: 'Credit Engine', value: '15 Rules', detail: 'Double-entry ledger' },

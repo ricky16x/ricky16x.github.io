@@ -12,6 +12,7 @@ import {
   Pause,
   Play,
   RefreshCw,
+  Layers,
 } from 'lucide-react';
 import {
   FORTUNE_QUOTES,
@@ -20,8 +21,10 @@ import {
   getTelHref,
   getTickerItems,
   PROFILE,
+  SKILL_GROUPS,
 } from '../data/portfolio';
 import { GitHubIcon, LinkedInIcon } from './Icons';
+import { TextScramble } from './TextScramble';
 import { RouteState } from '../lib/browser';
 
 interface OverviewPageProps {
@@ -72,7 +75,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           </div>
 
           <h1 className="font-display animate-fade-up stagger-1 animate-gradient-text mt-5 text-4xl font-bold tracking-tight sm:text-6xl">
-            {PROFILE.name}
+            <TextScramble text={PROFILE.name} triggerOnMount />
           </h1>
 
           <p className="animate-fade-up stagger-2 mt-4 text-lg leading-relaxed text-primary sm:text-xl">
@@ -88,7 +91,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <a
               href="#/projects"
               onClick={(e) => handleLinkClick(e, { page: 'projects' })}
-              className="accent-bg inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition hover:opacity-90"
+              className="accent-bg btn-press btn-liquid inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition hover:opacity-90"
             >
               <span>Explore Projects &amp; Labs</span>
               <ArrowRight className="h-4 w-4" />
@@ -297,6 +300,52 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 </p>
               </div>
             </a>
+          </div>
+        </div>
+
+        {/* Technical Skills Section */}
+        <div className="mt-12 border-t pt-8" style={{ borderColor: 'var(--border-subtle)' }}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-primary">
+                Technical Skills
+              </h2>
+              <p className="mt-1 text-sm text-secondary">
+                Core languages, backend frameworks, databases, and infrastructure tools.
+              </p>
+            </div>
+            <a
+              href="#/about"
+              onClick={(e) => handleLinkClick(e, { page: 'about' })}
+              className="inline-flex items-center gap-1.5 font-mono text-xs accent-text hover:underline"
+            >
+              <span>Ratings &amp; Resume</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SKILL_GROUPS.map((group) => (
+              <div
+                key={group.category}
+                className="surface-card card-interactive rounded-xl border p-4"
+              >
+                <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider accent-text">
+                  <Layers className="h-3.5 w-3.5" />
+                  <span>{group.category}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {group.items.map((item) => (
+                    <span
+                      key={item}
+                      className="elevated-box rounded border px-2 py-1 font-mono text-xs text-primary"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

@@ -375,9 +375,28 @@ button:disabled {
 }
 
 .card-interactive:hover {
-  transform: translateY(-4px);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
   border-color: var(--accent-border);
   box-shadow: 0 14px 32px -12px var(--accent-soft);
+}
+
+.btn-liquid {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-liquid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+  transform: translateX(-110%);
+  transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.btn-liquid:hover::after {
+  transform: translateX(110%);
 }
 
 .card-interactive:active {
