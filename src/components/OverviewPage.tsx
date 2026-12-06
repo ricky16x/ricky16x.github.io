@@ -11,8 +11,10 @@ import {
   Award,
   Pause,
   Play,
+  RefreshCw,
 } from 'lucide-react';
 import {
+  FORTUNE_QUOTES,
   getEmail,
   getPhone,
   getTelHref,
@@ -35,6 +37,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
 }) => {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [tickerPaused, setTickerPaused] = useState(false);
+  const [quoteIdx, setQuoteIdx] = useState(0);
 
   const email = getEmail();
   const phone = getPhone();
@@ -184,6 +187,38 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                 ))}
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Quick CLI & Proverb Strip */}
+        <div className="surface-card mt-6 flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
+            <span className="text-secondary">Quick shell:</span>
+            {['neofetch', 'project tickr', 'sudo hire-me'].map((cmd) => (
+              <button
+                key={cmd}
+                type="button"
+                onClick={() => onOpenTerminal(cmd)}
+                className="elevated-box btn-press rounded border px-2 py-1 text-primary hover:border-current"
+              >
+                $ {cmd}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-2 font-mono text-xs text-secondary">
+            <span key={quoteIdx} className="animate-line-in italic">
+              {FORTUNE_QUOTES[quoteIdx]}
+            </span>
+            <button
+              type="button"
+              onClick={() => setQuoteIdx((i) => (i + 1) % FORTUNE_QUOTES.length)}
+              aria-label="Next engineering proverb"
+              title="Next engineering proverb"
+              className="elevated-box btn-press shrink-0 rounded border p-1.5 text-secondary hover:border-current hover:text-primary"
+            >
+              <RefreshCw className="h-3 w-3" />
+            </button>
           </div>
         </div>
 

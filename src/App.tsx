@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUp } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { OverviewPage } from './components/OverviewPage';
 import { ProjectsSection } from './components/ProjectsSection';
@@ -52,6 +53,8 @@ export function App() {
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const mainRef = useRef<HTMLElement>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -104,6 +107,29 @@ export function App() {
     return () => window.removeEventListener('pointerdown', onPointerDown);
   }, []);
 
+  // Scroll progress bar & scroll-to-top visibility + card spotlight coordinates
+  useEffect(() => {
+    const onScroll = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - window.innerHeight;
+      setScrollProgress(max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0);
+      setShowScrollTop(window.scrollY > 320);
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      const card = (e.target as HTMLElement | null)?.closest('.card-interactive') as HTMLElement | null;
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pointermove', onPointerMove);
+    };
+  }, []);
+
   const handleNavigate = useCallback((nextRoute: RouteState) => {
     window.location.hash = buildHashUrl(nextRoute);
     setRoute(nextRoute);
@@ -142,6 +168,16 @@ export function App() {
       className="flex min-h-screen flex-col"
       style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' }}
     >
+      {/* Top Scroll Progress Bar */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed top-0 left-0 z-50 h-0.5 transition-[width] duration-100"
+        style={{
+          width: `${scrollProgress}%`,
+          backgroundColor: 'var(--accent)',
+        }}
+      />
+
       <Navbar
         route={route}
         onNavigate={handleNavigate}
@@ -203,6 +239,18 @@ export function App() {
         onThemeChange={setTheme}
         onCopy={handleCopy}
       />
+
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Scroll to top"
+          title="Back to top"
+          className="surface-card btn-press animate-toast-in fixed right-5 bottom-16 z-40 rounded-full border p-2.5 text-primary shadow-xl hover:border-current"
+        >
+          <ArrowUp className="h-4 w-4 accent-text" />
+        </button>
+      )}
 
       <div aria-live="polite" className="pointer-events-none fixed bottom-5 right-5 z-50">
         {toast && (

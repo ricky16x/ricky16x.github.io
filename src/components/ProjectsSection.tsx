@@ -5,12 +5,12 @@ import {
   ChevronDown,
   ChevronUp,
   CheckCircle2,
-  Cpu,
   ArrowLeft,
   ExternalLink,
 } from 'lucide-react';
 import { GitHubIcon } from './Icons';
 import { PROJECTS, Project } from '../data/portfolio';
+import { ArchitectureDiagram } from './ArchitectureDiagram';
 import {
   CipherChatPlayground,
   DeferraPlayground,
@@ -282,26 +282,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     </div>
                   </div>
 
-                  {isArchOpen && (
-                    <div className="elevated-box animate-expand-in rounded-lg border p-4">
-                      <div className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-secondary">
-                        <Cpu className="h-3.5 w-3.5 accent-text" />
-                        <span>Internal Request &amp; Data Flow</span>
-                      </div>
-                      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-                        {project.architecture.map((step) => (
-                          <div key={step.title} className="surface-card rounded border p-3">
-                            <div className="font-mono text-xs font-semibold accent-text">
-                              {step.title}
-                            </div>
-                            <p className="mt-1.5 text-xs leading-relaxed text-secondary">
-                              {step.detail}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                  {isArchOpen && <ArchitectureDiagram steps={project.architecture} />}
                 </div>
               )}
             </article>
