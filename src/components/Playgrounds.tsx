@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Play, RotateCcw, Lock, Database, Layers, Activity } from 'lucide-react';
 import {
   computeDeferraPlan,
@@ -28,12 +28,9 @@ export const TickrPlayground: React.FC = () => {
     execPrice: number;
     topic: string;
     hash: string;
-  }>({
-    filled: 10,
-    execPrice: 18440,
-    topic: 'tickr.orders.matched [p3/15]',
-    hash: '9f86d081884c7d65e4b2a10f',
-  });
+    hashLabel: string;
+  } | null>(null);
+  const requestSeqRef = useRef(0);
 
   const submitOrder = async () => {
     const parsedPrice = Math.max(100, Math.min(1000000, Math.round(Number(priceStr) || 18450)));
@@ -42,22 +39,29 @@ export const TickrPlayground: React.FC = () => {
     setQtyStr(String(parsedQty));
 
     const nextSeq = seq + 1;
+    const reqId = ++requestSeqRef.current;
     setSeq(nextSeq);
 
     const res = matchLimitOrder(bids, asks, side, parsedPrice, parsedQty);
     setBids(res.bids);
     setAsks(res.asks);
 
-    const digest = await sha256Hex(`tickr:${nextSeq}:${side}:${parsedPrice}:${parsedQty}`);
-    setLastMatch({
-      filled: res.filledQty,
-      execPrice: res.avgExecPriceCents,
-      topic:
-        res.filledQty > 0
-          ? `tickr.orders.matched [p${nextSeq % 15}/15]`
-          : `tickr.book.resting [p${nextSeq % 15}/15]`,
-      hash: digest.slice(0, 24),
-    });
+    try {
+      const digest = await sha256Hex(`tickr:${nextSeq}:${side}:${parsedPrice}:${parsedQty}`);
+      if (reqId !== requestSeqRef.current) return;
+      setLastMatch({
+        filled: res.filledQty,
+        execPrice: res.avgExecPriceCents,
+        topic:
+          res.filledQty > 0
+            ? `tickr.orders.matched [p${nextSeq % 15}/15]`
+            : `tickr.book.resting [p${nextSeq % 15}/15]`,
+        hash: digest.hex.slice(0, 24),
+        hashLabel: digest.isRealSha256 ? 'SHA-256' : 'FNV-1a (non-HTTPS)',
+      });
+    } catch {
+      // Ignore WebCrypto errors
+    }
   };
 
   return (
@@ -76,7 +80,7 @@ export const TickrPlayground: React.FC = () => {
             type="button"
             aria-pressed={side === 'BUY'}
             onClick={() => setSide('BUY')}
-            className={`rounded-md px-3 py-1 transition ${
+            className={`btn-press rounded-md px-3 py-1 transition ${
               side === 'BUY' ? 'accent-bg font-semibold' : 'text-secondary hover:text-primary'
             }`}
           >
@@ -86,7 +90,7 @@ export const TickrPlayground: React.FC = () => {
             type="button"
             aria-pressed={side === 'SELL'}
             onClick={() => setSide('SELL')}
-            className={`rounded-md px-3 py-1 transition ${
+            className={`btn-press rounded-md px-3 py-1 transition ${
               side === 'SELL' ? 'accent-bg font-semibold' : 'text-secondary hover:text-primary'
             }`}
           >
@@ -122,7 +126,7 @@ export const TickrPlayground: React.FC = () => {
         <button
           type="button"
           onClick={submitOrder}
-          className="accent-bg inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
+          className="accent-bg btn-press inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
         >
           <Play className="h-3 w-3" />
           <span>Match Order</span>
@@ -160,16 +164,26 @@ export const TickrPlayground: React.FC = () => {
 
         <div className="surface-card rounded-lg border p-3 font-mono text-xs text-primary">
           <div className="text-secondary">OUTBOX &amp; LEDGER EVENT</div>
-          <div className="mt-1.5">
-            Status:{' '}
-            <span className={lastMatch.filled > 0 ? 'secondary-accent-text font-semibold' : 'accent-text'}>
-              {lastMatch.filled > 0
-                ? `FILLED ${lastMatch.filled} @ ${lastMatch.execPrice}¢`
-                : `RESTING @ ${lastMatch.execPrice}¢`}
-            </span>
-          </div>
-          <div className="mt-1 text-secondary">Kafka: {lastMatch.topic}</div>
-          <div className="mt-1 break-all text-secondary">SHA-256: {lastMatch.hash}</div>
+          {lastMatch ? (
+            <>
+              <div className="mt-1.5">
+                Status:{' '}
+                <span className={lastMatch.filled > 0 ? 'secondary-accent-text font-semibold' : 'accent-text'}>
+                  {lastMatch.filled > 0
+                    ? `FILLED ${lastMatch.filled} @ ${lastMatch.execPrice}¢`
+                    : `RESTING @ ${lastMatch.execPrice}¢`}
+                </span>
+              </div>
+              <div className="mt-1 text-secondary">Kafka: {lastMatch.topic}</div>
+              <div className="mt-1 break-all text-secondary">
+                {lastMatch.hashLabel}: {lastMatch.hash}
+              </div>
+            </>
+          ) : (
+            <p className="mt-2 text-secondary">
+              Submit a BUY or SELL order to run the matching engine.
+            </p>
+          )}
         </div>
       </div>
     </div>
@@ -191,12 +205,7 @@ export const VerdisPlayground: React.FC = () => {
     wireOut: string;
     shard: number | null;
     key?: string;
-  }>({
-    wireIn: '*3\\r\\n$3\\r\\nSET\\r\\n$6\\r\\nuser:1\\r\\n$6\\r\\nrounak\\r\\n',
-    wireOut: '+OK\\r\\n',
-    shard: hashKeyToShard('user:1'),
-    key: 'user:1',
-  });
+  } | null>(null);
 
   const runResp = (raw: string) => {
     const res = executeVerdisCommand(store, raw);
@@ -218,10 +227,10 @@ export const VerdisPlayground: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 font-mono text-xs font-semibold accent-text">
           <Database className="h-3.5 w-3.5" />
-          <span>Interactive Simulation — RESP &amp; 16-Shard Router</span>
+          <span>Interactive Simulation — RESP &amp; 16-Shard Router (FNV-1a)</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {['GET user:1', 'INCR visits', 'SET cache:ok true', 'KEYS *'].map((sample) => (
+          {['GET user:1', 'INCR visits', 'SET cache:ok true EX 60', 'KEYS *'].map((sample) => (
             <button
               key={sample}
               type="button"
@@ -229,7 +238,7 @@ export const VerdisPlayground: React.FC = () => {
                 setCmdInput(sample);
                 runResp(sample);
               }}
-              className="surface-card rounded border px-2 py-0.5 font-mono text-xs text-primary transition hover:border-current"
+              className="surface-card btn-press rounded border px-2 py-0.5 font-mono text-xs text-primary transition hover:border-current"
             >
               {sample}
             </button>
@@ -253,11 +262,11 @@ export const VerdisPlayground: React.FC = () => {
           value={cmdInput}
           onChange={(e) => setCmdInput(e.target.value)}
           className="surface-card w-full rounded-lg border px-3 py-1.5 font-mono text-xs text-primary outline-none"
-          placeholder="SET key value"
+          placeholder="SET key value [EX seconds]"
         />
         <button
           type="submit"
-          className="accent-bg inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
+          className="accent-bg btn-press inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
         >
           <Play className="h-3 w-3" />
           <span>Send RESP</span>
@@ -266,16 +275,24 @@ export const VerdisPlayground: React.FC = () => {
 
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div className="surface-card rounded-lg border p-3 font-mono text-xs">
-          <div className="text-secondary">WIRE REQUEST (UTF-8 BYTES)</div>
-          <div className="mt-1 break-all text-primary">{lastWire.wireIn}</div>
-          <div className="mt-2.5 text-secondary">SERVER RESPONSE</div>
-          <div className="secondary-accent-text mt-1 break-all">{lastWire.wireOut}</div>
+          {lastWire ? (
+            <>
+              <div className="text-secondary">WIRE REQUEST (UTF-8 BYTES)</div>
+              <div className="mt-1 break-all text-primary">{lastWire.wireIn}</div>
+              <div className="mt-2.5 text-secondary">SERVER RESPONSE</div>
+              <div className="secondary-accent-text mt-1 break-all">{lastWire.wireOut}</div>
+            </>
+          ) : (
+            <p className="text-secondary">
+              Run a RESP command above or click a sample to inspect wire bytes.
+            </p>
+          )}
         </div>
 
         <div className="surface-card rounded-lg border p-3">
           <div className="mb-2 flex items-center justify-between font-mono text-xs text-secondary">
-            <span>16-WAY SHARD MAP (KEYS)</span>
-            {lastWire.shard !== null && (
+            <span>16-WAY SHARD MAP (FNV-1A)</span>
+            {lastWire?.shard !== null && lastWire?.shard !== undefined && (
               <span className="accent-text">
                 {lastWire.key} → shard[{lastWire.shard}]
               </span>
@@ -283,7 +300,7 @@ export const VerdisPlayground: React.FC = () => {
           </div>
           <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
             {shardCounts.map((count, idx) => {
-              const active = lastWire.shard === idx;
+              const active = lastWire?.shard === idx;
               return (
                 <div
                   key={idx}
@@ -308,15 +325,20 @@ export const DeferraPlayground: React.FC = () => {
   const [tenure, setTenure] = useState<3 | 6 | 12>(3);
   const [creditScore, setCreditScore] = useState(740);
   const [txCount, setTxCount] = useState(1);
-  const [idemHash, setIdemHash] = useState('e3b0c44298fc1c14');
+  const [idemInfo, setIdemInfo] = useState<{ hex: string; isRealSha256: boolean }>({
+    hex: 'computing...',
+    isRealSha256: true,
+  });
 
   const plan = computeDeferraPlan(amount, tenure, creditScore);
 
   useEffect(() => {
     let cancelled = false;
-    sha256Hex(`deferra:m101:${plan.amountPaise}:${tenure}:${txCount}`).then((h) => {
-      if (!cancelled) setIdemHash(h.slice(0, 16));
-    });
+    sha256Hex(`deferra:m101:${plan.amountPaise}:${tenure}:${txCount}`)
+      .then((res) => {
+        if (!cancelled) setIdemInfo({ hex: res.hex.slice(0, 16), isRealSha256: res.isRealSha256 });
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -332,7 +354,7 @@ export const DeferraPlayground: React.FC = () => {
         <button
           type="button"
           onClick={() => setTxCount((c) => c + 1)}
-          className="surface-card inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-xs text-primary transition hover:border-current"
+          className="surface-card btn-press inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-xs text-primary transition hover:border-current"
         >
           <RotateCcw className="h-3 w-3" />
           <span>New Idempotency Key</span>
@@ -377,7 +399,7 @@ export const DeferraPlayground: React.FC = () => {
                 type="button"
                 aria-pressed={tenure === t}
                 onClick={() => setTenure(t)}
-                className={`flex-1 rounded border py-1 text-xs transition ${
+                className={`btn-press flex-1 rounded border py-1 text-xs transition ${
                   tenure === t
                     ? 'accent-border accent-bg-soft text-primary font-semibold'
                     : 'surface-card text-secondary hover:border-current hover:text-primary'
@@ -394,7 +416,7 @@ export const DeferraPlayground: React.FC = () => {
         <div className="surface-card rounded-lg border p-3 font-mono text-xs">
           <div className="flex items-center justify-between">
             <span className="text-secondary">15-RULE CREDIT &amp; LEDGER</span>
-            <span className={plan.approved ? 'secondary-accent-text font-semibold' : 'text-rose-400 font-semibold'}>
+            <span className={plan.approved ? 'secondary-accent-text font-semibold' : 'danger-text font-semibold'}>
               {plan.approved ? 'APPROVED' : 'DECLINED'}
             </span>
           </div>
@@ -408,7 +430,7 @@ export const DeferraPlayground: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="mt-2 text-rose-400">
+            <div className="danger-text mt-2">
               Rejected by scoring rule: score &lt; 650 or amount &gt; ₹50,000 limit.
             </div>
           )}
@@ -419,7 +441,7 @@ export const DeferraPlayground: React.FC = () => {
           <pre className="mt-1.5 overflow-x-auto text-primary">
             {JSON.stringify(
               {
-                idempotency_key: `sha256:${idemHash}`,
+                idempotency_key: `${idemInfo.isRealSha256 ? 'sha256' : 'fnv1a'}:${idemInfo.hex}`,
                 amount_paise: plan.amountPaise,
                 event: plan.approved ? 'bnpl.order.settled' : 'bnpl.order.rejected',
                 worker: 'FOR UPDATE SKIP LOCKED',
@@ -450,14 +472,16 @@ export const CipherChatPlayground: React.FC = () => {
     tagHex: '...',
     aad: 'room=systems-sec',
     cipherPlusTagBytes: 38,
-    kdfLabel: 'WebCrypto HKDF-SHA256 → AES-256-GCM',
+    kdfLabel: 'Demo HKDF-SHA256 (public room key) → AES-256-GCM',
   });
 
   useEffect(() => {
     let cancelled = false;
-    encryptAesGcmFrame(plaintext, room).then((res) => {
-      if (!cancelled) setFrame(res);
-    });
+    encryptAesGcmFrame(plaintext, room)
+      .then((res) => {
+        if (!cancelled) setFrame(res);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };

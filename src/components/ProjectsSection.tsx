@@ -179,7 +179,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     className="elevated-box inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-current"
                   >
                     <GitHubIcon className="h-3.5 w-3.5" />
-                    <span>GitHub</span>
+                    <span>{project.githubLabel ?? 'GitHub'}</span>
                   </a>
 
                   {project.demo && (

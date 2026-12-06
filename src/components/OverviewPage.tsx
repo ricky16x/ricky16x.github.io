@@ -25,7 +25,7 @@ import { RouteState } from '../lib/browser';
 interface OverviewPageProps {
   onNavigate: (route: RouteState) => void;
   onOpenTerminal: (cmd?: string) => void;
-  onCopy: (text: string, label: string) => void;
+  onCopy: (text: string, label: string) => Promise<boolean>;
 }
 
 export const OverviewPage: React.FC<OverviewPageProps> = ({
@@ -40,10 +40,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
   const phone = getPhone();
   const tickerItems = getTickerItems();
 
-  const copyEmail = () => {
-    onCopy(email, 'Email');
-    setCopiedEmail(true);
-    window.setTimeout(() => setCopiedEmail(false), 1800);
+  const copyEmail = async () => {
+    const ok = await onCopy(email, 'Email');
+    if (ok) {
+      setCopiedEmail(true);
+      window.setTimeout(() => setCopiedEmail(false), 1800);
+    }
   };
 
   const handleLinkClick = (e: React.MouseEvent, target: RouteState) => {
@@ -163,7 +165,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           >
             {tickerPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
           </button>
-          <div className="flex-1 overflow-hidden">
+          <div className="flex-1 ticker-viewport">
             <div className={`animate-marquee gap-8 px-4 font-mono text-xs text-primary ${tickerPaused ? 'paused' : ''}`}>
               <div className="flex shrink-0 items-center gap-8">
                 {tickerItems.map((item, idx) => (
@@ -173,7 +175,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
                   </span>
                 ))}
               </div>
-              <div className="flex shrink-0 items-center gap-8" aria-hidden="true">
+              <div className="ticker-dup flex shrink-0 items-center gap-8" aria-hidden="true">
                 {tickerItems.map((item, idx) => (
                   <span key={`dup-${idx}`} className="inline-flex shrink-0 items-center gap-2.5">
                     <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: 'var(--accent)' }} />

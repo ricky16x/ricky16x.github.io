@@ -18,18 +18,23 @@ import {
 } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
 
+export interface TerminalRequest {
+  cmd?: string;
+  nonce: number;
+}
+
 interface TerminalModalProps {
   open: boolean;
   suppressEscape: boolean;
-  initialCommand?: string;
+  openRequest: TerminalRequest | null;
   theme: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
-  onCopy: (text: string, label: string) => void;
+  onCopy: (text: string, label: string) => Promise<boolean>;
   onNavigate: (route: RouteState) => void;
   onClose: () => void;
 }
 
-type Cwd = '~' | 'projects' | 'experience' | 'about';
+type Cwd = '~' | 'projects' | 'experience' | 'about' | `projects/${string}`;
 
 interface OutputEntry {
   id: number;
@@ -54,7 +59,7 @@ const THEME_IDS = Object.keys(THEMES);
 export const TerminalModal: React.FC<TerminalModalProps> = ({
   open,
   suppressEscape,
-  initialCommand,
+  openRequest,
   theme,
   onThemeChange,
   onCopy,
@@ -76,7 +81,9 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const prevOpenRef = useRef(false);
+  const lastNonceRef = useRef<number>(-1);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const backdropPointerDownRef = useRef(false);
 
   const pushEntry = useCallback(
     (command: string | undefined, lines: OutputEntry['lines'], atCwd: Cwd = '~') => {
@@ -105,34 +112,68 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'cd') {
-        const target = arg.toLowerCase().replace(/^\/+/, '').replace(/\/+$/, '');
-        if (!target || target === '~' || target === 'home' || target === 'overview') {
+        const cleaned = arg
+          .toLowerCase()
+          .replace(/^~\/?/, '')
+          .replace(/^\/+/, '')
+          .replace(/\/+$/, '');
+
+        if (cleaned === '..') {
+          if (currentCwd.startsWith('projects/')) {
+            setCwd('projects');
+            onNavigate({ page: 'projects' });
+            pushEntry(trimmed, [{ text: 'Moved up to ~/projects', tone: 'success' }], currentCwd);
+          } else {
+            setCwd('~');
+            onNavigate({ page: 'overview' });
+            pushEntry(trimmed, [{ text: 'Moved up to ~ (Overview)', tone: 'success' }], currentCwd);
+          }
+          return;
+        }
+
+        if (!cleaned || cleaned === '~' || cleaned === 'home' || cleaned === 'overview') {
           setCwd('~');
           onNavigate({ page: 'overview' });
           pushEntry(trimmed, [{ text: 'Navigated to ~ (Overview)', tone: 'success' }], currentCwd);
-        } else if (target === '..') {
-          setCwd('~');
-          onNavigate({ page: 'overview' });
-          pushEntry(trimmed, [{ text: 'Moved up to ~ (Overview)', tone: 'success' }], currentCwd);
-        } else if (target === 'projects' || target === 'project') {
+        } else if (cleaned === 'projects' || cleaned === 'project') {
           setCwd('projects');
           onNavigate({ page: 'projects' });
           pushEntry(trimmed, [{ text: 'Navigated to ~/projects', tone: 'success' }], currentCwd);
+        } else if (cleaned.startsWith('projects/')) {
+          const slug = cleaned.slice('projects/'.length);
+          const proj = PROJECTS.find((p) => p.id.toLowerCase() === slug);
+          if (proj) {
+            setCwd(`projects/${proj.id}`);
+            onNavigate({ page: 'projects', projectId: proj.id });
+            pushEntry(
+              trimmed,
+              [{ text: `Navigated to ~/projects/${proj.id}`, tone: 'success' }],
+              currentCwd
+            );
+          } else {
+            pushEntry(
+              trimmed,
+              [{ text: `cd: no such project "${slug}"`, tone: 'warn' }],
+              currentCwd
+            );
+          }
         } else if (
           currentCwd === 'projects' &&
-          PROJECTS.some((p) => p.id.toLowerCase() === target)
+          PROJECTS.some((p) => p.id.toLowerCase() === cleaned)
         ) {
-          onNavigate({ page: 'projects', projectId: target });
+          const proj = PROJECTS.find((p) => p.id.toLowerCase() === cleaned)!;
+          setCwd(`projects/${proj.id}`);
+          onNavigate({ page: 'projects', projectId: proj.id });
           pushEntry(
             trimmed,
-            [{ text: `Opened project ${target} (#/projects/${target})`, tone: 'success' }],
+            [{ text: `Opened ~/projects/${proj.id}`, tone: 'success' }],
             currentCwd
           );
-        } else if (target === 'experience' || target === 'research') {
+        } else if (cleaned === 'experience' || cleaned === 'research') {
           setCwd('experience');
           onNavigate({ page: 'experience' });
           pushEntry(trimmed, [{ text: 'Navigated to ~/experience', tone: 'success' }], currentCwd);
-        } else if (target === 'about' || target === 'skills' || target === 'resume') {
+        } else if (cleaned === 'about' || cleaned === 'skills' || cleaned === 'resume') {
           setCwd('about');
           onNavigate({ page: 'about' });
           pushEntry(trimmed, [{ text: 'Navigated to ~/about', tone: 'success' }], currentCwd);
@@ -145,6 +186,54 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 tone: 'warn',
               },
             ],
+            currentCwd
+          );
+        }
+        return;
+      }
+
+      if (cmd === 'cat') {
+        const file = arg.toLowerCase();
+        if (file === 'about.txt') {
+          pushEntry(
+            trimmed,
+            [
+              { text: PROFILE.headline, tone: 'accent' },
+              ...PROFILE.aboutParagraphs.map((p) => ({ text: p, tone: 'normal' as const })),
+            ],
+            currentCwd
+          );
+        } else if (file === 'skills.txt') {
+          pushEntry(
+            trimmed,
+            SKILL_GROUPS.map((g) => ({
+              text: `${g.category}: ${g.items.join(', ')}`,
+              tone: 'normal' as const,
+            })),
+            currentCwd
+          );
+        } else if (file === 'projects.json') {
+          pushEntry(
+            trimmed,
+            PROJECTS.map((p) => ({
+              text: `• ${p.id.padEnd(14, ' ')} — ${p.tagline}`,
+              tone: 'normal' as const,
+            })),
+            currentCwd
+          );
+        } else if (file === 'achievements.txt') {
+          pushEntry(
+            trimmed,
+            ACHIEVEMENTS.map((a) => ({
+              text: `★ ${a.title} [${a.metric}]: ${a.detail}`,
+              tone: 'normal' as const,
+            })),
+            currentCwd
+          );
+        } else {
+          pushEntry(
+            trimmed,
+            [{ text: `cat: ${arg || '<file>'}: No such file or directory`, tone: 'warn' }],
             currentCwd
           );
         }
@@ -178,7 +267,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         return;
       }
 
-      if (cmd === 'about' || (cmd === 'cat' && arg === 'about.txt')) {
+      if (cmd === 'about') {
         pushEntry(
           trimmed,
           [
@@ -191,7 +280,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         return;
       }
 
-      if (cmd === 'skills' || (cmd === 'cat' && arg === 'skills.txt')) {
+      if (cmd === 'skills') {
         pushEntry(
           trimmed,
           SKILL_GROUPS.map((g) => ({
@@ -203,7 +292,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         return;
       }
 
-      if (cmd === 'projects' || (cmd === 'cat' && arg === 'projects.json')) {
+      if (cmd === 'projects') {
         pushEntry(
           trimmed,
           [
@@ -340,15 +429,16 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'theme') {
-        const target = arg.toLowerCase() as ThemeId;
-        if (target && THEMES[target]) {
-          onThemeChange(target);
+        const target = arg.toLowerCase();
+        if (target && Object.hasOwn(THEMES, target)) {
+          const validTheme = target as ThemeId;
+          onThemeChange(validTheme);
           pushEntry(
             trimmed,
-            [{ text: `Theme switched to ${THEMES[target].label}.`, tone: 'success' }],
+            [{ text: `Theme switched to ${THEMES[validTheme].label}.`, tone: 'success' }],
             currentCwd
           );
-        } else {
+        } else if (!target) {
           pushEntry(
             trimmed,
             [
@@ -357,6 +447,12 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 tone: 'normal',
               },
             ],
+            currentCwd
+          );
+        } else {
+          pushEntry(
+            trimmed,
+            [{ text: `Unknown theme "${arg}". Available: ${THEME_IDS.join(', ')}`, tone: 'warn' }],
             currentCwd
           );
         }
@@ -380,8 +476,17 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
       if (cmd === 'copy') {
         const card = `${PROFILE.name} | ${getEmail()} | ${getPhone()} | ${PROFILE.github}`;
-        onCopy(card, 'Contact card');
-        pushEntry(trimmed, [{ text: 'Attempting to copy contact card...', tone: 'muted' }], currentCwd);
+        void onCopy(card, 'Contact card').then((ok) => {
+          pushEntry(
+            trimmed,
+            [
+              ok
+                ? { text: 'Contact card copied to clipboard.', tone: 'success' }
+                : { text: 'Could not copy automatically — run "contact" to view.', tone: 'warn' },
+            ],
+            currentCwd
+          );
+        });
         return;
       }
 
@@ -402,11 +507,13 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         const listing =
           currentCwd === 'projects'
             ? PROJECTS.map((p) => `${p.id}/`).join('  ')
-            : currentCwd === 'experience'
-              ? EXPERIENCES.map((e) => `${e.id}.md`).join('  ')
-              : currentCwd === 'about'
-                ? 'skills.txt  achievements.txt  RounakDeyResume.pdf'
-                : 'projects/  experience/  about/  RounakDeyResume.pdf';
+            : currentCwd.startsWith('projects/')
+              ? 'README.md  architecture.txt  demo.url'
+              : currentCwd === 'experience'
+                ? EXPERIENCES.map((e) => `${e.id}.md`).join('  ')
+                : currentCwd === 'about'
+                  ? 'skills.txt  achievements.txt  RounakDeyResume.pdf'
+                  : 'projects/  experience/  about/  RounakDeyResume.pdf';
         pushEntry(trimmed, [{ text: listing, tone: 'normal' }], currentCwd);
         return;
       }
@@ -437,16 +544,21 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     [cwd, onClose, onCopy, onNavigate, onThemeChange, pushEntry, theme]
   );
 
-  // Only run opening initialization when `open` transitions from false -> true
+  // Handle opening AND re-opening (when open/minimized and a new openRequest nonce arrives)
   useEffect(() => {
     const justOpened = open && !prevOpenRef.current;
     const justClosed = !open && prevOpenRef.current;
     prevOpenRef.current = open;
 
+    if (justClosed) {
+      restoreFocusRef.current?.focus();
+      return;
+    }
+
+    if (!open) return;
+
     if (justOpened) {
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
-      setMinimized(false);
-      setOffset({ x: 0, y: 0 });
       setEntries((prev) =>
         prev.length > 0
           ? prev
@@ -466,16 +578,17 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               },
             ]
       );
-      if (initialCommand) {
-        window.setTimeout(() => executeCommand(initialCommand), 40);
-      }
-      window.setTimeout(() => inputRef.current?.focus(), 40);
     }
 
-    if (justClosed) {
-      restoreFocusRef.current?.focus();
+    if (openRequest && openRequest.nonce !== lastNonceRef.current) {
+      lastNonceRef.current = openRequest.nonce;
+      setMinimized(false);
+      if (openRequest.cmd) {
+        window.setTimeout(() => executeCommand(openRequest.cmd!), 40);
+      }
+      window.setTimeout(() => inputRef.current?.focus(), 50);
     }
-  }, [open, initialCommand, executeCommand]);
+  }, [open, openRequest, executeCommand]);
 
   // Body scroll lock when modal is open and not minimized
   useEffect(() => {
@@ -496,7 +609,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         onClose();
         return;
       }
-      if (e.key === 'Tab' && dialogRef.current) {
+      if (e.key === 'Tab' && dialogRef.current && e.target !== inputRef.current) {
         const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
         );
@@ -526,19 +639,26 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     const startX = e.clientX;
     const startY = e.clientY;
     const base = { ...offset };
+    const winW = dialogRef.current?.offsetWidth ?? size.w;
+    const winH = dialogRef.current?.offsetHeight ?? size.h;
+    const maxX = Math.max(0, (window.innerWidth - winW) / 2);
+    const maxY = Math.max(0, (window.innerHeight - winH) / 2);
 
     const onMove = (ev: PointerEvent) => {
-      setOffset({
-        x: base.x + (ev.clientX - startX),
-        y: base.y + (ev.clientY - startY),
-      });
+      const nextX = Math.max(-maxX, Math.min(maxX, base.x + (ev.clientX - startX)));
+      const nextY = Math.max(-maxY, Math.min(maxY, base.y + (ev.clientY - startY)));
+      setOffset({ x: nextX, y: nextY });
     };
-    const onUp = () => {
+    const cleanup = () => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      window.removeEventListener('blur', cleanup);
     };
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+    window.addEventListener('blur', cleanup);
   };
 
   const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -558,12 +678,16 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         h: Math.max(280, Math.min(maxH, baseH + (ev.clientY - startY))),
       });
     };
-    const onUp = () => {
+    const cleanup = () => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerup', cleanup);
+      window.removeEventListener('pointercancel', cleanup);
+      window.removeEventListener('blur', cleanup);
     };
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', cleanup);
+    window.addEventListener('pointercancel', cleanup);
+    window.addEventListener('blur', cleanup);
   };
 
   if (!open) return null;
@@ -575,7 +699,10 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       <div className="surface-card fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl border px-3 py-2 shadow-2xl">
         <button
           type="button"
-          onClick={() => setMinimized(false)}
+          onClick={() => {
+            setMinimized(false);
+            window.setTimeout(() => inputRef.current?.focus(), 40);
+          }}
           className="flex items-center gap-2 font-mono text-xs text-primary hover:underline"
         >
           <TerminalIcon className="h-3.5 w-3.5 accent-text" />
@@ -586,7 +713,10 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => setMinimized(false)}
+          onClick={() => {
+            setMinimized(false);
+            window.setTimeout(() => inputRef.current?.focus(), 40);
+          }}
           className="rounded p-1 text-secondary hover:text-primary"
           aria-label="Restore terminal"
         >
@@ -603,6 +733,37 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       </div>
     );
   }
+
+  const findCompletion = (rawVal: string): string | null => {
+    const raw = rawVal.trimStart().toLowerCase();
+    if (!raw) return null;
+
+    if (raw.startsWith('sudo ')) {
+      const sub = raw.slice(5);
+      return 'hire-me'.startsWith(sub) ? 'sudo hire-me' : null;
+    }
+    if (raw === 'sudo') return 'sudo hire-me';
+
+    if (raw.startsWith('cd ')) {
+      const sub = raw.slice(3);
+      const match = CD_TARGETS.find((t) => t.startsWith(sub));
+      return match ? `cd ${match}` : null;
+    }
+    if (raw.startsWith('project ')) {
+      const sub = raw.slice(8);
+      const match = PROJECTS.find((p) => p.id.startsWith(sub));
+      return match ? `project ${match.id}` : null;
+    }
+    if (raw.startsWith('theme ')) {
+      const sub = raw.slice(6);
+      const match = THEME_IDS.find((t) => t.startsWith(sub));
+      return match ? `theme ${match}` : null;
+    }
+
+    const cmdMatch = SINGLE_COMMANDS.find((c) => c.startsWith(raw));
+    if (!cmdMatch) return null;
+    return cmdMatch === 'sudo' ? 'sudo hire-me' : cmdMatch;
+  };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowUp') {
@@ -621,43 +782,13 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         setHistoryIdx(next);
         setInput(history[next]);
       }
-    } else if (e.key === 'Tab') {
-      e.preventDefault();
-      e.stopPropagation();
-      const raw = input.trimStart().toLowerCase();
-      if (!raw) return;
-
-      if (raw.startsWith('sudo ')) {
-        const sub = raw.slice(5);
-        if ('hire-me'.startsWith(sub)) setInput('sudo hire-me');
-        return;
-      }
-      if (raw === 'sudo') {
-        setInput('sudo hire-me');
-        return;
-      }
-      if (raw.startsWith('cd ')) {
-        const sub = raw.slice(3);
-        const match = CD_TARGETS.find((t) => t.startsWith(sub));
-        if (match) setInput(`cd ${match}`);
-        return;
-      }
-      if (raw.startsWith('project ')) {
-        const sub = raw.slice(8);
-        const match = PROJECTS.find((p) => p.id.startsWith(sub));
-        if (match) setInput(`project ${match.id}`);
-        return;
-      }
-      if (raw.startsWith('theme ')) {
-        const sub = raw.slice(6);
-        const match = THEME_IDS.find((t) => t.startsWith(sub));
-        if (match) setInput(`theme ${match}`);
-        return;
-      }
-
-      const cmdMatch = SINGLE_COMMANDS.find((c) => c.startsWith(raw));
-      if (cmdMatch) {
-        setInput(cmdMatch === 'sudo' ? 'sudo hire-me' : cmdMatch);
+    } else if (e.key === 'Tab' && !e.shiftKey) {
+      // Only hijack Tab when there is a non-empty input with a matching completion
+      const completed = findCompletion(input);
+      if (completed) {
+        e.preventDefault();
+        e.stopPropagation();
+        setInput(completed);
       }
     }
   };
@@ -675,7 +806,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       case 'success':
         return 'secondary-accent-text';
       case 'warn':
-        return 'text-amber-400';
+        return 'warn-text';
       case 'muted':
         return 'text-secondary';
       default:
@@ -686,7 +817,15 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
-      onClick={onClose}
+      onPointerDown={(e) => {
+        backdropPointerDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={() => {
+        if (backdropPointerDownRef.current) {
+          onClose();
+        }
+        backdropPointerDownRef.current = false;
+      }}
     >
       <div
         ref={dialogRef}
@@ -754,7 +893,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             <button
               type="button"
               onClick={() => setEntries([])}
-              className="surface-card inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-xs text-secondary hover:text-primary"
+              className="surface-card inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-xs text-secondary transition hover:border-current hover:text-primary"
               title="Clear terminal"
             >
               <Trash2 className="h-3 w-3" />
@@ -763,7 +902,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded p-1 text-secondary hover:text-primary"
+              className="rounded p-1 text-secondary transition hover:text-primary"
               aria-label="Close terminal"
             >
               <X className="h-4 w-4" />

@@ -5,19 +5,21 @@
   [data-theme="obsidian"] {
     color-scheme: dark;
     --bg-base: #09090b;
-    --bg-surface: #111114;
-    --bg-elevated: #18181b;
-    --border-subtle: #27272a;
-    --border-strong: #3f3f46;
-    --text-primary: #f4f4f5;
-    --text-secondary: #a1a1aa;
-    --text-muted: #a1a1aa;
+    --bg-surface: #111115;
+    --bg-elevated: #18181d;
+    --border-subtle: #27272e;
+    --border-strong: #3f3f4a;
+    --text-primary: #f4f4f6;
+    --text-secondary: #a1a1ae;
+    --text-muted: #a1a1ae;
     --accent: #22d3ee;
     --accent-contrast: #09090b;
     --accent-soft: rgba(34, 211, 238, 0.14);
-    --accent-border: rgba(34, 211, 238, 0.42);
+    --accent-border: rgba(34, 211, 238, 0.44);
     --secondary-accent: #34d399;
-    --grid-line: rgba(161, 161, 170, 0.06);
+    --warn-text: #fbbf24;
+    --danger-text: #fb7185;
+    --grid-line: rgba(161, 161, 174, 0.06);
   }
 
   [data-theme="midnight"] {
@@ -33,8 +35,10 @@
     --accent: #34d399;
     --accent-contrast: #052e16;
     --accent-soft: rgba(52, 211, 153, 0.14);
-    --accent-border: rgba(52, 211, 153, 0.42);
+    --accent-border: rgba(52, 211, 153, 0.44);
     --secondary-accent: #22d3ee;
+    --warn-text: #fbbf24;
+    --danger-text: #fb7185;
     --grid-line: rgba(52, 211, 153, 0.05);
   }
 
@@ -51,8 +55,10 @@
     --accent: #a78bfa;
     --accent-contrast: #1e1b4b;
     --accent-soft: rgba(167, 139, 250, 0.16);
-    --accent-border: rgba(167, 139, 250, 0.44);
+    --accent-border: rgba(167, 139, 250, 0.46);
     --secondary-accent: #38bdf8;
+    --warn-text: #fbbf24;
+    --danger-text: #fb7185;
     --grid-line: rgba(167, 139, 250, 0.05);
   }
 
@@ -69,8 +75,10 @@
     --accent: #0284c7;
     --accent-contrast: #ffffff;
     --accent-soft: rgba(2, 132, 199, 0.1);
-    --accent-border: rgba(2, 132, 199, 0.35);
+    --accent-border: rgba(2, 132, 199, 0.38);
     --secondary-accent: #059669;
+    --warn-text: #b45309;
+    --danger-text: #be123c;
     --grid-line: rgba(24, 24, 27, 0.05);
   }
 
@@ -79,6 +87,7 @@
     background-color: var(--bg-base);
     color: var(--text-primary);
     overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   h1, h2, h3, .font-display {
@@ -135,6 +144,14 @@ button:disabled {
   color: var(--secondary-accent);
 }
 
+.warn-text {
+  color: var(--warn-text);
+}
+
+.danger-text {
+  color: var(--danger-text);
+}
+
 .accent-bg {
   background-color: var(--accent);
   color: var(--accent-contrast);
@@ -156,7 +173,7 @@ button:disabled {
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -169,17 +186,26 @@ button:disabled {
   100% { transform: translateX(-50%); }
 }
 
+@keyframes scanline-glide {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100%); }
+}
+
 .animate-pulse-dot {
   animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
 .animate-fade-up {
-  animation: fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.stagger-1 { animation-delay: 50ms; }
-.stagger-2 { animation-delay: 100ms; }
-.stagger-3 { animation-delay: 150ms; }
+.stagger-1 { animation-delay: 55ms; }
+.stagger-2 { animation-delay: 110ms; }
+.stagger-3 { animation-delay: 165ms; }
+
+.ticker-viewport {
+  overflow: hidden;
+}
 
 .animate-marquee {
   display: flex;
@@ -193,14 +219,28 @@ button:disabled {
 }
 
 .card-interactive {
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s ease,
-    background-color 0.2s ease;
+  position: relative;
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.24s ease,
+    box-shadow 0.24s ease,
+    background-color 0.24s ease;
 }
 
 .card-interactive:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--accent-border);
+  box-shadow: 0 12px 28px -12px var(--accent-soft);
+}
+
+.btn-press {
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -209,8 +249,15 @@ button:disabled {
   .animate-pulse-dot {
     animation: none !important;
   }
+  .ticker-viewport {
+    overflow-x: auto;
+  }
+  .ticker-dup {
+    display: none;
+  }
   .card-interactive:hover {
     transform: none;
+    box-shadow: none;
   }
 }
 
