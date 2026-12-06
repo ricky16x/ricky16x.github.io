@@ -92,6 +92,7 @@ export interface Project {
   metrics: ProjectMetric[];
   architecture: ProjectArchitectureStep[];
   github: string;
+  demo?: string;
   startDate: string;
   endDate: string;
   notes: string;
@@ -345,6 +346,7 @@ export const PROJECTS: Project[] = [
       },
     ],
     github: 'https://github.com/ricky16x/samosa-game',
+    demo: 'https://delhi-exe.vercel.app',
     startDate: '2025',
     endDate: '2025',
     notes: 'Playable arcade project on GitHub.',

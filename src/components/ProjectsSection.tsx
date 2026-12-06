@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Cpu,
   ArrowLeft,
+  ExternalLink,
 } from 'lucide-react';
 import { GitHubIcon } from './Icons';
 import { PROJECTS, Project } from '../data/portfolio';
@@ -180,6 +181,18 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     <GitHubIcon className="h-3.5 w-3.5" />
                     <span>GitHub</span>
                   </a>
+
+                  {project.demo && (
+                    <a
+                      href={project.demo}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="elevated-box inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold accent-text transition hover:border-current"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Live</span>
+                    </a>
+                  )}
 
                   {!selectedProjectId && (
                     <button
