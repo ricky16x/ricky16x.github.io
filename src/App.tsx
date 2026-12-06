@@ -6,7 +6,7 @@ import { ExperienceSection } from './components/ExperienceSection';
 import { SkillsAndAchievements } from './components/SkillsAndAchievements';
 import { NotFoundPage } from './components/NotFoundPage';
 import { ContactFooter } from './components/ContactFooter';
-import { TerminalModal } from './components/TerminalModal';
+import { TerminalModal, TerminalRequest } from './components/TerminalModal';
 import { CommandPalette } from './components/CommandPalette';
 import { PROJECTS, ThemeId } from './data/portfolio';
 import {
@@ -49,12 +49,13 @@ export function App() {
   const [route, setRoute] = useState<RouteState>(() => parseHashRoute(window.location.hash));
   const [theme, setTheme] = useState<ThemeId>(getInitialTheme);
   const [terminalOpen, setTerminalOpen] = useState(false);
-  const [terminalInitialCmd, setTerminalInitialCmd] = useState<string | undefined>(undefined);
+  const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
 
   const mainRef = useRef<HTMLElement>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const nonceRef = useRef(1);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -86,29 +87,40 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Global tactile click ripple on buttons and links
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = (e.target as HTMLElement | null)?.closest('button, a[href], [role="button"]');
+      if (!target || (target as HTMLButtonElement).disabled) return;
+      const dot = document.createElement('span');
+      dot.className = 'click-ripple-dot';
+      dot.style.left = `${e.clientX}px`;
+      dot.style.top = `${e.clientY}px`;
+      document.body.appendChild(dot);
+      window.setTimeout(() => dot.remove(), 520);
+    };
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, []);
+
   const handleNavigate = useCallback((nextRoute: RouteState) => {
-    const nextHash = buildHashUrl(nextRoute);
-    if (nextHash === '') {
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
-    } else {
-      window.location.hash = nextHash;
-    }
+    window.location.hash = buildHashUrl(nextRoute);
     setRoute(nextRoute);
     window.scrollTo({ top: 0, behavior: 'instant' });
     mainRef.current?.focus({ preventScroll: true });
   }, []);
 
   const handleOpenTerminal = useCallback((initialCmd?: string) => {
-    setTerminalInitialCmd(initialCmd);
+    setTerminalRequest({ cmd: initialCmd, nonce: nonceRef.current++ });
     setTerminalOpen(true);
   }, []);
 
   const handleCloseTerminal = useCallback(() => {
     setTerminalOpen(false);
-    setTerminalInitialCmd(undefined);
   }, []);
 
-  const handleCopy = useCallback(async (text: string, label: string) => {
+  const handleCopy = useCallback(async (text: string, label: string): Promise<boolean> => {
     const ok = await copyToClipboard(text);
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
@@ -122,6 +134,7 @@ export function App() {
       setToast(null);
       toastTimerRef.current = null;
     }, 2400);
+    return ok;
   }, []);
 
   return (
@@ -139,26 +152,31 @@ export function App() {
       />
 
       <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
-        {route.page === 'overview' && (
-          <OverviewPage
-            onNavigate={handleNavigate}
-            onOpenTerminal={handleOpenTerminal}
-            onCopy={handleCopy}
-          />
-        )}
-        {route.page === 'projects' && (
-          <ProjectsSection
-            selectedProjectId={route.projectId}
-            selectedCategory={route.category}
-            onNavigate={handleNavigate}
-            onOpenTerminal={handleOpenTerminal}
-          />
-        )}
-        {route.page === 'experience' && <ExperienceSection />}
-        {route.page === 'about' && <SkillsAndAchievements />}
-        {route.page === 'not-found' && (
-          <NotFoundPage rawHash={route.rawHash} onNavigate={handleNavigate} />
-        )}
+        <div
+          key={`${route.page}-${route.page === 'projects' ? (route.projectId ?? 'all') : ''}`}
+          className="animate-page-enter"
+        >
+          {route.page === 'overview' && (
+            <OverviewPage
+              onNavigate={handleNavigate}
+              onOpenTerminal={handleOpenTerminal}
+              onCopy={handleCopy}
+            />
+          )}
+          {route.page === 'projects' && (
+            <ProjectsSection
+              selectedProjectId={route.projectId}
+              selectedCategory={route.category}
+              onNavigate={handleNavigate}
+              onOpenTerminal={handleOpenTerminal}
+            />
+          )}
+          {route.page === 'experience' && <ExperienceSection />}
+          {route.page === 'about' && <SkillsAndAchievements />}
+          {route.page === 'not-found' && (
+            <NotFoundPage rawHash={route.rawHash} onNavigate={handleNavigate} />
+          )}
+        </div>
       </main>
 
       <ContactFooter
@@ -169,7 +187,7 @@ export function App() {
       <TerminalModal
         open={terminalOpen}
         suppressEscape={paletteOpen}
-        initialCommand={terminalInitialCmd}
+        openRequest={terminalRequest}
         theme={theme}
         onClose={handleCloseTerminal}
         onNavigate={handleNavigate}
@@ -189,8 +207,8 @@ export function App() {
       <div aria-live="polite" className="pointer-events-none fixed bottom-5 right-5 z-50">
         {toast && (
           <div
-            className={`surface-card rounded-lg border px-4 py-2.5 font-mono text-xs shadow-xl ${
-              toast.ok ? 'secondary-accent-text' : 'text-amber-400'
+            className={`surface-card animate-toast-in rounded-lg border px-4 py-2.5 font-mono text-xs shadow-xl ${
+              toast.ok ? 'secondary-accent-text' : 'warn-text'
             }`}
           >
             {toast.ok ? '✔ ' : '! '}

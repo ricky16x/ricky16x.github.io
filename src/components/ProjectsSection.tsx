@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Cpu,
   ArrowLeft,
+  ExternalLink,
 } from 'lucide-react';
 import { GitHubIcon } from './Icons';
 import { PROJECTS, Project } from '../data/portfolio';
@@ -178,8 +179,20 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                     className="elevated-box inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold text-primary transition hover:border-current"
                   >
                     <GitHubIcon className="h-3.5 w-3.5" />
-                    <span>GitHub</span>
+                    <span>{project.githubLabel ?? 'GitHub'}</span>
                   </a>
+
+                  {project.demo && (
+                    <a
+                      href={project.demo}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="elevated-box inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold accent-text transition hover:border-current"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Live</span>
+                    </a>
+                  )}
 
                   {!selectedProjectId && (
                     <button
@@ -217,7 +230,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </div>
 
               {isExpanded && (
-                <div className="mt-5 space-y-5 border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="animate-expand-in mt-5 space-y-5 border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                   {project.id === 'tickr' && <TickrPlayground />}
                   {project.id === 'deferra' && <DeferraPlayground />}
                   {project.id === 'verdis-go' && <VerdisPlayground />}
@@ -270,7 +283,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   </div>
 
                   {isArchOpen && (
-                    <div className="elevated-box rounded-lg border p-4">
+                    <div className="elevated-box animate-expand-in rounded-lg border p-4">
                       <div className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-secondary">
                         <Cpu className="h-3.5 w-3.5 accent-text" />
                         <span>Internal Request &amp; Data Flow</span>

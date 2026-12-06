@@ -9,24 +9,28 @@ export type RouteState =
 
 export function parseHashRoute(rawHash: string): RouteState {
   const cleaned = rawHash.replace(/^#/, '').trim();
-  if (!cleaned || cleaned === '/') {
+  if (!cleaned) {
     return { page: 'overview' };
   }
 
   const [pathPart, queryPart] = cleaned.split('?');
-  const normalized = pathPart.replace(/\/+$/, '') || '/';
+  const normalized = (pathPart.replace(/\/+$/, '') || '/').toLowerCase();
   const params = new URLSearchParams(queryPart ?? '');
   const category = params.get('cat') ?? undefined;
+
+  if (normalized === '/' || normalized === '/overview') {
+    return { page: 'overview' };
+  }
 
   if (normalized === '/projects') {
     return { page: 'projects', category };
   }
 
   if (normalized.startsWith('/projects/')) {
-    const projectId = normalized.slice('/projects/'.length);
-    const exists = PROJECTS.some((p) => p.id === projectId);
-    if (exists) {
-      return { page: 'projects', projectId, category };
+    const slug = normalized.slice('/projects/'.length);
+    const match = PROJECTS.find((p) => p.id.toLowerCase() === slug);
+    if (match) {
+      return { page: 'projects', projectId: match.id, category };
     }
     return { page: 'not-found', rawHash: cleaned };
   }
@@ -43,7 +47,7 @@ export function parseHashRoute(rawHash: string): RouteState {
 }
 
 export function buildHashUrl(route: RouteState): string {
-  if (route.page === 'overview') return '';
+  if (route.page === 'overview') return '#/';
   if (route.page === 'experience') return '#/experience';
   if (route.page === 'about') return '#/about';
   if (route.page === 'projects') {
@@ -98,21 +102,23 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export async function sha256Hex(input: string): Promise<string> {
+export async function sha256Hex(
+  input: string
+): Promise<{ hex: string; isRealSha256: boolean }> {
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     const bytes = new TextEncoder().encode(input);
     const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(digest))
+    const hex = Array.from(new Uint8Array(digest))
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
+    return { hex, isRealSha256: true };
   }
-  // Deterministic fallback only if WebCrypto is unavailable (e.g. non-secure HTTP context)
   let h1 = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
     h1 ^= input.charCodeAt(i);
     h1 = Math.imul(h1, 0x01000193);
   }
-  return (h1 >>> 0).toString(16).padStart(8, '0');
+  return { hex: (h1 >>> 0).toString(16).padStart(8, '0'), isRealSha256: false };
 }
 
 export async function encryptAesGcmFrame(
@@ -132,7 +138,7 @@ export async function encryptAesGcmFrame(
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     const seedMaterial = await crypto.subtle.importKey(
       'raw',
-      enc.encode(`x25519-demo-shared:${aad}`),
+      enc.encode(`demo-room-secret:${aad}`),
       'HKDF',
       false,
       ['deriveKey']
@@ -173,7 +179,7 @@ export async function encryptAesGcmFrame(
       tagHex: toHex(tag),
       aad,
       cipherPlusTagBytes: sealed.length,
-      kdfLabel: 'WebCrypto HKDF-SHA256 → AES-256-GCM',
+      kdfLabel: 'Demo HKDF-SHA256 (public room key) → AES-256-GCM',
     };
   }
 

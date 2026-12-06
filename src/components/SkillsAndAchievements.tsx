@@ -191,25 +191,25 @@ export const SkillsAndAchievements: React.FC = () => {
 
         {showPdf && (
           <div className="surface-card mt-4 overflow-hidden rounded-xl border">
-            <object
-              data={PROFILE.resumeUrl}
-              type="application/pdf"
-              aria-label="Rounak Dey Resume PDF"
-              className="h-[46rem] w-full"
+            <div
+              className="elevated-box flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2 text-xs text-secondary"
+              style={{ borderColor: 'var(--border-subtle)' }}
             >
-              <div className="p-6 text-center text-sm text-secondary">
-                <p>Inline PDF preview is not supported in this browser.</p>
-                <a
-                  href={PROFILE.resumeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="accent-text mt-2 inline-flex items-center gap-1.5 font-mono underline"
-                >
-                  Open RounakDeyResume.pdf directly
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              </div>
-            </object>
+              <span>Inline viewer (on mobile browsers, use Open / Download PDF above)</span>
+              <a
+                href={PROFILE.resumeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="accent-text font-mono hover:underline"
+              >
+                Open directly ↗
+              </a>
+            </div>
+            <iframe
+              src={PROFILE.resumeUrl}
+              title="Rounak Dey Resume PDF"
+              className="h-[46rem] w-full"
+            />
           </div>
         )}
       </section>

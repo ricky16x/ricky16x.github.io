@@ -26,6 +26,22 @@
     <meta name="twitter:image" content="https://ricky16x.github.io/assets/favicon.svg" />
     <title>Rounak Dey | Backend Engineer &amp; Systems Builder</title>
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('ricky16x-portfolio-theme');
+          var theme =
+            saved === 'obsidian' || saved === 'midnight' || saved === 'aurora' || saved === 'light'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'obsidian';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'obsidian');
+        }
+      })();
+    </script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",

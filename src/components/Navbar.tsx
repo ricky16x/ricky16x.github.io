@@ -140,7 +140,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               aria-current={active ? 'page' : undefined}
               onClick={(e) => handleLinkClick(e, item.route)}
               className={`shrink-0 rounded-md px-3 py-1.5 text-xs font-medium transition ${
-                active ? 'elevated-box border text-primary' : 'text-secondary'
+                active ? 'elevated-box border text-primary' : 'text-secondary hover:text-primary'
               }`}
             >
               {item.label}

@@ -92,6 +92,8 @@ export interface Project {
   metrics: ProjectMetric[];
   architecture: ProjectArchitectureStep[];
   github: string;
+  githubLabel?: string;
+  demo?: string;
   startDate: string;
   endDate: string;
   notes: string;
@@ -184,6 +186,7 @@ export const PROJECTS: Project[] = [
       },
     ],
     github: 'https://github.com/ricky16x',
+    githubLabel: 'GitHub Profile',
     startDate: '2026',
     endDate: '2026',
     notes: 'Load-tested across 100 merchants at 93.3 req/s with 329.84 ms p99 latency and zero errors.',
@@ -195,19 +198,19 @@ export const PROJECTS: Project[] = [
     tagline: 'Redis-Compatible In-Memory Data Store',
     summary: 'Golang implementation of a Redis-compatible in-memory data store using the RESP protocol & Pub/Sub.',
     description:
-      'Built a Redis-compatible in-memory data store in Go from scratch, implementing the RESP protocol, Pub/Sub, and 25+ commands across strings, lists, hashes, and sets, sustaining 79K GET req/s and 77K SET req/s at sub-millisecond p99 latency.',
+      'Built a Redis-compatible in-memory data store in Go from scratch, implementing the RESP protocol, Pub/Sub, and 25+ commands across strings, lists, hashes, and sets, achieving 79K GET req/s and 77K SET req/s (50 clients).',
     stack: ['Go', 'TCP / RESP Protocol', 'Pub/Sub', 'AOF & RDB', 'Replication'],
     features: [
       'RESP protocol parser & serializer supporting 25+ commands across strings, lists, hashes, sets, and Pub/Sub',
       'Goroutine-per-client concurrency model with 16-way sharded, fine-grained locking (60–71K req/s @ 500 clients)',
-      'Dual persistence (AOF command logging + RDB snapshotting) at a measured 14% throughput cost',
+      'AOF command logging and RDB snapshotting persistence with a measured 14% throughput cost',
       'Master-replica replication with full and partial resynchronization via replication backlog',
     ],
     metrics: [
-      { label: 'GET Throughput', value: '79K req/s', detail: 'Sub-ms p99 latency' },
-      { label: 'SET Throughput', value: '77K req/s', detail: 'Sustained in-memory' },
+      { label: 'GET Throughput', value: '79K req/s', detail: '50-client benchmark' },
+      { label: 'SET Throughput', value: '77K req/s', detail: '50-client benchmark' },
       { label: '500 Clients', value: '60–71K/s', detail: '16-way sharded locks' },
-      { label: 'Persistence Cost', value: '14%', detail: 'AOF + RDB combined' },
+      { label: 'Persistence Cost', value: '14%', detail: 'AOF / RDB overhead' },
     ],
     architecture: [
       {
@@ -230,7 +233,7 @@ export const PROJECTS: Project[] = [
     github: 'https://github.com/ricky16x/verdis-go',
     startDate: '2026',
     endDate: '2026',
-    notes: 'Verified through live crash-recovery testing and replication behavior analysis.',
+    notes: 'Built from scratch in Go with FNV-1a 16-way sharded locking.',
     category: 'Systems & Storage',
   },
   {
@@ -315,6 +318,40 @@ export const PROJECTS: Project[] = [
     startDate: '2025',
     endDate: '2026',
     notes: 'Built as a modular game architecture with reusable game entities and render hooks.',
+    category: 'OOP & Simulation',
+  },
+  {
+    id: 'samosa-game',
+    name: 'Samosa Game',
+    tagline: 'Interactive Arcade Game Project',
+    summary: 'Fast-paced interactive samosa-themed arcade game built for the browser.',
+    description:
+      'Built an interactive samosa-themed arcade game featuring responsive controls, score tracking, and smooth collision/animation loops.',
+    stack: ['JavaScript', 'HTML5', 'CSS'],
+    features: [
+      'Responsive arcade gameplay loop with score tracking',
+      'Interactive controls and collision handling',
+      'Open-source repository hosted on GitHub',
+    ],
+    metrics: [
+      { label: 'Genre', value: 'Arcade', detail: 'Browser game' },
+      { label: 'Source', value: 'GitHub', detail: 'ricky16x/samosa-game' },
+    ],
+    architecture: [
+      {
+        title: '1. Game Loop',
+        detail: 'Frame-driven update and render loop for responsive input handling.',
+      },
+      {
+        title: '2. State & Scoring',
+        detail: 'Tracks active game state, collisions, and player score.',
+      },
+    ],
+    github: 'https://github.com/ricky16x/samosa-game',
+    demo: 'https://delhi-exe.vercel.app',
+    startDate: '2025',
+    endDate: '2025',
+    notes: 'Playable arcade project on GitHub.',
     category: 'OOP & Simulation',
   },
 ];

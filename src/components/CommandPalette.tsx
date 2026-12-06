@@ -250,7 +250,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-16 sm:pt-20"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-16 sm:pt-20"
       onClick={onClose}
     >
       <div
@@ -258,7 +258,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="surface-card w-full max-w-xl overflow-hidden rounded-xl border shadow-2xl"
+        className="surface-card animate-modal-in w-full max-w-xl overflow-hidden rounded-xl border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >

@@ -1,4 +1,4 @@
-// Pure simulation engines for TICKR, Deferra, Verdis-Go, and CipherChat
+// Pure simulation engines for TICKR, Deferra, and Verdis-Go
 
 export interface OrderLevel {
   priceCents: number;
@@ -96,25 +96,30 @@ export interface DeferraLedgerPlan {
   baseEmiPaise: number;
   finalEmiPaise: number;
   remainderPaise: number;
+  schedulePaise: number[];
   totalScheduledPaise: number;
   driftPaise: number;
 }
 
 /**
  * Integer-paise EMI schedule calculator with guaranteed zero drift.
- * The final installment absorbs (amountPaise % tenure).
+ * Rounds rupee input before approval check and builds the exact installment array.
  */
 export function computeDeferraPlan(
   amountRupees: number,
   tenure: 3 | 6 | 12,
   creditScore: number
 ): DeferraLedgerPlan {
-  const amountPaise = Math.round(amountRupees) * 100;
-  const approved = creditScore >= 650 && amountRupees <= 50000 && amountRupees >= 1000;
+  const roundedRupees = Math.round(amountRupees);
+  const amountPaise = roundedRupees * 100;
+  const approved = creditScore >= 650 && roundedRupees <= 50000 && roundedRupees >= 1000;
   const baseEmiPaise = Math.floor(amountPaise / tenure);
   const remainderPaise = amountPaise % tenure;
   const finalEmiPaise = baseEmiPaise + remainderPaise;
-  const totalScheduledPaise = baseEmiPaise * (tenure - 1) + finalEmiPaise;
+  const schedulePaise = Array.from({ length: tenure }, (_, idx) =>
+    idx === tenure - 1 ? finalEmiPaise : baseEmiPaise
+  );
+  const totalScheduledPaise = schedulePaise.reduce((sum, val) => sum + val, 0);
 
   return {
     approved,
@@ -122,30 +127,38 @@ export function computeDeferraPlan(
     baseEmiPaise,
     finalEmiPaise,
     remainderPaise,
+    schedulePaise,
     totalScheduledPaise,
     driftPaise: amountPaise - totalScheduledPaise,
   };
 }
 
 export function formatInrFromPaise(paise: number): string {
-  const rupees = Math.floor(paise / 100);
-  const remPaise = Math.abs(paise % 100);
+  const sign = paise < 0 ? '-' : '';
+  const abs = Math.abs(Math.trunc(paise));
+  const rupees = Math.floor(abs / 100);
+  const remPaise = abs % 100;
   const formattedRupees = rupees.toLocaleString('en-IN');
   return remPaise === 0
-    ? `₹${formattedRupees}`
-    : `₹${formattedRupees}.${String(remPaise).padStart(2, '0')}`;
+    ? `${sign}₹${formattedRupees}`
+    : `${sign}₹${formattedRupees}.${String(remPaise).padStart(2, '0')}`;
 }
 
 export function utf8ByteLength(value: string): number {
   return new TextEncoder().encode(value).length;
 }
 
+/**
+ * 32-bit FNV-1a hash over UTF-8 bytes, matching Verdis-Go's shard routing.
+ */
 export function hashKeyToShard(key: string): number {
-  let h = 0;
-  for (let i = 0; i < key.length; i++) {
-    h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  const bytes = new TextEncoder().encode(key);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < bytes.length; i++) {
+    h ^= bytes[i];
+    h = Math.imul(h, 0x01000193);
   }
-  return h % 16;
+  return (h >>> 0) % 16;
 }
 
 export function encodeRespCommand(parts: string[]): string {
@@ -164,9 +177,12 @@ export interface VerdisResult {
   key?: string;
 }
 
+const INT64_MIN = -9223372036854775808n;
+const INT64_MAX = 9223372036854775807n;
+
 /**
  * Executes a RESP command against a Map-backed store (safe from Object.prototype keys)
- * with strict Redis arity checks and UTF-8 byte lengths.
+ * with strict Redis integer/arity rules, SET ... EX, and multi-key DEL.
  */
 export function executeVerdisCommand(
   store: Map<string, string>,
@@ -186,23 +202,43 @@ export function executeVerdisCommand(
   const wireIn = encodeRespCommand(parts);
 
   if (op === 'SET') {
-    if (parts.length !== 3) {
+    if (parts.length === 3) {
+      const [, key, val] = parts;
+      const nextStore = new Map(store);
+      nextStore.set(key, val);
       return {
-        nextStore: store,
+        nextStore,
         wireIn,
-        wireOut: "-ERR wrong number of arguments for 'set' command\\r\\n",
-        shard: null,
+        wireOut: '+OK\\r\\n',
+        shard: hashKeyToShard(key),
+        key,
       };
     }
-    const [, key, val] = parts;
-    const nextStore = new Map(store);
-    nextStore.set(key, val);
+    if (parts.length === 5 && parts[3].toUpperCase() === 'EX') {
+      const [, key, val, , ttlStr] = parts;
+      if (!/^[1-9]\d*$/.test(ttlStr)) {
+        return {
+          nextStore: store,
+          wireIn,
+          wireOut: '-ERR invalid expire time in \'set\' command\\r\\n',
+          shard: null,
+        };
+      }
+      const nextStore = new Map(store);
+      nextStore.set(key, val);
+      return {
+        nextStore,
+        wireIn,
+        wireOut: '+OK\\r\\n',
+        shard: hashKeyToShard(key),
+        key,
+      };
+    }
     return {
-      nextStore,
+      nextStore: store,
       wireIn,
-      wireOut: '+OK\\r\\n',
-      shard: hashKeyToShard(key),
-      key,
+      wireOut: "-ERR wrong number of arguments for 'set' command\\r\\n",
+      shard: null,
     };
   }
 
@@ -239,8 +275,7 @@ export function executeVerdisCommand(
     }
     const key = parts[1];
     const existing = store.get(key);
-    const cur = existing === undefined ? 0 : Number(existing);
-    if (!Number.isInteger(cur)) {
+    if (existing !== undefined && !/^-?\d+$/.test(existing)) {
       return {
         nextStore: store,
         wireIn,
@@ -249,7 +284,17 @@ export function executeVerdisCommand(
         key,
       };
     }
-    const next = String(cur + 1);
+    const cur = existing === undefined ? 0n : BigInt(existing);
+    if (cur < INT64_MIN || cur > INT64_MAX || cur + 1n > INT64_MAX) {
+      return {
+        nextStore: store,
+        wireIn,
+        wireOut: '-ERR increment or decrement would overflow\\r\\n',
+        shard: hashKeyToShard(key),
+        key,
+      };
+    }
+    const next = (cur + 1n).toString();
     const nextStore = new Map(store);
     nextStore.set(key, next);
     return {
@@ -262,7 +307,7 @@ export function executeVerdisCommand(
   }
 
   if (op === 'DEL') {
-    if (parts.length !== 2) {
+    if (parts.length < 2) {
       return {
         nextStore: store,
         wireIn,
@@ -270,15 +315,18 @@ export function executeVerdisCommand(
         shard: null,
       };
     }
-    const key = parts[1];
+    const keys = parts.slice(1);
     const nextStore = new Map(store);
-    const deleted = nextStore.delete(key);
+    let count = 0;
+    for (const k of keys) {
+      if (nextStore.delete(k)) count++;
+    }
     return {
       nextStore,
       wireIn,
-      wireOut: `:${deleted ? 1 : 0}\\r\\n`,
-      shard: hashKeyToShard(key),
-      key,
+      wireOut: `:${count}\\r\\n`,
+      shard: keys.length === 1 ? hashKeyToShard(keys[0]) : null,
+      key: keys.length === 1 ? keys[0] : undefined,
     };
   }
 
