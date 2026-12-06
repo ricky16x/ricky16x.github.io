@@ -106,28 +106,42 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
       if (cmd === 'cd') {
         const target = arg.toLowerCase().replace(/^\/+/, '').replace(/\/+$/, '');
-        if (!target || target === '~' || target === 'home' || target === 'overview' || target === '..') {
+        if (!target || target === '~' || target === 'home' || target === 'overview') {
           setCwd('~');
           onNavigate({ page: 'overview' });
-          pushEntry(trimmed, [{ text: 'Navigated to / (Overview)', tone: 'success' }], currentCwd);
+          pushEntry(trimmed, [{ text: 'Navigated to ~ (Overview)', tone: 'success' }], currentCwd);
+        } else if (target === '..') {
+          setCwd('~');
+          onNavigate({ page: 'overview' });
+          pushEntry(trimmed, [{ text: 'Moved up to ~ (Overview)', tone: 'success' }], currentCwd);
         } else if (target === 'projects' || target === 'project') {
           setCwd('projects');
           onNavigate({ page: 'projects' });
-          pushEntry(trimmed, [{ text: 'Navigated to /projects', tone: 'success' }], currentCwd);
+          pushEntry(trimmed, [{ text: 'Navigated to ~/projects', tone: 'success' }], currentCwd);
+        } else if (
+          currentCwd === 'projects' &&
+          PROJECTS.some((p) => p.id.toLowerCase() === target)
+        ) {
+          onNavigate({ page: 'projects', projectId: target });
+          pushEntry(
+            trimmed,
+            [{ text: `Opened project ${target} (#/projects/${target})`, tone: 'success' }],
+            currentCwd
+          );
         } else if (target === 'experience' || target === 'research') {
           setCwd('experience');
           onNavigate({ page: 'experience' });
-          pushEntry(trimmed, [{ text: 'Navigated to /experience', tone: 'success' }], currentCwd);
+          pushEntry(trimmed, [{ text: 'Navigated to ~/experience', tone: 'success' }], currentCwd);
         } else if (target === 'about' || target === 'skills' || target === 'resume') {
           setCwd('about');
           onNavigate({ page: 'about' });
-          pushEntry(trimmed, [{ text: 'Navigated to /about', tone: 'success' }], currentCwd);
+          pushEntry(trimmed, [{ text: 'Navigated to ~/about', tone: 'success' }], currentCwd);
         } else {
           pushEntry(
             trimmed,
             [
               {
-                text: `cd: no such directory "${arg}". Try: overview, projects, experience, about, ..`,
+                text: `cd: no such directory "${arg}". Try: projects, experience, about, ~, ..`,
                 tone: 'warn',
               },
             ],
@@ -392,7 +406,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               ? EXPERIENCES.map((e) => `${e.id}.md`).join('  ')
               : currentCwd === 'about'
                 ? 'skills.txt  achievements.txt  RounakDeyResume.pdf'
-                : 'overview/  projects/  experience/  about/  RounakDeyResume.pdf';
+                : 'projects/  experience/  about/  RounakDeyResume.pdf';
         pushEntry(trimmed, [{ text: listing, tone: 'normal' }], currentCwd);
         return;
       }
