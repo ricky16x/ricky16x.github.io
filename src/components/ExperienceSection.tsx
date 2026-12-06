@@ -1,13 +1,14 @@
 import React from 'react';
 import { Briefcase, FlaskConical, CheckCircle2, MapPin, Calendar } from 'lucide-react';
 import { EXPERIENCES } from '../data/portfolio';
+import { TextScramble } from './TextScramble';
 
 export const ExperienceSection: React.FC = () => {
   return (
     <section className="animate-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
       <div className="border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
         <h1 className="font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-          Experience &amp; Research
+          <TextScramble text="Experience & Research" triggerOnMount />
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-secondary sm:text-base">
           Shipping Java/Spring Boot APIs and PostgreSQL optimizations in industry alongside
@@ -21,7 +22,7 @@ export const ExperienceSection: React.FC = () => {
           return (
             <article
               key={exp.id}
-              className="surface-card card-interactive flex flex-col justify-between rounded-xl border p-6"
+              className={`surface-card card-interactive animate-pop-in stagger-${idx + 1} flex flex-col justify-between rounded-xl border p-6`}
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -35,7 +36,9 @@ export const ExperienceSection: React.FC = () => {
                   </span>
                 </div>
 
-                <h2 className="font-display mt-4 text-xl font-bold text-primary">{exp.role}</h2>
+                <h2 className="font-display mt-4 text-xl font-bold text-primary">
+                  <TextScramble text={exp.role} />
+                </h2>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-secondary">
                   <span className="font-medium text-primary">{exp.org}</span>
                   <span>•</span>
@@ -49,7 +52,7 @@ export const ExperienceSection: React.FC = () => {
 
                 <div className="mt-5 grid grid-cols-2 gap-2.5">
                   {exp.metrics.map((m) => (
-                    <div key={m.label} className="elevated-box rounded-lg border px-3 py-2">
+                    <div key={m.label} className="elevated-box metric-pop rounded-lg border px-3 py-2">
                       <div className="font-mono text-xs uppercase text-secondary">{m.label}</div>
                       <div className="mt-0.5 font-display text-base font-bold text-primary">
                         {m.value}

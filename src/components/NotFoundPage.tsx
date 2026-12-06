@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Cat } from 'lucide-react';
 import { RouteState } from '../lib/browser';
+import { TextScramble } from './TextScramble';
 
 interface NotFoundPageProps {
   rawHash: string;
@@ -31,11 +32,11 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ rawHash, onNavigate 
         <span>HTTP 404 // SHARD_MISS</span>
       </div>
 
-      <h1 className="font-display mt-5 text-6xl font-bold tracking-tight text-primary sm:text-7xl">
-        404
+      <h1 className="font-display animate-gradient-text mt-5 text-6xl font-bold tracking-tight sm:text-7xl">
+        <TextScramble text="404" triggerOnMount />
       </h1>
       <p className="mt-3 text-lg font-medium text-primary sm:text-xl">
-        You found a shard that doesn’t exist.
+        <TextScramble text="You found a shard that doesn’t exist." />
       </p>
       <p className="mt-2 font-mono text-sm text-secondary">
         Requested <code className="text-primary">#{rawHash}</code> — our load balancer checked all
@@ -43,8 +44,8 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ rawHash, onNavigate 
       </p>
 
       {/* Playful interactive cat ping box */}
-      <div className="surface-card mx-auto mt-7 max-w-md rounded-xl border p-4 font-mono text-xs">
-        <pre className="accent-text leading-snug">
+      <div className="surface-card card-interactive mx-auto mt-7 max-w-md rounded-xl border p-4 font-mono text-xs">
+        <pre className="accent-text animate-float-gentle leading-snug">
           {catPings % 2 === 0
             ? '  /\\_/\\  \n ( o.o ) \n  > ^ <  '
             : '  /\\_/\\  \n ( ^.^ ) \n  > ~ <  '}
@@ -68,7 +69,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ rawHash, onNavigate 
         <a
           href="#/"
           onClick={(e) => handleLinkClick(e, { page: 'overview' })}
-          className="accent-bg btn-press inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition hover:opacity-90"
+          className="accent-bg btn-press btn-liquid inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition hover:opacity-90"
         >
           <ArrowLeft className="h-4 w-4" />
           <span>Back to Safety (Overview)</span>

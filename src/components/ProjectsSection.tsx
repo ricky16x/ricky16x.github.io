@@ -9,6 +9,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { GitHubIcon } from './Icons';
+import { TextScramble } from './TextScramble';
 import { PROJECTS, Project } from '../data/portfolio';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import {
@@ -86,7 +87,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
             </a>
           )}
           <h1 className="font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-            Projects &amp; Interactive Labs
+            <TextScramble text="Projects & Interactive Labs" triggerOnMount />
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-secondary sm:text-base">
             Compact overview of systems work. Expand any project to inspect its architecture flow
@@ -120,14 +121,14 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
 
       {/* Compact Grid when browsing all, full detail when expanded or deep-linked */}
       <div className={`mt-8 grid gap-4 ${selectedProjectId ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
-        {visibleProjects.map((project: Project) => {
+        {visibleProjects.map((project: Project, idx) => {
           const isExpanded = Boolean(selectedProjectId) || expandedProjectId === project.id;
           const isArchOpen = expandedArchId === project.id;
 
           return (
             <article
               key={project.id}
-              className={`surface-card card-interactive rounded-xl border p-5 ${
+              className={`surface-card card-interactive animate-pop-in stagger-${(idx % 6) + 1} rounded-xl border p-5 ${
                 isExpanded && !selectedProjectId ? 'md:col-span-2' : ''
               }`}
             >
@@ -152,7 +153,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       }
                       className="hover:underline"
                     >
-                      {project.name}
+                      <TextScramble text={project.name} />
                     </a>{' '}
                     <span className="font-normal text-secondary">— {project.tagline}</span>
                   </h2>
@@ -201,7 +202,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                       onClick={() =>
                         setExpandedProjectId((prev) => (prev === project.id ? null : project.id))
                       }
-                      className="accent-bg inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
+                      className="accent-bg btn-press btn-liquid inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
                     >
                       <span>{isExpanded ? 'Collapse' : 'Inspect'}</span>
                       {isExpanded ? (
@@ -217,7 +218,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               {/* Compact Metrics Strip */}
               <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {project.metrics.map((m) => (
-                  <div key={m.label} className="elevated-box rounded-lg border px-3 py-2">
+                  <div key={m.label} className="elevated-box metric-pop rounded-lg border px-3 py-2">
                     <div className="font-mono text-xs uppercase text-secondary">{m.label}</div>
                     <div className="mt-0.5 font-display text-base font-bold text-primary">
                       {m.value}

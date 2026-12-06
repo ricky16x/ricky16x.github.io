@@ -308,7 +308,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-display text-2xl font-bold text-primary">
-                Technical Skills
+                <TextScramble text="Technical Skills" />
               </h2>
               <p className="mt-1 text-sm text-secondary">
                 Core languages, backend frameworks, databases, and infrastructure tools.
@@ -325,10 +325,10 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
           </div>
 
           <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SKILL_GROUPS.map((group) => (
+            {SKILL_GROUPS.map((group, idx) => (
               <div
                 key={group.category}
-                className="surface-card card-interactive rounded-xl border p-4"
+                className={`surface-card card-interactive animate-pop-in stagger-${(idx % 6) + 1} rounded-xl border p-4`}
               >
                 <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider accent-text">
                   <Layers className="h-3.5 w-3.5" />

@@ -117,7 +117,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={onOpenTerminal}
-            className="accent-bg flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
+            className="accent-bg btn-press btn-liquid flex items-center gap-1.5 rounded-md px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
           >
             <Terminal className="h-3.5 w-3.5" />
             <span>Shell</span>

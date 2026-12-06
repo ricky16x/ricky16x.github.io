@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mail, Phone, FileText, Command, Copy } from 'lucide-react';
 import { GitHubIcon, LinkedInIcon } from './Icons';
+import { TextScramble } from './TextScramble';
 import { getEmail, getPhone, getTelHref, PROFILE } from '../data/portfolio';
 
 interface ContactFooterProps {
@@ -19,7 +20,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({ onOpenPalette, onC
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-xl">
               <h2 className="font-display text-2xl font-bold tracking-tight text-primary sm:text-3xl">
-                Let’s build something resilient.
+                <TextScramble text="Let’s build something resilient." />
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-secondary sm:text-base">
                 {PROFILE.status}. Reach out directly or open my resume.
@@ -49,7 +50,7 @@ export const ContactFooter: React.FC<ContactFooterProps> = ({ onOpenPalette, onC
                 href={PROFILE.resumeUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="accent-bg inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition hover:opacity-90"
+                className="accent-bg btn-press btn-liquid inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition hover:opacity-90"
               >
                 <FileText className="h-4 w-4" />
                 <span>Resume ({PROFILE.resumeUpdated})</span>

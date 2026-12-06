@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Award, ExternalLink, FileText, GraduationCap, Layers, Shield } from 'lucide-react';
+import { TextScramble } from './TextScramble';
 import {
   ACHIEVEMENTS,
   CORE_STRENGTHS,
@@ -27,7 +28,7 @@ export const SkillsAndAchievements: React.FC = () => {
         >
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-              Skills, Ratings &amp; Resume
+              <TextScramble text="Skills, Ratings & Resume" triggerOnMount />
             </h1>
             <p className="mt-2 text-sm text-secondary sm:text-base">
               Core languages, backend frameworks, databases, competitive programming, and resume.
@@ -58,10 +59,10 @@ export const SkillsAndAchievements: React.FC = () => {
 
         <div className="mt-6 grid gap-6 lg:grid-cols-12">
           <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
-            {visibleGroups.map((group) => (
+            {visibleGroups.map((group, idx) => (
               <div
                 key={group.category}
-                className="surface-card card-interactive rounded-xl border p-5"
+                className={`surface-card card-interactive animate-pop-in stagger-${(idx % 6) + 1} rounded-xl border p-5`}
               >
                 <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider accent-text">
                   <Layers className="h-3.5 w-3.5" />
@@ -114,17 +115,17 @@ export const SkillsAndAchievements: React.FC = () => {
         </h2>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {ACHIEVEMENTS.map((item) => (
+          {ACHIEVEMENTS.map((item, idx) => (
             <div
               key={item.title}
-              className="surface-card card-interactive rounded-xl border p-5"
+              className={`surface-card card-interactive animate-pop-in stagger-${idx + 1} rounded-xl border p-5`}
             >
               <div className="flex items-center justify-between">
                 <span className="font-mono text-xs text-secondary">{item.title}</span>
                 <Award className="h-4 w-4 accent-text" />
               </div>
               <div className="mt-2 font-display text-2xl font-bold text-primary">
-                {item.metric}
+                <TextScramble text={item.metric} />
               </div>
               <span className="elevated-box mt-1.5 inline-block rounded border px-2 py-0.5 font-mono text-xs accent-text">
                 {item.badge}
@@ -181,7 +182,7 @@ export const SkillsAndAchievements: React.FC = () => {
               href={PROFILE.resumeUrl}
               target="_blank"
               rel="noreferrer"
-              className="accent-bg inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-mono text-xs font-semibold transition hover:opacity-90"
+              className="accent-bg btn-press btn-liquid inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-mono text-xs font-semibold transition hover:opacity-90"
             >
               <span>Open / Download PDF</span>
               <ExternalLink className="h-3.5 w-3.5" />
