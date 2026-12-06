@@ -175,6 +175,8 @@ export interface VerdisResult {
   wireOut: string;
   shard: number | null;
   key?: string;
+  /** Set when the command gave the key a time to live. */
+  ttlSeconds?: number;
 }
 
 const INT64_MIN = -9223372036854775808n;
@@ -232,6 +234,7 @@ export function executeVerdisCommand(
         wireOut: '+OK\\r\\n',
         shard: hashKeyToShard(key),
         key,
+        ttlSeconds: Number(ttlStr),
       };
     }
     return {
@@ -254,7 +257,7 @@ export function executeVerdisCommand(
     const key = parts[1];
     const val = store.get(key);
     const wireOut =
-      val !== undefined ? `$${utf8ByteLength(val)}\\r\\n${val}\\r\\n` : '$-1\\r\\n (nil)';
+      val !== undefined ? `$${utf8ByteLength(val)}\\r\\n${val}\\r\\n` : '$-1\\r\\n';
     return {
       nextStore: store,
       wireIn,

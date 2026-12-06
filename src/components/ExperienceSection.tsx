@@ -1,96 +1,125 @@
 import React from 'react';
-import { Briefcase, FlaskConical, CheckCircle2, MapPin, Calendar } from 'lucide-react';
-import { EXPERIENCES } from '../data/portfolio';
+import { MapPin } from 'lucide-react';
+import { EDUCATION, EXPERIENCES, LineColor } from '../data/portfolio';
 
-export const ExperienceSection: React.FC = () => {
-  return (
-    <section className="animate-fade-up mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="border-b pb-6" style={{ borderColor: 'var(--border-subtle)' }}>
-        <h1 className="font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-          Experience &amp; Research
-        </h1>
-        <p className="mt-2 max-w-2xl text-sm text-secondary sm:text-base">
-          Shipping Java/Spring Boot APIs and PostgreSQL optimizations in industry alongside
-          real-device Android malware research at IIIT Delhi.
-        </p>
-      </div>
+const FIRST_YEAR = 2023;
+const LAST_YEAR = 2027;
+const TOTAL_MONTHS = (LAST_YEAR - FIRST_YEAR + 1) * 12;
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        {EXPERIENCES.map((exp, idx) => {
-          const Icon = idx === 0 ? Briefcase : FlaskConical;
-          return (
-            <article
-              key={exp.id}
-              className="surface-card card-interactive flex flex-col justify-between rounded-xl border p-6"
-            >
-              <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="elevated-box inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs uppercase tracking-wider accent-text">
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{exp.badge}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-secondary">
-                    <Calendar className="h-3.5 w-3.5" />
-                    <span>{exp.period}</span>
-                  </span>
-                </div>
-
-                <h2 className="font-display mt-4 text-xl font-bold text-primary">{exp.role}</h2>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-secondary">
-                  <span className="font-medium text-primary">{exp.org}</span>
-                  <span>•</span>
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" />
-                    {exp.location}
-                  </span>
-                </div>
-
-                <p className="mt-3 text-sm leading-relaxed text-secondary">{exp.summary}</p>
-
-                <div className="mt-5 grid grid-cols-2 gap-2.5">
-                  {exp.metrics.map((m) => (
-                    <div key={m.label} className="elevated-box rounded-lg border px-3 py-2">
-                      <div className="font-mono text-xs uppercase text-secondary">{m.label}</div>
-                      <div className="mt-0.5 font-display text-base font-bold text-primary">
-                        {m.value}
-                      </div>
-                      {m.detail && (
-                        <div className="font-mono text-xs text-secondary">{m.detail}</div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-
-                <ul className="mt-5 space-y-2.5">
-                  {exp.highlights.map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-2.5 text-sm leading-relaxed text-primary"
-                    >
-                      <CheckCircle2 className="secondary-accent-text mt-0.5 h-4 w-4 shrink-0" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div
-                className="mt-6 flex flex-wrap gap-1.5 border-t pt-4"
-                style={{ borderColor: 'var(--border-subtle)' }}
-              >
-                {exp.stack.map((tech) => (
-                  <span
-                    key={tech}
-                    className="elevated-box rounded border px-2.5 py-1 font-mono text-xs text-primary"
-                  >
-                    {tech}
-                  </span>
-                ))}
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </section>
-  );
+/** Month offset from January of the first year, as a percentage of the axis. */
+const position = (yyyyMm: string, endOfMonth = false) => {
+  const [y, m] = yyyyMm.split('-').map(Number);
+  return (((y - FIRST_YEAR) * 12 + (m - 1) + (endOfMonth ? 1 : 0)) / TOTAL_MONTHS) * 100;
 };
+
+const [college] = EDUCATION;
+const TRACKS: { label: string; period: string; left: number; right: number; line: LineColor; target?: string }[] = [
+  {
+    label: 'B.Tech, IIIT Delhi',
+    period: college.period,
+    // Only the years are known, so this track spans them in full.
+    left: 0,
+    right: 100,
+    line: 'orange',
+  },
+  ...[...EXPERIENCES]
+    .sort((a, b) => a.start.localeCompare(b.start))
+    .map((e) => ({
+      label: e.org.split(',')[0],
+      period: e.period,
+      left: position(e.start),
+      right: position(e.end, true),
+      line: e.line,
+      target: e.id,
+    })),
+];
+
+export const ExperienceSection: React.FC = () => (
+  <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <h1 className="text-5xl font-black! sm:text-6xl">Experience</h1>
+    <p className="mt-3 max-w-2xl text-lg text-secondary">
+      Shipping Java and Spring Boot APIs in industry, and researching Android malware on real devices at IIIT Delhi.
+    </p>
+
+    <div className="surface-card mt-8 rounded-3xl border-2 p-5 sm:p-7">
+      <h2 className="sr-only">Timeline</h2>
+      <div className="relative">
+        <div aria-hidden="true" className="absolute inset-0 grid grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="border-l-2 border-dashed border-subtle pl-2 text-sm font-bold text-secondary">
+              {FIRST_YEAR + i}
+            </div>
+          ))}
+        </div>
+        <div className="relative space-y-5 pt-9 pb-1">
+          {TRACKS.map((t, i) => (
+            <div key={t.label} className={`line-${t.line}`}>
+              <div className="flex" style={{ paddingLeft: `min(${t.left}%, calc(100% - 13rem))` }}>
+                {t.target ? (
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById(t.target!)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="bg-surface pr-2 pl-1 text-left font-bold hover:text-accent"
+                  >
+                    {t.label} <span className="block text-sm font-normal text-secondary">{t.period}</span>
+                  </button>
+                ) : (
+                  <p className="bg-surface pr-2 pl-1 font-bold">
+                    {t.label} <span className="block text-sm font-normal text-secondary">{t.period}</span>
+                  </p>
+                )}
+              </div>
+              <div
+                aria-hidden="true"
+                className="rail animate-grow-x relative mt-1 flex h-2.5 items-center justify-between"
+                style={{ marginLeft: `${t.left}%`, width: `${t.right - t.left}%`, animationDelay: `${150 + i * 180}ms` }}
+              >
+                <span className="stop h-5! w-5!" />
+                <span className="stop h-5! w-5!" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div className="mt-12 space-y-14">
+      {EXPERIENCES.map((exp) => (
+        <article key={exp.id} id={exp.id} className={`line-${exp.line} relative scroll-mt-28 pl-9 sm:pl-14`}>
+          <span aria-hidden="true" className="rail absolute top-3 bottom-0 left-2 w-2.5 sm:left-4" />
+          <span aria-hidden="true" className="stop absolute top-1 left-0 h-7! w-7! border-[7px]! sm:left-2" />
+          <p className="font-bold accent-text">{exp.period}</p>
+          <h2 className="mt-0.5 text-3xl">{exp.role}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="font-bold">{exp.org}</span>
+            <span className="inline-flex items-center gap-1 text-secondary">
+              <MapPin className="h-4 w-4" /> {exp.location}
+            </span>
+          </p>
+          <dl className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {exp.metrics.map((m) => (
+              <div key={m.label} className="flex flex-col rounded-2xl accent-bg-soft p-4">
+                <dt className="order-2 mt-1 text-sm font-bold">{m.label}</dt>
+                <dd className="text-2xl font-extrabold accent-text">{m.value}</dd>
+                {m.detail && <dd className="order-3 text-sm text-secondary">{m.detail}</dd>}
+              </div>
+            ))}
+          </dl>
+          <ul className="mt-6 max-w-4xl space-y-4">
+            {exp.highlights.map((item) => (
+              <li key={item} className="relative leading-relaxed">
+                <span aria-hidden="true" className="stop absolute top-1 -left-[1.75rem] h-4! w-4! border-3! border-primary! sm:-left-[2.5rem]" />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {exp.stack.map((tech) => (
+              <span key={tech} className="chip">{tech}</span>
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+);

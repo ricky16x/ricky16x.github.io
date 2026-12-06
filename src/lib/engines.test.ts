@@ -58,7 +58,7 @@ describe('Verdis-Go RESP engine', () => {
 
   it('does not leak Object.prototype keys', () => {
     const store = new Map<string, string>();
-    expect(executeVerdisCommand(store, 'GET toString').wireOut).toBe('$-1\\r\\n (nil)');
+    expect(executeVerdisCommand(store, 'GET toString').wireOut).toBe('$-1\\r\\n');
     expect(executeVerdisCommand(store, 'DEL constructor').wireOut).toBe(':0\\r\\n');
   });
 

@@ -16,7 +16,9 @@ import {
   THEMES,
   ThemeId,
 } from '../data/portfolio';
-import { RouteState } from '../lib/browser';
+import { buildHashUrl, RouteState } from '../lib/browser';
+import { useScrollLock } from '../lib/hooks';
+import { Cwd, cwdForRoute, findCompletion, listDirectory, readFile, resolveDirectory, ShellLine } from '../lib/shell';
 
 export interface TerminalRequest {
   cmd?: string;
@@ -27,6 +29,7 @@ interface TerminalModalProps {
   open: boolean;
   suppressEscape: boolean;
   openRequest: TerminalRequest | null;
+  route: RouteState;
   theme: ThemeId;
   onThemeChange: (theme: ThemeId) => void;
   onCopy: (text: string, label: string) => Promise<boolean>;
@@ -34,13 +37,11 @@ interface TerminalModalProps {
   onClose: () => void;
 }
 
-type Cwd = '~' | 'projects' | 'experience' | 'about' | `projects/${string}`;
-
 interface OutputEntry {
   id: number;
   command?: string;
   cwd?: Cwd;
-  lines: { text: string; tone?: 'normal' | 'accent' | 'muted' | 'success' | 'warn' }[];
+  lines: ShellLine[];
 }
 
 const QUICK_COMMANDS = [
@@ -52,14 +53,13 @@ const QUICK_COMMANDS = [
   'sudo hire-me',
 ];
 
-const SINGLE_COMMANDS = TERMINAL_COMMANDS.map((c) => c.command.split(' ')[0]);
-const CD_TARGETS = ['overview', 'projects', 'experience', 'about', '..'];
 const THEME_IDS = Object.keys(THEMES);
 
 export const TerminalModal: React.FC<TerminalModalProps> = ({
   open,
   suppressEscape,
   openRequest,
+  route,
   theme,
   onThemeChange,
   onCopy,
@@ -70,7 +70,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState(-1);
-  const [cwd, setCwd] = useState<Cwd>('~');
+  const cwd = cwdForRoute(route);
   const [minimized, setMinimized] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 768, h: 520 });
@@ -112,80 +112,19 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'cd') {
-        const cleaned = arg
-          .toLowerCase()
-          .replace(/^~\/?/, '')
-          .replace(/^\/+/, '')
-          .replace(/\/+$/, '');
-
-        if (cleaned === '..') {
-          if (currentCwd.startsWith('projects/')) {
-            setCwd('projects');
-            onNavigate({ page: 'projects' });
-            pushEntry(trimmed, [{ text: 'Moved up to ~/projects', tone: 'success' }], currentCwd);
-          } else {
-            setCwd('~');
-            onNavigate({ page: 'overview' });
-            pushEntry(trimmed, [{ text: 'Moved up to ~ (Overview)', tone: 'success' }], currentCwd);
-          }
-          return;
-        }
-
-        if (!cleaned || cleaned === '~' || cleaned === 'home' || cleaned === 'overview') {
-          setCwd('~');
-          onNavigate({ page: 'overview' });
-          pushEntry(trimmed, [{ text: 'Navigated to ~ (Overview)', tone: 'success' }], currentCwd);
-        } else if (cleaned === 'projects' || cleaned === 'project') {
-          setCwd('projects');
-          onNavigate({ page: 'projects' });
-          pushEntry(trimmed, [{ text: 'Navigated to ~/projects', tone: 'success' }], currentCwd);
-        } else if (cleaned.startsWith('projects/')) {
-          const slug = cleaned.slice('projects/'.length);
-          const proj = PROJECTS.find((p) => p.id.toLowerCase() === slug);
-          if (proj) {
-            setCwd(`projects/${proj.id}`);
-            onNavigate({ page: 'projects', projectId: proj.id });
-            pushEntry(
-              trimmed,
-              [{ text: `Navigated to ~/projects/${proj.id}`, tone: 'success' }],
-              currentCwd
-            );
-          } else {
-            pushEntry(
-              trimmed,
-              [{ text: `cd: no such project "${slug}"`, tone: 'warn' }],
-              currentCwd
-            );
-          }
-        } else if (
-          currentCwd === 'projects' &&
-          PROJECTS.some((p) => p.id.toLowerCase() === cleaned)
-        ) {
-          const proj = PROJECTS.find((p) => p.id.toLowerCase() === cleaned)!;
-          setCwd(`projects/${proj.id}`);
-          onNavigate({ page: 'projects', projectId: proj.id });
+        const target = resolveDirectory(currentCwd, arg);
+        if (target) {
+          onNavigate(target);
+          const next = cwdForRoute(target);
           pushEntry(
             trimmed,
-            [{ text: `Opened ~/projects/${proj.id}`, tone: 'success' }],
+            [{ text: `Now in ${next === '~' ? '~' : `~/${next}`} (${buildHashUrl(target)})`, tone: 'success' }],
             currentCwd
           );
-        } else if (cleaned === 'experience' || cleaned === 'research') {
-          setCwd('experience');
-          onNavigate({ page: 'experience' });
-          pushEntry(trimmed, [{ text: 'Navigated to ~/experience', tone: 'success' }], currentCwd);
-        } else if (cleaned === 'about' || cleaned === 'skills' || cleaned === 'resume') {
-          setCwd('about');
-          onNavigate({ page: 'about' });
-          pushEntry(trimmed, [{ text: 'Navigated to ~/about', tone: 'success' }], currentCwd);
         } else {
           pushEntry(
             trimmed,
-            [
-              {
-                text: `cd: no such directory "${arg}". Try: projects, experience, about, ~, ..`,
-                tone: 'warn',
-              },
-            ],
+            [{ text: `cd: no such directory "${arg}". Run "ls" to see what is here.`, tone: 'warn' }],
             currentCwd
           );
         }
@@ -193,50 +132,16 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'cat') {
-        const file = arg.toLowerCase();
-        if (file === 'about.txt') {
-          pushEntry(
-            trimmed,
-            [
-              { text: PROFILE.headline, tone: 'accent' },
-              ...PROFILE.aboutParagraphs.map((p) => ({ text: p, tone: 'normal' as const })),
-            ],
-            currentCwd
-          );
-        } else if (file === 'skills.txt') {
-          pushEntry(
-            trimmed,
-            SKILL_GROUPS.map((g) => ({
-              text: `${g.category}: ${g.items.join(', ')}`,
-              tone: 'normal' as const,
-            })),
-            currentCwd
-          );
-        } else if (file === 'projects.json') {
-          pushEntry(
-            trimmed,
-            PROJECTS.map((p) => ({
-              text: `• ${p.id.padEnd(14, ' ')} — ${p.tagline}`,
-              tone: 'normal' as const,
-            })),
-            currentCwd
-          );
-        } else if (file === 'achievements.txt') {
-          pushEntry(
-            trimmed,
-            ACHIEVEMENTS.map((a) => ({
-              text: `★ ${a.title} [${a.metric}]: ${a.detail}`,
-              tone: 'normal' as const,
-            })),
-            currentCwd
-          );
-        } else {
-          pushEntry(
-            trimmed,
-            [{ text: `cat: ${arg || '<file>'}: No such file or directory`, tone: 'warn' }],
-            currentCwd
-          );
-        }
+        pushEntry(
+          trimmed,
+          readFile(currentCwd, arg) ?? [
+            {
+              text: arg ? `cat: ${arg}: no such file. Run "ls" to see what is here.` : 'Usage: cat <file>',
+              tone: 'warn',
+            },
+          ],
+          currentCwd
+        );
         return;
       }
 
@@ -504,17 +409,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'ls') {
-        const listing =
-          currentCwd === 'projects'
-            ? PROJECTS.map((p) => `${p.id}/`).join('  ')
-            : currentCwd.startsWith('projects/')
-              ? 'README.md  architecture.txt  demo.url'
-              : currentCwd === 'experience'
-                ? EXPERIENCES.map((e) => `${e.id}.md`).join('  ')
-                : currentCwd === 'about'
-                  ? 'skills.txt  achievements.txt  RounakDeyResume.pdf'
-                  : 'projects/  experience/  about/  RounakDeyResume.pdf';
-        pushEntry(trimmed, [{ text: listing, tone: 'normal' }], currentCwd);
+        pushEntry(trimmed, [{ text: listDirectory(currentCwd).join('  ') }], currentCwd);
         return;
       }
 
@@ -567,11 +462,11 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 id: 0,
                 lines: [
                   {
-                    text: `Welcome to ${PROFILE.handle}@portfolio — interactive engineering shell.`,
+                    text: `Welcome to ${PROFILE.handle}@portfolio`,
                     tone: 'accent',
                   },
                   {
-                    text: 'Type "help", drag titlebar to move, or drag bottom-right corner to resize.',
+                    text: 'Type "help" for commands. Drag the title bar to move this window, or the corner to resize it.',
                     tone: 'muted',
                   },
                 ],
@@ -590,15 +485,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     }
   }, [open, openRequest, executeCommand]);
 
-  // Body scroll lock when modal is open and not minimized
-  useEffect(() => {
-    if (!open || minimized) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [open, minimized]);
+  useScrollLock(open && !minimized);
 
   // Escape & Focus Trap
   useEffect(() => {
@@ -609,7 +496,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         onClose();
         return;
       }
-      if (e.key === 'Tab' && dialogRef.current && e.target !== inputRef.current) {
+      if (e.key === 'Tab' && dialogRef.current && !suppressEscape) {
         const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
           'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
         );
@@ -669,14 +556,16 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     const startY = e.clientY;
     const baseW = dialogRef.current?.offsetWidth ?? size.w;
     const baseH = dialogRef.current?.offsetHeight ?? size.h;
+    const baseOffset = { ...offset };
 
     const onMove = (ev: PointerEvent) => {
       const maxW = window.innerWidth - 24;
-      const maxH = window.innerHeight - 24;
-      setSize({
-        w: Math.max(340, Math.min(maxW, baseW + (ev.clientX - startX))),
-        h: Math.max(280, Math.min(maxH, baseH + (ev.clientY - startY))),
-      });
+      const maxH = window.innerHeight * 0.85;
+      const w = Math.max(Math.min(340, maxW), Math.min(maxW, baseW + (ev.clientX - startX)));
+      const h = Math.max(280, Math.min(maxH, baseH + (ev.clientY - startY)));
+      setSize({ w, h });
+      // The window is centred, so shift it by half the growth to keep the corner under the pointer
+      setOffset({ x: baseOffset.x + (w - baseW) / 2, y: baseOffset.y + (h - baseH) / 2 });
     };
     const cleanup = () => {
       window.removeEventListener('pointermove', onMove);
@@ -696,7 +585,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
   if (minimized) {
     return (
-      <div className="surface-card fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-xl border px-3 py-2 shadow-2xl">
+      <div className="surface-card animate-modal-in fixed bottom-24 left-4 z-40 flex items-center gap-2 rounded-2xl border-2 px-3 py-2 lg:bottom-4 shadow-2xl">
         <button
           type="button"
           onClick={() => {
@@ -725,7 +614,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="rounded p-1 text-secondary hover:text-rose-400"
+          className="rounded p-1 text-secondary hover:text-danger"
           aria-label="Close terminal"
         >
           <X className="h-3.5 w-3.5" />
@@ -733,37 +622,6 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       </div>
     );
   }
-
-  const findCompletion = (rawVal: string): string | null => {
-    const raw = rawVal.trimStart().toLowerCase();
-    if (!raw) return null;
-
-    if (raw.startsWith('sudo ')) {
-      const sub = raw.slice(5);
-      return 'hire-me'.startsWith(sub) ? 'sudo hire-me' : null;
-    }
-    if (raw === 'sudo') return 'sudo hire-me';
-
-    if (raw.startsWith('cd ')) {
-      const sub = raw.slice(3);
-      const match = CD_TARGETS.find((t) => t.startsWith(sub));
-      return match ? `cd ${match}` : null;
-    }
-    if (raw.startsWith('project ')) {
-      const sub = raw.slice(8);
-      const match = PROJECTS.find((p) => p.id.startsWith(sub));
-      return match ? `project ${match.id}` : null;
-    }
-    if (raw.startsWith('theme ')) {
-      const sub = raw.slice(6);
-      const match = THEME_IDS.find((t) => t.startsWith(sub));
-      return match ? `theme ${match}` : null;
-    }
-
-    const cmdMatch = SINGLE_COMMANDS.find((c) => c.startsWith(raw));
-    if (!cmdMatch) return null;
-    return cmdMatch === 'sudo' ? 'sudo hire-me' : cmdMatch;
-  };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'ArrowUp') {
@@ -784,7 +642,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
     } else if (e.key === 'Tab' && !e.shiftKey) {
       // Only hijack Tab when there is a non-empty input with a matching completion
-      const completed = findCompletion(input);
+      const completed = findCompletion(cwd, input);
       if (completed) {
         e.preventDefault();
         e.stopPropagation();
@@ -816,7 +674,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
   return (
     <div
-      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
       onPointerDown={(e) => {
         backdropPointerDownRef.current = e.target === e.currentTarget;
       }}
@@ -843,7 +701,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 transform: `translate(${offset.x}px, ${offset.y}px)`,
               }
         }
-        className={`surface-card animate-modal-in relative flex flex-col overflow-hidden rounded-xl border shadow-2xl ${
+        className={`surface-card animate-modal-in relative flex flex-col overflow-hidden rounded-2xl border-2 shadow-2xl ${
           maximized ? 'h-[92dvh] w-full max-w-6xl' : ''
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -862,18 +720,18 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               onClick={onClose}
               title="Close terminal"
               aria-label="Close terminal"
-              className="group flex h-3.5 w-3.5 items-center justify-center rounded-full bg-rose-500 transition hover:bg-rose-400"
+              className="group flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 transition hover:bg-rose-400"
             >
-              <X className="h-2.5 w-2.5 text-rose-950 opacity-0 group-hover:opacity-100" />
+              <X className="h-3 w-3 text-rose-950 opacity-60 group-hover:opacity-100" />
             </button>
             <button
               type="button"
               onClick={() => setMinimized(true)}
               title="Minimize terminal"
               aria-label="Minimize terminal"
-              className="group flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400 transition hover:bg-amber-300"
+              className="group flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 transition hover:bg-amber-300"
             >
-              <Minimize2 className="h-2 w-2 text-amber-950 opacity-0 group-hover:opacity-100" />
+              <Minimize2 className="h-2.5 w-2.5 text-amber-950 opacity-60 group-hover:opacity-100" />
             </button>
             <button
               type="button"
@@ -883,17 +741,17 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               }}
               title={maximized ? 'Restore size' : 'Maximize terminal'}
               aria-label={maximized ? 'Restore size' : 'Maximize terminal'}
-              className="group flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 transition hover:bg-emerald-400"
+              className="group flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 transition hover:bg-emerald-400"
             >
-              <Maximize2 className="h-2 w-2 text-emerald-950 opacity-0 group-hover:opacity-100" />
+              <Maximize2 className="h-2.5 w-2.5 text-emerald-950 opacity-60 group-hover:opacity-100" />
             </button>
-            <span className="ml-2 font-mono text-xs text-secondary">{promptPrefix}</span>
+            <span className="ml-2 max-w-[38vw] truncate font-mono text-xs text-secondary">{promptPrefix}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setEntries([])}
-              className="surface-card inline-flex items-center gap-1 rounded border px-2 py-1 font-mono text-xs text-secondary transition hover:border-current hover:text-primary"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-bold text-secondary hover:text-primary"
               title="Clear terminal"
             >
               <Trash2 className="h-3 w-3" />
@@ -920,7 +778,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               key={cmd}
               type="button"
               onClick={() => executeCommand(cmd)}
-              className="surface-card rounded border px-2 py-0.5 font-mono text-xs text-primary transition hover:border-current"
+              className="chip font-mono"
             >
               {cmd}
             </button>
@@ -932,7 +790,8 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           ref={scrollRef}
           onClick={() => inputRef.current?.focus()}
           aria-live="polite"
-          className="min-w-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 font-mono text-xs leading-relaxed sm:text-[13px]"
+          tabIndex={0}
+          className="min-w-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 font-mono text-sm leading-relaxed"
         >
           {entries.map((entry) => (
             <div key={entry.id} className="animate-line-in min-w-0 space-y-1">
@@ -959,13 +818,14 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         {/* Prompt */}
         <form
           onSubmit={handleSubmit}
-          className="elevated-box flex items-center gap-2 border-t px-5 py-3 font-mono text-xs sm:text-[13px]"
+          className="elevated-box flex items-center gap-2 border-t px-5 py-3 font-mono text-sm"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <label htmlFor="terminal-cmd-input" className="sr-only">
             Terminal command input
           </label>
-          <span className="secondary-accent-text shrink-0">{promptPrefix}</span>
+          <span className="secondary-accent-text hidden shrink-0 sm:inline">{promptPrefix}</span>
+          <span aria-hidden="true" className="secondary-accent-text sm:hidden">$</span>
           <input
             id="terminal-cmd-input"
             ref={inputRef}
@@ -973,7 +833,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="type a command (Tab to autocomplete)..."
+            placeholder="Type a command, Tab to complete"
             spellCheck={false}
             autoComplete="off"
             className="min-w-0 w-full bg-transparent text-primary outline-none"
@@ -986,7 +846,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             onPointerDown={startResize}
             title="Drag to resize terminal"
             aria-hidden="true"
-            className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize"
+            className="absolute right-0 bottom-0 h-7 w-7 cursor-nwse-resize touch-none p-1.5"
           >
             <svg viewBox="0 0 16 16" className="h-full w-full text-secondary opacity-60">
               <path d="M14 6L6 14M14 10L10 14" stroke="currentColor" strokeWidth="1.5" />

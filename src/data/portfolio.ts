@@ -1,38 +1,35 @@
-export type ThemeId = 'obsidian' | 'midnight' | 'aurora' | 'light';
+export type ThemeId = 'day' | 'night' | 'monsoon' | 'marigold';
 
 export interface ThemeMeta {
   id: ThemeId;
   label: string;
   description: string;
-  colorScheme: 'dark' | 'light';
+  base: string;
+  ink: string;
 }
 
 export const THEMES: Record<ThemeId, ThemeMeta> = {
-  obsidian: {
-    id: 'obsidian',
-    label: 'Obsidian',
-    description: 'Dark terminal with cyan accent',
-    colorScheme: 'dark',
-  },
-  midnight: {
-    id: 'midnight',
-    label: 'Midnight',
-    description: 'Dark terminal with emerald accent',
-    colorScheme: 'dark',
-  },
-  aurora: {
-    id: 'aurora',
-    label: 'Aurora',
-    description: 'Dark terminal with violet accent',
-    colorScheme: 'dark',
-  },
-  light: {
-    id: 'light',
-    label: 'Paper',
-    description: 'High-contrast light engineering theme',
-    colorScheme: 'light',
-  },
+  day: { id: 'day', label: 'Day', description: 'Bright and crisp', base: '#eaf1fb', ink: '#131b3a' },
+  night: { id: 'night', label: 'Night', description: 'Deep indigo, glowing lines', base: '#0f1334', ink: '#f3f5ff' },
+  monsoon: { id: 'monsoon', label: 'Monsoon', description: 'Rain-soaked teal', base: '#05312f', ink: '#edfffb' },
+  marigold: { id: 'marigold', label: 'Marigold', description: 'Festival yellow and plum', base: '#ffdc5e', ink: '#35104a' },
 };
+
+// Themes saved by earlier versions of the site
+const LEGACY_THEMES: Record<string, ThemeId> = {
+  obsidian: 'night',
+  midnight: 'monsoon',
+  aurora: 'night',
+  light: 'day',
+};
+
+export function normalizeTheme(saved: string | null): ThemeId | null {
+  if (!saved) return null;
+  if (Object.hasOwn(THEMES, saved)) return saved as ThemeId;
+  return Object.hasOwn(LEGACY_THEMES, saved) ? LEGACY_THEMES[saved] : null;
+}
+
+export type LineColor = 'home' | 'red' | 'blue' | 'green' | 'violet' | 'orange' | 'yellow';
 
 // Assembled at runtime to avoid plain-text scraping in static HTML
 const EMAIL_PARTS = ['rounak23449', 'iiitd.ac.in'] as const;
@@ -83,6 +80,7 @@ export interface ProjectArchitectureStep {
 
 export interface Project {
   id: string;
+  line: LineColor;
   name: string;
   tagline: string;
   summary: string;
@@ -103,6 +101,7 @@ export interface Project {
 export const PROJECTS: Project[] = [
   {
     id: 'tickr',
+    line: 'red',
     name: 'TICKR',
     tagline: '12-Service Trading & Market-Simulation Platform',
     summary:
@@ -148,6 +147,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'deferra',
+    line: 'blue',
     name: 'Deferra',
     tagline: '8-Service BNPL & Distributed Ledger Platform',
     summary:
@@ -162,7 +162,7 @@ export const PROJECTS: Project[] = [
       'Load-tested across 100 merchants at 93.3 req/s with 329.84 ms p99 latency and zero errors',
     ],
     metrics: [
-      { label: 'Services / DBs', value: '8 / 5', detail: 'Isolated microservices' },
+      { label: 'Architecture', value: '8 Services', detail: 'Across 5 databases' },
       { label: 'Load Test', value: '93.3 req/s', detail: '100 merchants, 0 errors' },
       { label: 'p99 Latency', value: '329.84 ms', detail: 'Under full load' },
       { label: 'Credit Engine', value: '15 Rules', detail: 'Double-entry ledger' },
@@ -194,6 +194,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'verdis-go',
+    line: 'green',
     name: 'Verdis-Go',
     tagline: 'Redis-Compatible In-Memory Data Store',
     summary: 'Golang implementation of a Redis-compatible in-memory data store using the RESP protocol & Pub/Sub.',
@@ -238,6 +239,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'cipherchat',
+    line: 'violet',
     name: 'CipherChat',
     tagline: 'End-to-End Encrypted Multi-Room Chat Platform',
     summary: 'Real-time encrypted client-server chat platform in C++17 with secure room-based communication.',
@@ -282,6 +284,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'pesky-birds',
+    line: 'orange',
     name: 'Pesky Birds',
     tagline: '2D Physics-Based Destructible Game Engine',
     summary: '2D physics-based Angry Birds clone built in Java with LibGDX and Box2D.',
@@ -322,6 +325,7 @@ export const PROJECTS: Project[] = [
   },
   {
     id: 'samosa-game',
+    line: 'yellow',
     name: 'Samosa Game',
     tagline: 'Interactive Arcade Game Project',
     summary: 'Fast-paced interactive samosa-themed arcade game built for the browser.',
@@ -358,6 +362,10 @@ export const PROJECTS: Project[] = [
 
 export interface ExperienceItem {
   id: string;
+  line: LineColor;
+  /** Inclusive months as YYYY-MM, used to draw the timeline. */
+  start: string;
+  end: string;
   role: string;
   org: string;
   location: string;
@@ -372,6 +380,9 @@ export interface ExperienceItem {
 export const EXPERIENCES: ExperienceItem[] = [
   {
     id: 'vibrant-biosolutions',
+    line: 'green',
+    start: '2026-05',
+    end: '2026-08',
     role: 'Software Engineering Intern',
     org: 'Vibrant Biosolutions',
     location: 'Remote, Lucknow',
@@ -394,6 +405,9 @@ export const EXPERIENCES: ExperienceItem[] = [
   },
   {
     id: 'nsl-iiitd',
+    line: 'violet',
+    start: '2025-08',
+    end: '2026-10',
     role: 'Undergraduate Student Researcher',
     org: 'Network Security Lab, IIIT Delhi',
     location: 'New Delhi, India',
@@ -532,12 +546,13 @@ export const TERMINAL_COMMANDS = [
   { command: 'resume', description: 'Open RounakDeyResume.pdf' },
   { command: 'neofetch', description: 'Display system-style profile summary' },
   { command: 'fortune', description: 'Print a backend engineering proverb' },
-  { command: 'theme <name>', description: 'Switch theme: obsidian | midnight | aurora | light' },
+  { command: 'theme <name>', description: 'Switch theme: day | night | monsoon | marigold' },
   { command: 'sudo hire-me', description: 'Run hiring readiness check' },
   { command: 'copy', description: 'Copy contact card to clipboard' },
   { command: 'meow', description: 'Meet the portfolio cat' },
   { command: 'cd <page>', description: 'Navigate: overview | projects | experience | about' },
   { command: 'ls', description: 'List portfolio routes & files' },
+  { command: 'cat <file>', description: 'Read a file listed by ls' },
   { command: 'pwd', description: 'Print simulated working directory' },
   { command: 'date', description: 'Print current date and time' },
   { command: 'clear', description: 'Clear terminal output' },
@@ -545,21 +560,6 @@ export const TERMINAL_COMMANDS = [
 ];
 
 // Single-source-of-truth derived helpers (prevents content drift)
-export function getTickerItems(): string[] {
-  const topProjects = PROJECTS.slice(0, 3).map(
-    (p) => `${p.name} • ${p.metrics[0]?.value ?? ''} • ${p.metrics[1]?.value ?? ''}`
-  );
-  const expItem = `${EXPERIENCES[0].org} • ${EXPERIENCES[0].metrics[0].value} APIs • ${EXPERIENCES[0].metrics[1].value} SQL Speedup`;
-  const lc = ACHIEVEMENTS[0];
-  const ndss = ACHIEVEMENTS[1];
-  return [
-    ...topProjects,
-    expItem,
-    `${lc.title} ${lc.metric} (${lc.badge})`,
-    `${ndss.title} • ${ndss.metric} (${ndss.badge})`,
-  ];
-}
-
 export function getNeofetchLines(themeLabel: string): string[] {
   const edu = EDUCATION[0];
   const exp = EXPERIENCES[0];

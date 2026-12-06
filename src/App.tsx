@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowUp, Check, TriangleAlert } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { OverviewPage } from './components/OverviewPage';
 import { ProjectsSection } from './components/ProjectsSection';
@@ -8,7 +9,8 @@ import { NotFoundPage } from './components/NotFoundPage';
 import { ContactFooter } from './components/ContactFooter';
 import { TerminalModal, TerminalRequest } from './components/TerminalModal';
 import { CommandPalette } from './components/CommandPalette';
-import { PROJECTS, ThemeId } from './data/portfolio';
+import { ScrollRail } from './components/ScrollRail';
+import { LineColor, normalizeTheme, PROJECTS, ThemeId, THEMES } from './data/portfolio';
 import {
   buildHashUrl,
   copyToClipboard,
@@ -21,14 +23,22 @@ import {
 const THEME_STORAGE_KEY = 'ricky16x-portfolio-theme';
 
 function getInitialTheme(): ThemeId {
-  const saved = safeGetStorage(THEME_STORAGE_KEY);
-  if (saved === 'obsidian' || saved === 'midnight' || saved === 'aurora' || saved === 'light') {
-    return saved;
-  }
-  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches) {
-    return 'light';
-  }
-  return 'obsidian';
+  const saved = normalizeTheme(safeGetStorage(THEME_STORAGE_KEY));
+  if (saved) return saved;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+}
+
+function getLineForRoute(route: RouteState): LineColor {
+  if (route.page === 'projects') return PROJECTS.find((p) => p.id === route.projectId)?.line ?? 'blue';
+  if (route.page === 'experience') return 'green';
+  if (route.page === 'about') return 'orange';
+  return 'home';
+}
+
+/** Identifies a screen. Filters are left out: changing one stays on the same screen. */
+function getScreenKey(route: RouteState): string {
+  if (route.page === 'projects') return `projects/${route.projectId ?? ''}`;
+  return route.page === 'not-found' ? `not-found/${route.rawHash}` : route.page;
 }
 
 function getTitleForRoute(route: RouteState): string {
@@ -52,13 +62,17 @@ export function App() {
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
+  const [showScrollTop, setShowScrollTop] = useState(false);
 
   const mainRef = useRef<HTMLElement>(null);
   const toastTimerRef = useRef<number | null>(null);
   const nonceRef = useRef(1);
+  const screenKey = getScreenKey(route);
+  const lastScreenRef = useRef(screenKey);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES[theme].base);
     safeSetStorage(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
@@ -67,14 +81,20 @@ export function App() {
   }, [route]);
 
   useEffect(() => {
-    const onHashChange = () => {
-      setRoute(parseHashRoute(window.location.hash));
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      mainRef.current?.focus({ preventScroll: true });
-    };
+    const onHashChange = () => setRoute(parseHashRoute(window.location.hash));
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
+
+  // A new screen starts at the top and takes focus, unless a dialog is holding it.
+  useEffect(() => {
+    if (lastScreenRef.current === screenKey) return;
+    lastScreenRef.current = screenKey;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!document.activeElement?.closest('[role="dialog"]')) {
+      mainRef.current?.focus({ preventScroll: true });
+    }
+  }, [screenKey]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -87,28 +107,15 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Global tactile click ripple on buttons and links
   useEffect(() => {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    const onPointerDown = (e: PointerEvent) => {
-      const target = (e.target as HTMLElement | null)?.closest('button, a[href], [role="button"]');
-      if (!target || (target as HTMLButtonElement).disabled) return;
-      const dot = document.createElement('span');
-      dot.className = 'click-ripple-dot';
-      dot.style.left = `${e.clientX}px`;
-      dot.style.top = `${e.clientY}px`;
-      document.body.appendChild(dot);
-      window.setTimeout(() => dot.remove(), 520);
-    };
-    window.addEventListener('pointerdown', onPointerDown, { passive: true });
-    return () => window.removeEventListener('pointerdown', onPointerDown);
+    const onScroll = () => setShowScrollTop(window.scrollY > 600);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const handleNavigate = useCallback((nextRoute: RouteState) => {
     window.location.hash = buildHashUrl(nextRoute);
     setRoute(nextRoute);
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    mainRef.current?.focus({ preventScroll: true });
   }, []);
 
   const handleOpenTerminal = useCallback((initialCmd?: string) => {
@@ -127,8 +134,8 @@ export function App() {
     }
     setToast(
       ok
-        ? { text: `${label} copied to clipboard`, ok: true }
-        : { text: `Could not copy ${label.toLowerCase()} automatically`, ok: false }
+        ? { text: `${label} copied`, ok: true }
+        : { text: `Couldn’t copy the ${label.toLowerCase()}. Select it and copy by hand.`, ok: false }
     );
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
@@ -138,10 +145,18 @@ export function App() {
   }, []);
 
   return (
-    <div
-      className="flex min-h-screen flex-col"
-      style={{ backgroundColor: 'var(--bg-base)', color: 'var(--text-primary)' }}
-    >
+    <div className="flex min-h-screen flex-col">
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          mainRef.current?.focus();
+        }}
+        className="btn btn-primary fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0"
+      >
+        Skip to content
+      </a>
+
       <Navbar
         route={route}
         onNavigate={handleNavigate}
@@ -150,12 +165,10 @@ export function App() {
         onOpenTerminal={() => handleOpenTerminal()}
         onOpenPalette={() => setPaletteOpen(true)}
       />
+      <ScrollRail routeKey={screenKey} line={getLineForRoute(route)} />
 
-      <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
-        <div
-          key={`${route.page}-${route.page === 'projects' ? (route.projectId ?? 'all') : ''}`}
-          className="animate-page-enter"
-        >
+      <main ref={mainRef} id="main" tabIndex={-1} className="flex-1 outline-none">
+        <div key={screenKey} className="animate-page-enter">
           {route.page === 'overview' && (
             <OverviewPage
               onNavigate={handleNavigate}
@@ -179,15 +192,13 @@ export function App() {
         </div>
       </main>
 
-      <ContactFooter
-        onOpenPalette={() => setPaletteOpen(true)}
-        onCopy={handleCopy}
-      />
+      <ContactFooter onCopy={handleCopy} />
 
       <TerminalModal
         open={terminalOpen}
         suppressEscape={paletteOpen}
         openRequest={terminalRequest}
+        route={route}
         theme={theme}
         onClose={handleCloseTerminal}
         onNavigate={handleNavigate}
@@ -204,14 +215,25 @@ export function App() {
         onCopy={handleCopy}
       />
 
-      <div aria-live="polite" className="pointer-events-none fixed bottom-5 right-5 z-50">
+      {showScrollTop && !terminalOpen && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Back to top"
+          title="Back to top"
+          className="btn btn-sm animate-pop-in fixed right-4 bottom-24 z-30 h-11 w-11 rounded-full! px-0! shadow-lg lg:bottom-6"
+        >
+          <ArrowUp className="h-5 w-5" />
+        </button>
+      )}
+
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex justify-center lg:bottom-6"
+      >
         {toast && (
-          <div
-            className={`surface-card animate-toast-in rounded-lg border px-4 py-2.5 font-mono text-xs shadow-xl ${
-              toast.ok ? 'secondary-accent-text' : 'warn-text'
-            }`}
-          >
-            {toast.ok ? '✔ ' : '! '}
+          <div className="animate-modal-in flex items-center gap-2.5 rounded-full bg-primary px-5 py-3 text-sm font-bold text-surface shadow-xl">
+            {toast.ok ? <Check className="h-4 w-4" /> : <TriangleAlert className="h-4 w-4" />}
             {toast.text}
           </div>
         )}

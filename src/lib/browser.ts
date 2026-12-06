@@ -14,7 +14,8 @@ export function parseHashRoute(rawHash: string): RouteState {
   }
 
   const [pathPart, queryPart] = cleaned.split('?');
-  const normalized = (pathPart.replace(/\/+$/, '') || '/').toLowerCase();
+  // Accept "#projects" as well as "#/projects"
+  const normalized = `/${pathPart.replace(/^\/+|\/+$/g, '')}`.toLowerCase();
   const params = new URLSearchParams(queryPart ?? '');
   const category = params.get('cat') ?? undefined;
 

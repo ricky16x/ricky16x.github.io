@@ -7,7 +7,7 @@
       name="description"
       content="Rounak Dey — Backend Engineer & Systems Builder at IIIT Delhi. Distributed systems, matching engines, storage internals, and security research."
     />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="theme-color" content="#eaf1fb" />
     <link rel="canonical" href="https://ricky16x.github.io/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ricky16x.github.io/" />
@@ -16,29 +16,30 @@
       property="og:description"
       content="Engineering high-throughput trading engines, distributed ledgers, and low-latency systems. Interactive simulations for TICKR, Deferra, Verdis-Go, and CipherChat."
     />
-    <meta property="og:image" content="https://ricky16x.github.io/assets/favicon.svg" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://ricky16x.github.io/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Rounak Dey | Backend Engineer & Systems Builder" />
     <meta
       name="twitter:description"
       content="Backend microservices, distributed ledgers, storage internals, and interactive systems simulations."
     />
-    <meta name="twitter:image" content="https://ricky16x.github.io/assets/favicon.svg" />
+    <meta name="twitter:image" content="https://ricky16x.github.io/assets/og.png" />
     <title>Rounak Dey | Backend Engineer &amp; Systems Builder</title>
     <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('ricky16x-portfolio-theme');
+          var legacy = { obsidian: 'night', midnight: 'monsoon', aurora: 'night', light: 'day' };
+          var known = ['day', 'night', 'monsoon', 'marigold'];
+          var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
           var theme =
-            saved === 'obsidian' || saved === 'midnight' || saved === 'aurora' || saved === 'light'
-              ? saved
-              : window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches
-                ? 'light'
-                : 'obsidian';
+            known.indexOf(saved) >= 0 ? saved : legacy[saved] || (dark ? 'night' : 'day');
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'obsidian');
+          document.documentElement.setAttribute('data-theme', 'day');
         }
       })();
     </script>
