@@ -377,8 +377,10 @@ export const DeferraPlayground: React.FC = () => {
                 type="button"
                 aria-pressed={tenure === t}
                 onClick={() => setTenure(t)}
-                className={`flex-1 rounded border py-1 text-xs ${
-                  tenure === t ? 'accent-border accent-bg-soft text-primary' : 'surface-card text-secondary'
+                className={`flex-1 rounded border py-1 text-xs transition ${
+                  tenure === t
+                    ? 'accent-border accent-bg-soft text-primary font-semibold'
+                    : 'surface-card text-secondary hover:border-current hover:text-primary'
                 }`}
               >
                 {t}m

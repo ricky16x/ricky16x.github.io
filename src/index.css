@@ -88,13 +88,18 @@
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   }
+}
 
-  button:not(:disabled),
-  a[href],
-  [role="button"],
-  input[type="range"] {
-    cursor: pointer;
-  }
+button:not(:disabled),
+a[href],
+[role="button"],
+input[type="range"],
+select {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
 }
 
 .bg-grid-pattern {

@@ -159,7 +159,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             type="button"
             onClick={() => setTickerPaused((p) => !p)}
             aria-label={tickerPaused ? 'Play highlights ticker' : 'Pause highlights ticker'}
-            className="elevated-box z-10 ml-2 flex shrink-0 items-center justify-center rounded border p-1.5 text-secondary hover:text-primary"
+            className="elevated-box z-10 ml-2 flex shrink-0 items-center justify-center rounded border p-1.5 text-secondary transition hover:border-current hover:text-primary"
           >
             {tickerPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
           </button>
