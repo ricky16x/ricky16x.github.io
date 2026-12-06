@@ -8,8 +8,8 @@ export default defineConfig({
   publicDir: '../public',
   plugins: [react(), tailwindcss()],
   build: {
-    outDir: '..',
-    emptyOutDir: false,
+    outDir: '../dist',
+    emptyOutDir: true,
     assetsDir: 'assets',
   },
 });

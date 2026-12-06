@@ -10,7 +10,7 @@ import {
 
 export const SkillsAndAchievements: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('All');
-  const [showPdf, setShowPdf] = useState(true);
+  const [showPdf, setShowPdf] = useState(false);
 
   const visibleGroups =
     activeCategory === 'All'
@@ -21,29 +21,32 @@ export const SkillsAndAchievements: React.FC = () => {
     <div className="animate-fade-up mx-auto max-w-6xl space-y-12 px-4 py-12 sm:px-6">
       {/* Skills */}
       <section>
-        <div className="flex flex-col justify-between gap-4 border-b border-zinc-800 pb-6 md:flex-row md:items-end">
+        <div
+          className="flex flex-col justify-between gap-4 border-b pb-6 md:flex-row md:items-end"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
           <div>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-white sm:text-4xl">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-primary sm:text-4xl">
               Skills, Ratings &amp; Resume
             </h1>
-            <p className="mt-2 text-sm text-zinc-400 sm:text-base">
-              Core languages, backend frameworks, databases, competitive programming, and embedded
-              resume.
+            <p className="mt-2 text-sm text-secondary sm:text-base">
+              Core languages, backend frameworks, databases, competitive programming, and resume.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter skills by category">
             {['All', ...SKILL_GROUPS.map((g) => g.category)].map((cat) => {
               const active = activeCategory === cat;
               return (
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setActiveCategory(cat)}
                   className={`rounded-md border px-2.5 py-1 font-mono text-xs transition ${
                     active
-                      ? 'accent-border accent-bg-soft text-white'
-                      : 'border-zinc-800 bg-zinc-900/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                      ? 'accent-border accent-bg-soft text-primary font-semibold'
+                      : 'surface-card text-secondary hover:text-primary'
                   }`}
                 >
                   {cat}
@@ -58,7 +61,7 @@ export const SkillsAndAchievements: React.FC = () => {
             {visibleGroups.map((group) => (
               <div
                 key={group.category}
-                className="card-flashy rounded-xl border border-zinc-800 bg-zinc-900/40 p-5"
+                className="surface-card card-interactive rounded-xl border p-5"
               >
                 <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider accent-text">
                   <Layers className="h-3.5 w-3.5" />
@@ -68,7 +71,7 @@ export const SkillsAndAchievements: React.FC = () => {
                   {group.items.map((item) => (
                     <span
                       key={item}
-                      className="rounded border border-zinc-800 bg-zinc-950 px-2.5 py-1 font-mono text-xs text-zinc-200"
+                      className="elevated-box rounded border px-2.5 py-1 font-mono text-xs text-primary"
                     >
                       {item}
                     </span>
@@ -78,21 +81,24 @@ export const SkillsAndAchievements: React.FC = () => {
             ))}
           </div>
 
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/35 p-6 lg:col-span-4">
+          <div className="surface-card rounded-xl border p-6 lg:col-span-4">
             <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider accent-text">
               <Shield className="h-3.5 w-3.5" />
               <span>Core Strengths</span>
             </div>
-            <h2 className="font-display mt-2 text-lg font-bold text-white">
+            <h2 className="font-display mt-2 text-lg font-bold text-primary">
               What I optimize for.
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-zinc-400">
+            <p className="mt-2 text-sm leading-relaxed text-secondary">
               {PROFILE.aboutParagraphs[0]}
             </p>
             <ul className="mt-4 space-y-2">
               {CORE_STRENGTHS.map((strength) => (
-                <li key={strength} className="flex items-start gap-2 text-sm text-zinc-300">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-cyan-400" />
+                <li key={strength} className="flex items-start gap-2 text-sm text-primary">
+                  <span
+                    className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: 'var(--accent)' }}
+                  />
                   <span>{strength}</span>
                 </li>
               ))}
@@ -102,8 +108,8 @@ export const SkillsAndAchievements: React.FC = () => {
       </section>
 
       {/* Achievements & Education */}
-      <section className="border-t border-zinc-800 pt-10">
-        <h2 className="font-display text-2xl font-bold text-white">
+      <section className="border-t pt-10" style={{ borderColor: 'var(--border-subtle)' }}>
+        <h2 className="font-display text-2xl font-bold text-primary">
           Achievements &amp; Education
         </h2>
 
@@ -111,19 +117,19 @@ export const SkillsAndAchievements: React.FC = () => {
           {ACHIEVEMENTS.map((item) => (
             <div
               key={item.title}
-              className="card-flashy rounded-xl border border-zinc-800 bg-zinc-900/40 p-5"
+              className="surface-card card-interactive rounded-xl border p-5"
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-xs text-zinc-400">{item.title}</span>
-                <Award className="h-4 w-4" style={{ color: 'var(--accent)' }} />
+                <span className="font-mono text-xs text-secondary">{item.title}</span>
+                <Award className="h-4 w-4 accent-text" />
               </div>
-              <div className="mt-2 font-display text-2xl font-bold text-white">
+              <div className="mt-2 font-display text-2xl font-bold text-primary">
                 {item.metric}
               </div>
-              <span className="mt-1.5 inline-block rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 font-mono text-[11px] accent-text">
+              <span className="elevated-box mt-1.5 inline-block rounded border px-2 py-0.5 font-mono text-xs accent-text">
                 {item.badge}
               </span>
-              <p className="mt-3 text-xs leading-relaxed text-zinc-400">{item.detail}</p>
+              <p className="mt-3 text-xs leading-relaxed text-secondary">{item.detail}</p>
             </div>
           ))}
         </div>
@@ -131,60 +137,79 @@ export const SkillsAndAchievements: React.FC = () => {
         {EDUCATION.map((edu) => (
           <div
             key={edu.school}
-            className="mt-5 flex flex-col justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/35 p-5 sm:flex-row sm:items-center"
+            className="surface-card mt-5 flex flex-col justify-between gap-4 rounded-xl border p-5 sm:flex-row sm:items-center"
           >
             <div className="flex items-start gap-4">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950">
-                <GraduationCap className="h-5 w-5" style={{ color: 'var(--accent)' }} />
+              <div className="elevated-box flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border">
+                <GraduationCap className="h-5 w-5 accent-text" />
               </div>
               <div>
-                <h3 className="font-display text-base font-bold text-white">{edu.school}</h3>
-                <p className="text-sm text-zinc-300">{edu.degree}</p>
+                <h3 className="font-display text-base font-bold text-primary">{edu.school}</h3>
+                <p className="text-sm text-secondary">{edu.degree}</p>
               </div>
             </div>
-            <div className="font-mono text-xs text-zinc-400 sm:text-right">
-              <div className="text-zinc-200">{edu.period}</div>
+            <div className="font-mono text-xs text-secondary sm:text-right">
+              <div className="text-primary">{edu.period}</div>
               <div>{edu.location}</div>
             </div>
           </div>
         ))}
       </section>
 
-      {/* Embedded Resume Viewer */}
-      <section className="border-t border-zinc-800 pt-10">
+      {/* On-demand Resume Viewer */}
+      <section className="border-t pt-10" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <FileText className="h-5 w-5" style={{ color: 'var(--accent)' }} />
-            <h2 className="font-display text-2xl font-bold text-white">Resume Preview</h2>
+          <div className="flex items-center gap-2.5">
+            <FileText className="h-5 w-5 accent-text" />
+            <div>
+              <h2 className="font-display text-2xl font-bold text-primary">Resume PDF</h2>
+              <p className="font-mono text-xs text-secondary">
+                Last updated {PROFILE.resumeUpdated}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
+              aria-expanded={showPdf}
               onClick={() => setShowPdf((v) => !v)}
-              className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-mono text-xs text-zinc-300 hover:border-zinc-700 hover:text-white"
+              className="surface-card rounded-lg border px-3.5 py-2 font-mono text-xs text-primary transition hover:border-current"
             >
-              {showPdf ? 'Hide Preview' : 'Show Preview'}
+              {showPdf ? 'Hide Inline Preview' : 'Preview PDF Inline'}
             </button>
             <a
               href={PROFILE.resumeUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold text-zinc-950"
-              style={{ backgroundColor: 'var(--accent)' }}
+              className="accent-bg inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 font-mono text-xs font-semibold transition hover:opacity-90"
             >
-              <span>Open PDF</span>
+              <span>Open / Download PDF</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
           </div>
         </div>
 
         {showPdf && (
-          <div className="mt-4 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950">
-            <iframe
-              src={PROFILE.resumeUrl}
-              title="Rounak Dey Resume PDF"
+          <div className="surface-card mt-4 overflow-hidden rounded-xl border">
+            <object
+              data={PROFILE.resumeUrl}
+              type="application/pdf"
+              aria-label="Rounak Dey Resume PDF"
               className="h-[46rem] w-full"
-            />
+            >
+              <div className="p-6 text-center text-sm text-secondary">
+                <p>Inline PDF preview is not supported in this browser.</p>
+                <a
+                  href={PROFILE.resumeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="accent-text mt-2 inline-flex items-center gap-1.5 font-mono underline"
+                >
+                  Open RounakDeyResume.pdf directly
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </object>
           </div>
         )}
       </section>

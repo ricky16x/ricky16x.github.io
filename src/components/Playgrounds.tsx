@@ -1,10 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Play, RotateCcw, Lock, Database, Layers, Activity } from 'lucide-react';
-
-interface OrderLevel {
-  priceCents: number;
-  qty: number;
-}
+import {
+  computeDeferraPlan,
+  executeVerdisCommand,
+  formatInrFromPaise,
+  hashKeyToShard,
+  matchLimitOrder,
+  OrderLevel,
+} from '../lib/engines';
+import { encryptAesGcmFrame, sha256Hex } from '../lib/browser';
 
 export const TickrPlayground: React.FC = () => {
   const [bids, setBids] = useState<OrderLevel[]>([
@@ -16,8 +20,8 @@ export const TickrPlayground: React.FC = () => {
     { priceCents: 18480, qty: 25 },
   ]);
   const [side, setSide] = useState<'BUY' | 'SELL'>('BUY');
-  const [priceCents, setPriceCents] = useState(18450);
-  const [qty, setQty] = useState(8);
+  const [priceStr, setPriceStr] = useState('18450');
+  const [qtyStr, setQtyStr] = useState('8');
   const [seq, setSeq] = useState(1042);
   const [lastMatch, setLastMatch] = useState<{
     filled: number;
@@ -28,141 +32,97 @@ export const TickrPlayground: React.FC = () => {
     filled: 10,
     execPrice: 18440,
     topic: 'tickr.orders.matched [p3/15]',
-    hash: '9f86d081884c7d65',
+    hash: '9f86d081884c7d65e4b2a10f',
   });
 
-  const submitOrder = () => {
+  const submitOrder = async () => {
+    const parsedPrice = Math.max(100, Math.min(1000000, Math.round(Number(priceStr) || 18450)));
+    const parsedQty = Math.max(1, Math.min(100, Math.round(Number(qtyStr) || 1)));
+    setPriceStr(String(parsedPrice));
+    setQtyStr(String(parsedQty));
+
     const nextSeq = seq + 1;
     setSeq(nextSeq);
-    const pseudoSha = ((nextSeq * 2654435761) >>> 0).toString(16).padStart(8, '0') + 'a4c1e90b';
 
-    if (side === 'BUY') {
-      const bestAsk = asks[0];
-      if (bestAsk && priceCents >= bestAsk.priceCents) {
-        const filled = Math.min(qty, bestAsk.qty);
-        const remAsk = bestAsk.qty - filled;
-        const remQty = qty - filled;
-        setAsks((prev) =>
-          remAsk > 0 ? [{ ...bestAsk, qty: remAsk }, ...prev.slice(1)] : prev.slice(1)
-        );
-        if (remQty > 0) {
-          setBids((prev) =>
-            [{ priceCents, qty: remQty }, ...prev].sort((a, b) => b.priceCents - a.priceCents).slice(0, 4)
-          );
-        }
-        setLastMatch({
-          filled,
-          execPrice: bestAsk.priceCents,
-          topic: `tickr.orders.matched [p${nextSeq % 15}/15]`,
-          hash: pseudoSha,
-        });
-      } else {
-        setBids((prev) =>
-          [{ priceCents, qty }, ...prev].sort((a, b) => b.priceCents - a.priceCents).slice(0, 4)
-        );
-        setLastMatch({
-          filled: 0,
-          execPrice: priceCents,
-          topic: `tickr.book.resting [p${nextSeq % 15}/15]`,
-          hash: pseudoSha,
-        });
-      }
-    } else {
-      const bestBid = bids[0];
-      if (bestBid && priceCents <= bestBid.priceCents) {
-        const filled = Math.min(qty, bestBid.qty);
-        const remBid = bestBid.qty - filled;
-        const remQty = qty - filled;
-        setBids((prev) =>
-          remBid > 0 ? [{ ...bestBid, qty: remBid }, ...prev.slice(1)] : prev.slice(1)
-        );
-        if (remQty > 0) {
-          setAsks((prev) =>
-            [{ priceCents, qty: remQty }, ...prev].sort((a, b) => a.priceCents - b.priceCents).slice(0, 4)
-          );
-        }
-        setLastMatch({
-          filled,
-          execPrice: bestBid.priceCents,
-          topic: `tickr.orders.matched [p${nextSeq % 15}/15]`,
-          hash: pseudoSha,
-        });
-      } else {
-        setAsks((prev) =>
-          [{ priceCents, qty }, ...prev].sort((a, b) => a.priceCents - b.priceCents).slice(0, 4)
-        );
-        setLastMatch({
-          filled: 0,
-          execPrice: priceCents,
-          topic: `tickr.book.resting [p${nextSeq % 15}/15]`,
-          hash: pseudoSha,
-        });
-      }
-    }
+    const res = matchLimitOrder(bids, asks, side, parsedPrice, parsedQty);
+    setBids(res.bids);
+    setAsks(res.asks);
+
+    const digest = await sha256Hex(`tickr:${nextSeq}:${side}:${parsedPrice}:${parsedQty}`);
+    setLastMatch({
+      filled: res.filledQty,
+      execPrice: res.avgExecPriceCents,
+      topic:
+        res.filledQty > 0
+          ? `tickr.orders.matched [p${nextSeq % 15}/15]`
+          : `tickr.book.resting [p${nextSeq % 15}/15]`,
+      hash: digest.slice(0, 24),
+    });
   };
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/90 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+    <div className="elevated-box rounded-xl border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 font-mono text-xs font-semibold accent-text">
           <Activity className="h-3.5 w-3.5" />
-          <span>Interactive Single-Writer Actor Matching Engine (int64 Cents)</span>
+          <span>Interactive Simulation — Single-Writer Actor Engine (int64 Cents)</span>
         </div>
-        <span className="font-mono text-[11px] text-zinc-400">
-          cmd_log seq #{seq}
-        </span>
+        <span className="font-mono text-xs text-secondary">cmd_log seq #{seq}</span>
       </div>
 
       <div className="mt-3 flex flex-wrap items-end gap-2">
-        <div className="flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 font-mono text-xs">
+        <div className="surface-card flex rounded-lg border p-0.5 font-mono text-xs">
           <button
             type="button"
+            aria-pressed={side === 'BUY'}
             onClick={() => setSide('BUY')}
             className={`rounded-md px-3 py-1 transition ${
-              side === 'BUY' ? 'bg-emerald-500/20 text-emerald-300' : 'text-zinc-400'
+              side === 'BUY' ? 'accent-bg font-semibold' : 'text-secondary hover:text-primary'
             }`}
           >
             BUY
           </button>
           <button
             type="button"
+            aria-pressed={side === 'SELL'}
             onClick={() => setSide('SELL')}
             className={`rounded-md px-3 py-1 transition ${
-              side === 'SELL' ? 'bg-rose-500/20 text-rose-300' : 'text-zinc-400'
+              side === 'SELL' ? 'accent-bg font-semibold' : 'text-secondary hover:text-primary'
             }`}
           >
             SELL
           </button>
         </div>
 
-        <label className="font-mono text-[11px] text-zinc-400">
-          Price (int64 cents)
+        <label className="font-mono text-xs text-secondary">
+          Price (cents)
           <input
             type="number"
+            min={100}
+            max={1000000}
             step={10}
-            value={priceCents}
-            onChange={(e) => setPriceCents(Number(e.target.value))}
-            className="mt-1 block w-28 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-white outline-none focus:border-zinc-600"
+            value={priceStr}
+            onChange={(e) => setPriceStr(e.target.value)}
+            className="surface-card mt-1 block w-28 rounded-lg border px-2.5 py-1 text-xs text-primary outline-none"
           />
         </label>
 
-        <label className="font-mono text-[11px] text-zinc-400">
-          Qty
+        <label className="font-mono text-xs text-secondary">
+          Qty (1–100)
           <input
             type="number"
             min={1}
             max={100}
-            value={qty}
-            onChange={(e) => setQty(Math.max(1, Number(e.target.value)))}
-            className="mt-1 block w-20 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-white outline-none focus:border-zinc-600"
+            value={qtyStr}
+            onChange={(e) => setQtyStr(e.target.value)}
+            className="surface-card mt-1 block w-24 rounded-lg border px-2.5 py-1 text-xs text-primary outline-none"
           />
         </label>
 
         <button
           type="button"
           onClick={submitOrder}
-          className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold text-zinc-950 transition hover:brightness-110"
-          style={{ backgroundColor: 'var(--accent)' }}
+          className="accent-bg inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
         >
           <Play className="h-3 w-3" />
           <span>Match Order</span>
@@ -170,70 +130,61 @@ export const TickrPlayground: React.FC = () => {
       </div>
 
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px]">
-          <div className="mb-1.5 text-zinc-500">ORDER BOOK (FIXED-POINT INT64)</div>
+        <div className="surface-card rounded-lg border p-3 font-mono text-xs">
+          <div className="mb-1.5 text-secondary">ORDER BOOK (MULTI-LEVEL SWEEP)</div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <div className="text-[10px] text-emerald-400">BIDS</div>
-              {bids.map((b, i) => (
-                <div key={i} className="flex justify-between text-zinc-300">
-                  <span>{b.priceCents}¢</span>
-                  <span>×{b.qty}</span>
-                </div>
-              ))}
+              <div className="secondary-accent-text font-semibold">BIDS ({bids.length})</div>
+              <div className="mt-1 max-h-24 space-y-0.5 overflow-y-auto">
+                {bids.map((b, i) => (
+                  <div key={i} className="flex justify-between text-primary">
+                    <span>{b.priceCents}¢</span>
+                    <span>×{b.qty}</span>
+                  </div>
+                ))}
+              </div>
             </div>
             <div>
-              <div className="text-[10px] text-rose-400">ASKS</div>
-              {asks.map((a, i) => (
-                <div key={i} className="flex justify-between text-zinc-300">
-                  <span>{a.priceCents}¢</span>
-                  <span>×{a.qty}</span>
-                </div>
-              ))}
+              <div className="accent-text font-semibold">ASKS ({asks.length})</div>
+              <div className="mt-1 max-h-24 space-y-0.5 overflow-y-auto">
+                {asks.map((a, i) => (
+                  <div key={i} className="flex justify-between text-primary">
+                    <span>{a.priceCents}¢</span>
+                    <span>×{a.qty}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px] text-zinc-300">
-          <div className="text-zinc-500">OUTBOX &amp; LEDGER EVENT</div>
-          <div className="mt-1">
+        <div className="surface-card rounded-lg border p-3 font-mono text-xs text-primary">
+          <div className="text-secondary">OUTBOX &amp; LEDGER EVENT</div>
+          <div className="mt-1.5">
             Status:{' '}
-            <span className={lastMatch.filled > 0 ? 'text-emerald-400' : 'accent-text'}>
+            <span className={lastMatch.filled > 0 ? 'secondary-accent-text font-semibold' : 'accent-text'}>
               {lastMatch.filled > 0
                 ? `FILLED ${lastMatch.filled} @ ${lastMatch.execPrice}¢`
                 : `RESTING @ ${lastMatch.execPrice}¢`}
             </span>
           </div>
-          <div className="mt-0.5 text-zinc-400">Kafka: {lastMatch.topic}</div>
-          <div className="mt-0.5 text-zinc-400">SHA-256: {lastMatch.hash}</div>
+          <div className="mt-1 text-secondary">Kafka: {lastMatch.topic}</div>
+          <div className="mt-1 break-all text-secondary">SHA-256: {lastMatch.hash}</div>
         </div>
       </div>
     </div>
   );
 };
 
-function hashKeyToShard(key: string): number {
-  let h = 0;
-  for (let i = 0; i < key.length; i++) {
-    h = (h * 31 + key.charCodeAt(i)) >>> 0;
-  }
-  return h % 16;
-}
-
-function encodeRespCommand(parts: string[]): string {
-  const lines = [`*${parts.length}`];
-  for (const p of parts) {
-    lines.push(`$${p.length}`, p);
-  }
-  return lines.join('\\r\\n') + '\\r\\n';
-}
-
 export const VerdisPlayground: React.FC = () => {
-  const [store, setStore] = useState<Record<string, string>>({
-    'user:1': 'rounak',
-    'visits': '42',
-    'shard:mode': '16-way',
-  });
+  const [store, setStore] = useState<Map<string, string>>(
+    () =>
+      new Map([
+        ['user:1', 'rounak'],
+        ['visits', '42'],
+        ['shard:mode', '16-way'],
+      ])
+  );
   const [cmdInput, setCmdInput] = useState('SET merchant:101 active');
   const [lastWire, setLastWire] = useState<{
     wireIn: string;
@@ -248,65 +199,26 @@ export const VerdisPlayground: React.FC = () => {
   });
 
   const runResp = (raw: string) => {
-    const parts = raw.trim().split(/\s+/);
-    if (!parts[0]) return;
-    const op = parts[0].toUpperCase();
-    const key = parts[1];
-    const wireIn = encodeRespCommand(parts);
-
-    if (op === 'SET' && key && parts.length >= 3) {
-      const val = parts.slice(2).join(' ');
-      setStore((prev) => ({ ...prev, [key]: val }));
-      setLastWire({ wireIn, wireOut: '+OK\\r\\n', shard: hashKeyToShard(key), key });
-    } else if (op === 'GET' && key) {
-      const val = store[key];
-      const wireOut = val !== undefined ? `$${val.length}\\r\\n${val}\\r\\n` : '$-1\\r\\n (nil)';
-      setLastWire({ wireIn, wireOut, shard: hashKeyToShard(key), key });
-    } else if (op === 'INCR' && key) {
-      const cur = Number(store[key] ?? '0');
-      if (Number.isNaN(cur)) {
-        setLastWire({
-          wireIn,
-          wireOut: '-ERR value is not an integer\\r\\n',
-          shard: hashKeyToShard(key),
-          key,
-        });
-      } else {
-        const next = String(cur + 1);
-        setStore((prev) => ({ ...prev, [key]: next }));
-        setLastWire({ wireIn, wireOut: `:${next}\\r\\n`, shard: hashKeyToShard(key), key });
-      }
-    } else if (op === 'DEL' && key) {
-      const existed = key in store;
-      setStore((prev) => {
-        const copy = { ...prev };
-        delete copy[key];
-        return copy;
-      });
-      setLastWire({ wireIn, wireOut: `:${existed ? 1 : 0}\\r\\n`, shard: hashKeyToShard(key), key });
-    } else if (op === 'KEYS') {
-      const keys = Object.keys(store);
-      const out = [`*${keys.length}`, ...keys.flatMap((k) => [`$${k.length}`, k])].join('\\r\\n');
-      setLastWire({ wireIn, wireOut: `${out}\\r\\n`, shard: null });
-    } else {
-      setLastWire({
-        wireIn,
-        wireOut: `-ERR try SET <k> <v>, GET <k>, INCR <k>, DEL <k>, or KEYS *\\r\\n`,
-        shard: null,
-      });
-    }
+    const res = executeVerdisCommand(store, raw);
+    setStore(res.nextStore);
+    setLastWire({
+      wireIn: res.wireIn,
+      wireOut: res.wireOut,
+      shard: res.shard,
+      key: res.key,
+    });
   };
 
-  const shardCounts = Array.from({ length: 16 }, (_, idx) => {
-    return Object.keys(store).filter((k) => hashKeyToShard(k) === idx).length;
-  });
+  const shardCounts = Array.from({ length: 16 }, (_, idx) =>
+    Array.from(store.keys()).filter((k) => hashKeyToShard(k) === idx).length
+  );
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/90 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+    <div className="elevated-box rounded-xl border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 font-mono text-xs font-semibold accent-text">
           <Database className="h-3.5 w-3.5" />
-          <span>Interactive RESP &amp; 16-Shard Simulator</span>
+          <span>Interactive Simulation — RESP &amp; 16-Shard Router</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {['GET user:1', 'INCR visits', 'SET cache:ok true', 'KEYS *'].map((sample) => (
@@ -317,7 +229,7 @@ export const VerdisPlayground: React.FC = () => {
                 setCmdInput(sample);
                 runResp(sample);
               }}
-              className="rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[11px] text-zinc-300 hover:border-zinc-600 hover:text-white"
+              className="surface-card rounded border px-2 py-0.5 font-mono text-xs text-primary transition hover:border-current"
             >
               {sample}
             </button>
@@ -332,17 +244,20 @@ export const VerdisPlayground: React.FC = () => {
         }}
         className="mt-3 flex gap-2"
       >
+        <label htmlFor="verdis-cmd-input" className="sr-only">
+          RESP command
+        </label>
         <input
+          id="verdis-cmd-input"
           type="text"
           value={cmdInput}
           onChange={(e) => setCmdInput(e.target.value)}
-          className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-mono text-xs text-white outline-none focus:border-zinc-600"
+          className="surface-card w-full rounded-lg border px-3 py-1.5 font-mono text-xs text-primary outline-none"
           placeholder="SET key value"
         />
         <button
           type="submit"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold text-zinc-950"
-          style={{ backgroundColor: 'var(--accent)' }}
+          className="accent-bg inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono text-xs font-semibold transition hover:opacity-90"
         >
           <Play className="h-3 w-3" />
           <span>Send RESP</span>
@@ -350,36 +265,34 @@ export const VerdisPlayground: React.FC = () => {
       </form>
 
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px]">
-          <div className="text-zinc-500">WIRE REQUEST (RESP)</div>
-          <div className="mt-1 break-all text-zinc-200">{lastWire.wireIn}</div>
-          <div className="mt-2.5 text-zinc-500">SERVER RESPONSE</div>
-          <div className="mt-1 break-all text-emerald-400">{lastWire.wireOut}</div>
+        <div className="surface-card rounded-lg border p-3 font-mono text-xs">
+          <div className="text-secondary">WIRE REQUEST (UTF-8 BYTES)</div>
+          <div className="mt-1 break-all text-primary">{lastWire.wireIn}</div>
+          <div className="mt-2.5 text-secondary">SERVER RESPONSE</div>
+          <div className="secondary-accent-text mt-1 break-all">{lastWire.wireOut}</div>
         </div>
 
-        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3">
-          <div className="mb-2 flex items-center justify-between font-mono text-[11px] text-zinc-400">
-            <span>16-WAY SHARD LOCK MAP</span>
+        <div className="surface-card rounded-lg border p-3">
+          <div className="mb-2 flex items-center justify-between font-mono text-xs text-secondary">
+            <span>16-WAY SHARD MAP (KEYS)</span>
             {lastWire.shard !== null && (
               <span className="accent-text">
                 {lastWire.key} → shard[{lastWire.shard}]
               </span>
             )}
           </div>
-          <div className="grid grid-cols-8 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
             {shardCounts.map((count, idx) => {
               const active = lastWire.shard === idx;
               return (
                 <div
                   key={idx}
-                  className={`rounded border px-1.5 py-1 text-center font-mono text-[10px] transition ${
-                    active
-                      ? 'accent-border accent-bg-soft text-white'
-                      : 'border-zinc-800 bg-zinc-950 text-zinc-500'
+                  className={`rounded border px-1.5 py-1 text-center font-mono text-xs transition ${
+                    active ? 'accent-border accent-bg-soft text-primary' : 'elevated-box text-secondary'
                   }`}
                 >
                   <div>S{idx}</div>
-                  <div className="text-[9px] text-zinc-400">{count}k</div>
+                  <div>{count} {count === 1 ? 'key' : 'keys'}</div>
                 </div>
               );
             })}
@@ -391,26 +304,35 @@ export const VerdisPlayground: React.FC = () => {
 };
 
 export const DeferraPlayground: React.FC = () => {
-  const [amount, setAmount] = useState(12000);
-  const [tenure, setTenure] = useState<3 | 6 | 12>(6);
+  const [amount, setAmount] = useState(5000);
+  const [tenure, setTenure] = useState<3 | 6 | 12>(3);
   const [creditScore, setCreditScore] = useState(740);
   const [txCount, setTxCount] = useState(1);
+  const [idemHash, setIdemHash] = useState('e3b0c44298fc1c14');
 
-  const approved = creditScore >= 650 && amount <= 50000;
-  const emi = Math.round(amount / tenure);
-  const idempotencyKey = `idem_merch101_${amount}_${tenure}_${txCount}`;
+  const plan = computeDeferraPlan(amount, tenure, creditScore);
+
+  useEffect(() => {
+    let cancelled = false;
+    sha256Hex(`deferra:m101:${plan.amountPaise}:${tenure}:${txCount}`).then((h) => {
+      if (!cancelled) setIdemHash(h.slice(0, 16));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [plan.amountPaise, tenure, txCount]);
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/90 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3">
+    <div className="elevated-box rounded-xl border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-2 font-mono text-xs font-semibold accent-text">
           <Layers className="h-3.5 w-3.5" />
-          <span>Interactive BNPL &amp; Double-Entry Ledger Simulator</span>
+          <span>Interactive Simulation — Integer-Paise BNPL &amp; Double-Entry Ledger</span>
         </div>
         <button
           type="button"
           onClick={() => setTxCount((c) => c + 1)}
-          className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-900 px-2 py-0.5 font-mono text-[11px] text-zinc-300 hover:border-zinc-600 hover:text-white"
+          className="surface-card inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-xs text-primary transition hover:border-current"
         >
           <RotateCcw className="h-3 w-3" />
           <span>New Idempotency Key</span>
@@ -418,21 +340,22 @@ export const DeferraPlayground: React.FC = () => {
       </div>
 
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
-        <label className="block font-mono text-[11px] text-zinc-400">
-          Order Amount: <span className="text-white">₹{amount.toLocaleString()}</span>
+        <label className="block font-mono text-xs text-secondary">
+          Amount: <span className="text-primary">{formatInrFromPaise(plan.amountPaise)}</span>
           <input
             type="range"
             min={2000}
             max={60000}
-            step={1000}
+            step={500}
             value={amount}
             onChange={(e) => setAmount(Number(e.target.value))}
-            className="mt-1.5 w-full accent-cyan-400"
+            className="mt-1.5 w-full"
+            style={{ accentColor: 'var(--accent)' }}
           />
         </label>
 
-        <label className="block font-mono text-[11px] text-zinc-400">
-          Credit Score (15-Rule): <span className="text-white">{creditScore}</span>
+        <label className="block font-mono text-xs text-secondary">
+          Credit Score: <span className="text-primary">{creditScore}</span>
           <input
             type="range"
             min={550}
@@ -440,22 +363,22 @@ export const DeferraPlayground: React.FC = () => {
             step={10}
             value={creditScore}
             onChange={(e) => setCreditScore(Number(e.target.value))}
-            className="mt-1.5 w-full accent-cyan-400"
+            className="mt-1.5 w-full"
+            style={{ accentColor: 'var(--accent)' }}
           />
         </label>
 
-        <div className="font-mono text-[11px] text-zinc-400">
+        <div className="font-mono text-xs text-secondary">
           <div>EMI Tenure</div>
           <div className="mt-1.5 flex gap-1.5">
             {([3, 6, 12] as const).map((t) => (
               <button
                 key={t}
                 type="button"
+                aria-pressed={tenure === t}
                 onClick={() => setTenure(t)}
                 className={`flex-1 rounded border py-1 text-xs ${
-                  tenure === t
-                    ? 'accent-border accent-bg-soft text-white'
-                    : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+                  tenure === t ? 'accent-border accent-bg-soft text-primary' : 'surface-card text-secondary'
                 }`}
               >
                 {t}m
@@ -466,35 +389,37 @@ export const DeferraPlayground: React.FC = () => {
       </div>
 
       <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px]">
+        <div className="surface-card rounded-lg border p-3 font-mono text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-zinc-500">15-RULE CREDIT &amp; LEDGER</span>
-            <span className={approved ? 'text-emerald-400' : 'text-rose-400'}>
-              {approved ? 'APPROVED' : 'DECLINED'}
+            <span className="text-secondary">15-RULE CREDIT &amp; LEDGER</span>
+            <span className={plan.approved ? 'secondary-accent-text font-semibold' : 'text-rose-400 font-semibold'}>
+              {plan.approved ? 'APPROVED' : 'DECLINED'}
             </span>
           </div>
-          {approved ? (
-            <div className="mt-2 space-y-1 text-zinc-300">
-              <div>DR User_BNPL_Receivable &nbsp; ₹{amount.toLocaleString()}</div>
-              <div>CR Merchant_Escrow_Pay &nbsp; ₹{amount.toLocaleString()}</div>
-              <div className="pt-1 text-zinc-400">
-                EMI: ₹{emi.toLocaleString()}/mo × {tenure} (balanced = 0 drift)
+          {plan.approved ? (
+            <div className="mt-2 space-y-1 text-primary">
+              <div>DR User_BNPL_Receivable &nbsp; {formatInrFromPaise(plan.amountPaise)}</div>
+              <div>CR Merchant_Escrow_Pay &nbsp; {formatInrFromPaise(plan.amountPaise)}</div>
+              <div className="pt-1 text-secondary">
+                {tenure - 1}× {formatInrFromPaise(plan.baseEmiPaise)} + final{' '}
+                {formatInrFromPaise(plan.finalEmiPaise)} (drift = {plan.driftPaise}p)
               </div>
             </div>
           ) : (
-            <div className="mt-2 text-rose-300">
+            <div className="mt-2 text-rose-400">
               Rejected by scoring rule: score &lt; 650 or amount &gt; ₹50,000 limit.
             </div>
           )}
         </div>
 
-        <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px]">
-          <div className="text-zinc-500">OUTBOX + SKIP LOCKED WORKER</div>
-          <pre className="mt-1.5 overflow-x-auto text-zinc-300">
+        <div className="surface-card rounded-lg border p-3 font-mono text-xs">
+          <div className="text-secondary">OUTBOX + SKIP LOCKED WORKER</div>
+          <pre className="mt-1.5 overflow-x-auto text-primary">
             {JSON.stringify(
               {
-                idempotency_key: idempotencyKey,
-                event: approved ? 'bnpl.order.settled' : 'bnpl.order.rejected',
+                idempotency_key: `sha256:${idemHash}`,
+                amount_paise: plan.amountPaise,
+                event: plan.approved ? 'bnpl.order.settled' : 'bnpl.order.rejected',
                 worker: 'FOR UPDATE SKIP LOCKED',
               },
               null,
@@ -510,46 +435,76 @@ export const DeferraPlayground: React.FC = () => {
 export const CipherChatPlayground: React.FC = () => {
   const [plaintext, setPlaintext] = useState('hello from tcp room #4');
   const [room, setRoom] = useState('systems-sec');
+  const [frame, setFrame] = useState<{
+    ivHex: string;
+    ciphertextHex: string;
+    tagHex: string;
+    aad: string;
+    cipherPlusTagBytes: number;
+    kdfLabel: string;
+  }>({
+    ivHex: '...',
+    ciphertextHex: '...',
+    tagHex: '...',
+    aad: 'room=systems-sec',
+    cipherPlusTagBytes: 38,
+    kdfLabel: 'WebCrypto HKDF-SHA256 → AES-256-GCM',
+  });
 
-  const pseudoHex = Array.from(plaintext + room)
-    .map((ch, idx) => ((ch.charCodeAt(0) * 17 + idx * 31) % 256).toString(16).padStart(2, '0'))
-    .slice(0, 16)
-    .join(' ');
+  useEffect(() => {
+    let cancelled = false;
+    encryptAesGcmFrame(plaintext, room).then((res) => {
+      if (!cancelled) setFrame(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [plaintext, room]);
 
   return (
-    <div className="rounded-xl border border-zinc-800 bg-zinc-950/90 p-4">
-      <div className="flex items-center gap-2 border-b border-zinc-800 pb-2.5 font-mono text-xs font-semibold accent-text">
-        <Lock className="h-3.5 w-3.5" />
-        <span>Interactive X25519 + AES-256-GCM Frame Inspector</span>
+    <div className="elevated-box rounded-xl border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2.5 font-mono text-xs" style={{ borderColor: 'var(--border-subtle)' }}>
+        <span className="flex items-center gap-2 font-semibold accent-text">
+          <Lock className="h-3.5 w-3.5" />
+          <span>Interactive Simulation — WebCrypto AES-256-GCM Frame</span>
+        </span>
+        <span className="text-secondary">{frame.kdfLabel}</span>
       </div>
 
       <div className="mt-3 grid gap-2 sm:grid-cols-3">
+        <label className="sr-only" htmlFor="cipher-room">
+          Room ID
+        </label>
         <input
+          id="cipher-room"
           type="text"
           value={room}
           onChange={(e) => setRoom(e.target.value)}
           placeholder="Room ID (AAD)"
-          className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-mono text-xs text-white outline-none focus:border-zinc-600"
+          className="surface-card rounded-lg border px-3 py-1.5 font-mono text-xs text-primary outline-none"
         />
+        <label className="sr-only" htmlFor="cipher-msg">
+          Message payload
+        </label>
         <input
+          id="cipher-msg"
           type="text"
           value={plaintext}
           onChange={(e) => setPlaintext(e.target.value)}
           placeholder="Message payload..."
-          className="rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-mono text-xs text-white outline-none focus:border-zinc-600 sm:col-span-2"
+          className="surface-card rounded-lg border px-3 py-1.5 font-mono text-xs text-primary outline-none sm:col-span-2"
         />
       </div>
 
-      <div className="mt-3 rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-3 font-mono text-[11px] text-zinc-300">
-        <div>
-          <span className="text-zinc-500">AAD:</span> room={room || 'default'} •{' '}
-          <span className="text-zinc-500">KDF:</span> HKDF-SHA256(X25519_shared)
+      <div className="surface-card mt-3 rounded-lg border p-3 font-mono text-xs text-primary">
+        <div className="text-secondary">
+          AAD: <span className="text-primary">{frame.aad}</span> • Payload+Tag:{' '}
+          <span className="text-primary">{frame.cipherPlusTagBytes} bytes</span>
         </div>
         <div className="mt-1.5 break-all">
-          <span className="text-zinc-500">BINARY FRAME:</span>{' '}
-          <span className="accent-text">[0x01 | len={plaintext.length} | iv=12B]</span>{' '}
-          <span className="text-emerald-400">{pseudoHex || '00'}</span>{' '}
-          <span className="text-zinc-400">[tag=16B]</span>
+          <span className="accent-text">[0x01 | len={frame.cipherPlusTagBytes}B | iv={frame.ivHex}]</span>{' '}
+          <span className="secondary-accent-text">{frame.ciphertextHex}</span>{' '}
+          <span className="text-secondary">[tag={frame.tagHex}]</span>
         </div>
       </div>
     </div>

@@ -9,13 +9,13 @@ import {
   ArrowRight,
   X,
 } from 'lucide-react';
-import { PROFILE, PROJECTS, THEMES, ThemeId } from '../data/portfolio';
-import { PageRoute } from './TerminalModal';
+import { getEmail, PROFILE, PROJECTS, THEMES, ThemeId } from '../data/portfolio';
+import { RouteState } from '../lib/browser';
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
-  onNavigate: (route: PageRoute) => void;
+  onNavigate: (route: RouteState) => void;
   onOpenTerminal: (initialCmd?: string) => void;
   onThemeChange: (theme: ThemeId) => void;
   onCopy: (text: string, label: string) => void;
@@ -41,13 +41,36 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const prevOpenRef = useRef(false);
 
   useEffect(() => {
-    if (open) {
+    const justOpened = open && !prevOpenRef.current;
+    const justClosed = !open && prevOpenRef.current;
+    prevOpenRef.current = open;
+
+    if (justOpened) {
+      restoreFocusRef.current = document.activeElement as HTMLElement | null;
       setQuery('');
       setSelectedIndex(0);
       window.setTimeout(() => inputRef.current?.focus(), 20);
     }
+
+    if (justClosed) {
+      restoreFocusRef.current?.focus();
+    }
+  }, [open]);
+
+  // Body scroll lock
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
   }, [open]);
 
   const items: PaletteItem[] = useMemo(() => {
@@ -57,9 +80,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Go to Overview',
         subtitle: 'Home page & directory',
         group: 'Pages',
-        icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
+        icon: <ArrowRight className="h-4 w-4 text-secondary" />,
         action: () => {
-          onNavigate('/');
+          onNavigate({ page: 'overview' });
           onClose();
         },
       },
@@ -68,9 +91,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Go to Projects & Labs',
         subtitle: 'Interactive TICKR, Deferra, Verdis-Go, CipherChat simulators',
         group: 'Pages',
-        icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
+        icon: <ArrowRight className="h-4 w-4 text-secondary" />,
         action: () => {
-          onNavigate('/projects');
+          onNavigate({ page: 'projects' });
           onClose();
         },
       },
@@ -79,9 +102,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Go to Experience & Research',
         subtitle: 'Vibrant Biosolutions & Network Security Lab',
         group: 'Pages',
-        icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
+        icon: <ArrowRight className="h-4 w-4 text-secondary" />,
         action: () => {
-          onNavigate('/experience');
+          onNavigate({ page: 'experience' });
           onClose();
         },
       },
@@ -90,9 +113,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: 'Go to Skills & Resume',
         subtitle: 'Technical stack, LeetCode 2003, PDF Resume',
         group: 'Pages',
-        icon: <ArrowRight className="h-4 w-4 text-slate-400" />,
+        icon: <ArrowRight className="h-4 w-4 text-secondary" />,
         action: () => {
-          onNavigate('/about');
+          onNavigate({ page: 'about' });
           onClose();
         },
       },
@@ -101,10 +124,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     const terminalItems: PaletteItem[] = [
       {
         id: 'term-open',
-        label: 'Open Interactive Terminal',
-        subtitle: 'Launch ricky16x@portfolio:~$ shell',
-        group: 'Terminal',
-        icon: <Terminal className="h-4 w-4" style={{ color: 'var(--accent)' }} />,
+        label: 'Open Interactive Shell',
+        subtitle: 'Launch ricky16x@portfolio:~$ terminal',
+        group: 'Shell',
+        icon: <Terminal className="h-4 w-4 accent-text" />,
         action: () => {
           onClose();
           onOpenTerminal();
@@ -113,23 +136,23 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'term-hire',
         label: 'Run sudo hire-me',
-        subtitle: 'Execute hiring readiness check in terminal',
-        group: 'Terminal',
-        icon: <Terminal className="h-4 w-4 text-emerald-400" />,
+        subtitle: 'Execute hiring readiness check in shell',
+        group: 'Shell',
+        icon: <Terminal className="h-4 w-4 secondary-accent-text" />,
         action: () => {
           onClose();
           onOpenTerminal('sudo hire-me');
         },
       },
       ...PROJECTS.map((project) => ({
-        id: `term-proj-${project.id}`,
-        label: `Inspect ${project.name} in Terminal`,
+        id: `proj-open-${project.id}`,
+        label: `Open ${project.name}`,
         subtitle: project.tagline,
         group: 'Projects',
-        icon: <FolderGit2 className="h-4 w-4" style={{ color: 'var(--accent)' }} />,
+        icon: <FolderGit2 className="h-4 w-4 accent-text" />,
         action: () => {
+          onNavigate({ page: 'projects', projectId: project.id });
           onClose();
-          onOpenTerminal(`project ${project.id}`);
         },
       })),
     ];
@@ -138,9 +161,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'act-resume',
         label: 'Open Resume PDF',
-        subtitle: 'RounakDeyResume.pdf',
+        subtitle: `RounakDeyResume.pdf (${PROFILE.resumeUpdated})`,
         group: 'Actions',
-        icon: <FileText className="h-4 w-4 text-slate-300" />,
+        icon: <FileText className="h-4 w-4 text-primary" />,
         action: () => {
           window.open(PROFILE.resumeUrl, '_blank', 'noopener,noreferrer');
           onClose();
@@ -149,11 +172,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'act-copy-email',
         label: 'Copy Email Address',
-        subtitle: PROFILE.email,
+        subtitle: getEmail(),
         group: 'Actions',
-        icon: <Copy className="h-4 w-4 text-slate-300" />,
+        icon: <Copy className="h-4 w-4 text-primary" />,
         action: () => {
-          onCopy(PROFILE.email, 'Email');
+          onCopy(getEmail(), 'Email');
           onClose();
         },
       },
@@ -162,7 +185,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         label: `Switch Theme: ${THEMES[themeId].label}`,
         subtitle: THEMES[themeId].description,
         group: 'Themes',
-        icon: <Palette className="h-4 w-4" style={{ color: THEMES[themeId].accent }} />,
+        icon: <Palette className="h-4 w-4 accent-text" />,
         action: () => {
           onThemeChange(themeId);
           onClose();
@@ -171,7 +194,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     ];
 
     return [...terminalItems, ...navItems, ...actionItems];
-  }, [onClose, onCopy, onOpenTerminal, onThemeChange]);
+  }, [onClose, onCopy, onNavigate, onOpenTerminal, onThemeChange]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -184,15 +207,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     );
   }, [items, query]);
 
+  // Scroll active item into view
   useEffect(() => {
-    setSelectedIndex(0);
-  }, [query]);
+    if (!open) return;
+    itemRefs.current[selectedIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [selectedIndex, open]);
 
   if (!open) return null;
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault();
+      e.stopPropagation();
       onClose();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -205,36 +231,61 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     } else if (e.key === 'Enter' && filtered[selectedIndex]) {
       e.preventDefault();
       filtered[selectedIndex].action();
+    } else if (e.key === 'Tab' && dialogRef.current) {
+      const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled])'
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-20 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/70 px-4 pt-16 sm:pt-20"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Command palette"
     >
       <div
-        className="w-full max-w-xl overflow-hidden rounded-2xl border border-slate-700/80 bg-[#0b1019] shadow-2xl"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="surface-card w-full max-w-xl overflow-hidden rounded-xl border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
-        <div className="flex items-center gap-3 border-b border-slate-800 px-4 py-3">
-          <Search className="h-4 w-4 text-slate-400" />
+        <div
+          className="flex items-center gap-3 border-b px-4 py-3"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
+          <Search className="h-4 w-4 text-secondary" />
+          <label htmlFor="palette-search" className="sr-only">
+            Search commands, projects, or pages
+          </label>
           <input
+            id="palette-search"
             ref={inputRef}
             type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a command, project, section, or theme..."
-            className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 outline-none"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
+            placeholder="Type a command, project, page, or theme..."
+            className="w-full bg-transparent text-sm text-primary outline-none"
           />
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded p-1 text-secondary hover:text-primary"
             aria-label="Close palette"
           >
             <X className="h-4 w-4" />
@@ -243,7 +294,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
         <div className="max-h-80 overflow-y-auto p-2">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center font-mono text-xs text-slate-500">
+            <div className="py-8 text-center font-mono text-xs text-secondary">
               No matching commands found.
             </div>
           ) : (
@@ -252,23 +303,26 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               return (
                 <button
                   key={item.id}
+                  ref={(el) => {
+                    itemRefs.current[idx] = el;
+                  }}
                   type="button"
                   onClick={item.action}
                   onMouseEnter={() => setSelectedIndex(idx)}
-                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left transition ${
-                    active ? 'bg-slate-800/90 text-white' : 'text-slate-300 hover:bg-slate-800/50'
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition ${
+                    active ? 'elevated-box text-primary' : 'text-secondary hover:text-primary'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-800 bg-slate-900">
+                    <span className="elevated-box flex h-8 w-8 items-center justify-center rounded-md border">
                       {item.icon}
                     </span>
                     <div>
-                      <div className="text-sm font-medium">{item.label}</div>
-                      <div className="text-xs text-slate-400">{item.subtitle}</div>
+                      <div className="text-sm font-medium text-primary">{item.label}</div>
+                      <div className="text-xs text-secondary">{item.subtitle}</div>
                     </div>
                   </div>
-                  <span className="rounded-md border border-slate-800 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-400">
+                  <span className="elevated-box rounded border px-2 py-0.5 font-mono text-xs text-secondary">
                     {item.group}
                   </span>
                 </button>
@@ -277,7 +331,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-800 bg-slate-950/60 px-4 py-2 font-mono text-[11px] text-slate-500">
+        <div
+          className="elevated-box flex items-center justify-between border-t px-4 py-2 font-mono text-xs text-secondary"
+          style={{ borderColor: 'var(--border-subtle)' }}
+        >
           <span>↑↓ navigate • ↵ select</span>
           <span>ESC close</span>
         </div>

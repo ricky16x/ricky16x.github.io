@@ -1,42 +1,59 @@
-export type ThemeId = 'obsidian' | 'midnight' | 'aurora';
+export type ThemeId = 'obsidian' | 'midnight' | 'aurora' | 'light';
 
-export interface ThemeConfig {
+export interface ThemeMeta {
   id: ThemeId;
   label: string;
-  accent: string;
-  accentSoft: string;
   description: string;
+  colorScheme: 'dark' | 'light';
 }
 
-export const THEMES: Record<ThemeId, ThemeConfig> = {
+export const THEMES: Record<ThemeId, ThemeMeta> = {
   obsidian: {
     id: 'obsidian',
-    label: 'Obsidian Cyan',
-    accent: '#22d3ee',
-    accentSoft: 'rgba(34, 211, 238, 0.14)',
-    description: 'High-contrast cyan & slate telemetry',
+    label: 'Obsidian',
+    description: 'Dark terminal with cyan accent',
+    colorScheme: 'dark',
   },
   midnight: {
     id: 'midnight',
-    label: 'Midnight Emerald',
-    accent: '#34d399',
-    accentSoft: 'rgba(52, 211, 153, 0.14)',
-    description: 'Deep matrix green & carbon',
+    label: 'Midnight',
+    description: 'Dark terminal with emerald accent',
+    colorScheme: 'dark',
   },
   aurora: {
     id: 'aurora',
-    label: 'Aurora Violet',
-    accent: '#a78bfa',
-    accentSoft: 'rgba(167, 139, 250, 0.14)',
-    description: 'Electric violet & obsidian',
+    label: 'Aurora',
+    description: 'Dark terminal with violet accent',
+    colorScheme: 'dark',
+  },
+  light: {
+    id: 'light',
+    label: 'Paper',
+    description: 'High-contrast light engineering theme',
+    colorScheme: 'light',
   },
 };
+
+// Assembled at runtime to avoid plain-text scraping in static HTML
+const EMAIL_PARTS = ['rounak23449', 'iiitd.ac.in'] as const;
+const PHONE_PARTS = ['+91', '79825', '42472'] as const;
+
+export function getEmail(): string {
+  return `${EMAIL_PARTS[0]}@${EMAIL_PARTS[1]}`;
+}
+
+export function getPhone(): string {
+  return PHONE_PARTS.join(' ');
+}
+
+export function getTelHref(): string {
+  return `tel:${PHONE_PARTS.join('')}`;
+}
 
 export const PROFILE = {
   name: 'Rounak Dey',
   handle: 'ricky16x',
   title: 'Backend Engineer & Systems Builder',
-  eyebrow: 'backend engineer / systems builder',
   headline: 'Engineering high-throughput trading engines, distributed ledgers, and low-latency systems.',
   summary:
     'Computer Science undergraduate at IIIT Delhi focused on backend microservices, matching engines, distributed systems, database internals, and security research.',
@@ -44,13 +61,12 @@ export const PROFILE = {
     'I’m a Computer Science & Engineering undergraduate at IIIT Delhi (2023–2027) building software that handles concurrency, financial correctness, persistence, and observability under real load.',
     'From a 12-service trading platform (TICKR) and an 8-service BNPL ledger (Deferra) to a 79K req/s Redis-compatible store (Verdis-Go) and an A* NDSS 2027 paper submission, I build systems engineered for zero-drift reliability.',
   ],
-  email: 'rounak23449@iiitd.ac.in',
-  phone: '+91 7982542472',
   github: 'https://github.com/ricky16x',
   linkedin: 'https://linkedin.com/in/rickyxr',
   location: 'New Delhi, India',
   resumeUrl: './assets/RounakDeyResume.pdf',
-  status: 'CS undergrad at IIIT Delhi (’27) • Ex-SWE Intern @ Vibrant Biosolutions',
+  resumeUpdated: 'Dec 2026',
+  status: 'IIIT Delhi B.Tech CSE ’27 • Ex-SWE Intern @ Vibrant Biosolutions',
   focus: 'Microservices, distributed ledgers, storage internals, and high-throughput backend systems.',
 };
 
@@ -75,17 +91,11 @@ export interface Project {
   features: string[];
   metrics: ProjectMetric[];
   architecture: ProjectArchitectureStep[];
-  github?: string;
-  demo: string;
-  startDate?: string;
-  endDate?: string;
+  github: string;
+  startDate: string;
+  endDate: string;
   notes: string;
-  category:
-    | 'Distributed Systems'
-    | 'Systems & Storage'
-    | 'Security & Networking'
-    | 'OOP & Simulation'
-    | 'Games & Interactive';
+  category: 'Distributed Systems' | 'Systems & Storage' | 'Security & Networking' | 'OOP & Simulation';
 }
 
 export const PROJECTS: Project[] = [
@@ -128,8 +138,7 @@ export const PROJECTS: Project[] = [
         detail: 'Transactional outbox fans out to 15 key-sharded Kafka topics and publisher-confirmed RabbitMQ DLQ workers.',
       },
     ],
-    github: 'https://github.com/ricky16x',
-    demo: '',
+    github: 'https://github.com/ricky16x/tickr',
     startDate: '2026',
     endDate: '2026',
     notes: '12-service distributed trading & market simulation built for deterministic matching and crash recovery.',
@@ -175,7 +184,6 @@ export const PROJECTS: Project[] = [
       },
     ],
     github: 'https://github.com/ricky16x',
-    demo: '',
     startDate: '2026',
     endDate: '2026',
     notes: 'Load-tested across 100 merchants at 93.3 req/s with 329.84 ms p99 latency and zero errors.',
@@ -220,7 +228,6 @@ export const PROJECTS: Project[] = [
       },
     ],
     github: 'https://github.com/ricky16x/verdis-go',
-    demo: '',
     startDate: '2026',
     endDate: '2026',
     notes: 'Verified through live crash-recovery testing and replication behavior analysis.',
@@ -265,7 +272,6 @@ export const PROJECTS: Project[] = [
       },
     ],
     github: 'https://github.com/ricky16x/CipherChat',
-    demo: '',
     startDate: '2025',
     endDate: '2025',
     notes: 'Built with a custom binary framing protocol over TCP.',
@@ -306,26 +312,10 @@ export const PROJECTS: Project[] = [
       },
     ],
     github: 'https://github.com/ricky16x/AngryBirds',
-    demo: '',
     startDate: '2025',
     endDate: '2026',
     notes: 'Built as a modular game architecture with reusable game entities and render hooks.',
     category: 'OOP & Simulation',
-  },
-  {
-    id: 'delhi-exe',
-    name: 'Delhi-Exe',
-    tagline: 'Playable Browser Game',
-    summary: 'A game by Rounak, playable at delhi-exe.vercel.app.',
-    description:
-      'A game by Rounak, available to play at delhi-exe.vercel.app. Open the live build and give it a try.',
-    stack: ['Browser game'],
-    features: ['Play the live game directly from the portfolio.'],
-    metrics: [{ label: 'Status', value: 'Live', detail: 'Playable in browser' }],
-    architecture: [],
-    demo: 'https://delhi-exe.vercel.app/',
-    notes: 'Live game project.',
-    category: 'Games & Interactive',
   },
 ];
 
@@ -495,17 +485,76 @@ export const TERMINAL_COMMANDS = [
   { command: 'about', description: 'Display engineering introduction' },
   { command: 'skills', description: 'List technical skills by category' },
   { command: 'projects', description: 'List all featured projects' },
-  { command: 'project <name>', description: 'Inspect a project (e.g. project tickr, project deferra)' },
+  { command: 'project <name>', description: 'Inspect a project (e.g. project tickr)' },
   { command: 'experience', description: 'Display internship & research experience' },
   { command: 'education', description: 'Display academic background' },
   { command: 'achievements', description: 'Display LeetCode, NDSS paper & exam ranks' },
   { command: 'contact', description: 'Show email, phone, GitHub, and LinkedIn' },
+  { command: 'github', description: 'Open GitHub profile' },
+  { command: 'linkedin', description: 'Open LinkedIn profile' },
   { command: 'resume', description: 'Open RounakDeyResume.pdf' },
   { command: 'neofetch', description: 'Display system-style profile summary' },
   { command: 'fortune', description: 'Print a backend engineering proverb' },
-  { command: 'theme <name>', description: 'Switch theme: obsidian | midnight | aurora' },
+  { command: 'theme <name>', description: 'Switch theme: obsidian | midnight | aurora | light' },
   { command: 'sudo hire-me', description: 'Run hiring readiness check' },
   { command: 'copy', description: 'Copy contact card to clipboard' },
   { command: 'meow', description: 'Meet the portfolio cat' },
+  { command: 'cd <page>', description: 'Navigate: overview | projects | experience | about' },
+  { command: 'ls', description: 'List portfolio routes & files' },
+  { command: 'pwd', description: 'Print simulated working directory' },
+  { command: 'date', description: 'Print current date and time' },
   { command: 'clear', description: 'Clear terminal output' },
+  { command: 'exit', description: 'Close terminal' },
 ];
+
+// Single-source-of-truth derived helpers (prevents content drift)
+export function getTickerItems(): string[] {
+  const topProjects = PROJECTS.slice(0, 3).map(
+    (p) => `${p.name} • ${p.metrics[0]?.value ?? ''} • ${p.metrics[1]?.value ?? ''}`
+  );
+  const expItem = `${EXPERIENCES[0].org} • ${EXPERIENCES[0].metrics[0].value} APIs • ${EXPERIENCES[0].metrics[1].value} SQL Speedup`;
+  const lc = ACHIEVEMENTS[0];
+  const ndss = ACHIEVEMENTS[1];
+  return [
+    ...topProjects,
+    expItem,
+    `${lc.title} ${lc.metric} (${lc.badge})`,
+    `${ndss.title} • ${ndss.metric} (${ndss.badge})`,
+  ];
+}
+
+export function getNeofetchLines(themeLabel: string): string[] {
+  const edu = EDUCATION[0];
+  const exp = EXPERIENCES[0];
+  const res = EXPERIENCES[1];
+  const lc = ACHIEVEMENTS[0];
+  const flagships = PROJECTS.slice(0, 3)
+    .map((p) => `${p.name} (${p.metrics[0]?.value ?? p.startDate})`)
+    .join(' • ');
+
+  return [
+    `${PROFILE.handle}@iiitd`,
+    '--------------',
+    `Role:     ${PROFILE.title}`,
+    `Edu:      ${edu.school} (${edu.period})`,
+    `Intern:   ${exp.role} @ ${exp.org} (${exp.period})`,
+    `Research: ${res.org} (${res.badge})`,
+    `Projects: ${flagships}`,
+    `Rating:   ${lc.title} ${lc.metric} (${lc.badge})`,
+    `Theme:    ${themeLabel}`,
+  ];
+}
+
+export function getHireCheckLines(): string[] {
+  const tickr = PROJECTS[0];
+  const verdis = PROJECTS[2];
+  const exp = EXPERIENCES[0];
+  const lc = ACHIEVEMENTS[0];
+  return [
+    `✓ ${tickr.name}: ${tickr.tagline} (${tickr.metrics[1].value})`,
+    `✓ ${verdis.name}: ${verdis.metrics[0].value} GET, ${verdis.metrics[1].value} SET`,
+    `✓ ${exp.org}: ${exp.metrics[0].value} REST endpoints, ${exp.metrics[1].value} SQL speedup`,
+    `✓ ${lc.title} ${lc.metric} (${lc.badge}) • ${ACHIEVEMENTS[1].title} (${ACHIEVEMENTS[1].badge})`,
+    `Reach out: ${getEmail()} | ${getPhone()}`,
+  ];
+}
