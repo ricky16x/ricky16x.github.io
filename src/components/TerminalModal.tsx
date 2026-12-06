@@ -29,9 +29,12 @@ interface TerminalModalProps {
   onClose: () => void;
 }
 
+type Cwd = '~' | 'projects' | 'experience' | 'about';
+
 interface OutputEntry {
   id: number;
   command?: string;
+  cwd?: Cwd;
   lines: { text: string; tone?: 'normal' | 'accent' | 'muted' | 'success' | 'warn' }[];
 }
 
@@ -45,7 +48,7 @@ const QUICK_COMMANDS = [
 ];
 
 const SINGLE_COMMANDS = TERMINAL_COMMANDS.map((c) => c.command.split(' ')[0]);
-const CD_TARGETS = ['overview', 'projects', 'experience', 'about'];
+const CD_TARGETS = ['overview', 'projects', 'experience', 'about', '..'];
 const THEME_IDS = Object.keys(THEMES);
 
 export const TerminalModal: React.FC<TerminalModalProps> = ({
@@ -62,8 +65,11 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   const [input, setInput] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [historyIdx, setHistoryIdx] = useState(-1);
+  const [cwd, setCwd] = useState<Cwd>('~');
   const [minimized, setMinimized] = useState(false);
   const [maximized, setMaximized] = useState(false);
+  const [size, setSize] = useState<{ w: number; h: number }>({ w: 768, h: 520 });
+  const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const nextId = useRef(1);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -73,9 +79,9 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   const pushEntry = useCallback(
-    (command: string | undefined, lines: OutputEntry['lines']) => {
+    (command: string | undefined, lines: OutputEntry['lines'], atCwd: Cwd = '~') => {
       const id = nextId.current++;
-      setEntries((prev) => [...prev, { id, command, lines }]);
+      setEntries((prev) => [...prev, { id, command, cwd: atCwd, lines }]);
     },
     []
   );
@@ -88,6 +94,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       const [cmdRaw, ...rest] = trimmed.split(/\s+/);
       const cmd = cmdRaw.toLowerCase();
       const arg = rest.join(' ').trim();
+      const currentCwd = cwd;
 
       setHistory((prev) => [trimmed, ...prev.slice(0, 49)]);
       setHistoryIdx(-1);
@@ -98,55 +105,75 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'cd') {
-        const target = arg.toLowerCase().replace(/^\/+/, '');
-        if (!target || target === '~' || target === 'home' || target === 'overview') {
+        const target = arg.toLowerCase().replace(/^\/+/, '').replace(/\/+$/, '');
+        if (!target || target === '~' || target === 'home' || target === 'overview' || target === '..') {
+          setCwd('~');
           onNavigate({ page: 'overview' });
-          pushEntry(trimmed, [{ text: 'Navigated to / (Overview)', tone: 'success' }]);
+          pushEntry(trimmed, [{ text: 'Navigated to / (Overview)', tone: 'success' }], currentCwd);
         } else if (target === 'projects' || target === 'project') {
+          setCwd('projects');
           onNavigate({ page: 'projects' });
-          pushEntry(trimmed, [{ text: 'Navigated to /projects', tone: 'success' }]);
+          pushEntry(trimmed, [{ text: 'Navigated to /projects', tone: 'success' }], currentCwd);
         } else if (target === 'experience' || target === 'research') {
+          setCwd('experience');
           onNavigate({ page: 'experience' });
-          pushEntry(trimmed, [{ text: 'Navigated to /experience', tone: 'success' }]);
+          pushEntry(trimmed, [{ text: 'Navigated to /experience', tone: 'success' }], currentCwd);
         } else if (target === 'about' || target === 'skills' || target === 'resume') {
+          setCwd('about');
           onNavigate({ page: 'about' });
-          pushEntry(trimmed, [{ text: 'Navigated to /about', tone: 'success' }]);
+          pushEntry(trimmed, [{ text: 'Navigated to /about', tone: 'success' }], currentCwd);
         } else {
-          pushEntry(trimmed, [
-            {
-              text: `cd: no such page "${arg}". Try: overview, projects, experience, about`,
-              tone: 'warn',
-            },
-          ]);
+          pushEntry(
+            trimmed,
+            [
+              {
+                text: `cd: no such directory "${arg}". Try: overview, projects, experience, about, ..`,
+                tone: 'warn',
+              },
+            ],
+            currentCwd
+          );
         }
         return;
       }
 
       if (cmd === 'help') {
-        pushEntry(trimmed, [
-          { text: 'Available commands:', tone: 'accent' },
-          ...TERMINAL_COMMANDS.map((c) => ({
-            text: `  ${c.command.padEnd(18, ' ')} ${c.description}`,
-            tone: 'normal' as const,
-          })),
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: 'Available commands:', tone: 'accent' },
+            ...TERMINAL_COMMANDS.map((c) => ({
+              text: `  ${c.command.padEnd(18, ' ')} ${c.description}`,
+              tone: 'normal' as const,
+            })),
+          ],
+          currentCwd
+        );
         return;
       }
 
       if (cmd === 'whoami') {
-        pushEntry(trimmed, [
-          { text: `${PROFILE.name} (${PROFILE.handle})`, tone: 'accent' },
-          { text: `${PROFILE.title} • ${PROFILE.location}`, tone: 'normal' },
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: `${PROFILE.name} (${PROFILE.handle})`, tone: 'accent' },
+            { text: `${PROFILE.title} • ${PROFILE.location}`, tone: 'normal' },
+          ],
+          currentCwd
+        );
         return;
       }
 
       if (cmd === 'about' || (cmd === 'cat' && arg === 'about.txt')) {
-        pushEntry(trimmed, [
-          { text: PROFILE.headline, tone: 'accent' },
-          ...PROFILE.aboutParagraphs.map((p) => ({ text: p, tone: 'normal' as const })),
-          { text: `Location: ${PROFILE.location}`, tone: 'muted' },
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: PROFILE.headline, tone: 'accent' },
+            ...PROFILE.aboutParagraphs.map((p) => ({ text: p, tone: 'normal' as const })),
+            { text: `Location: ${PROFILE.location}`, tone: 'muted' },
+          ],
+          currentCwd
+        );
         return;
       }
 
@@ -156,30 +183,39 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           SKILL_GROUPS.map((g) => ({
             text: `${g.category}: ${g.items.join(', ')}`,
             tone: 'normal' as const,
-          }))
+          })),
+          currentCwd
         );
         return;
       }
 
       if (cmd === 'projects' || (cmd === 'cat' && arg === 'projects.json')) {
-        pushEntry(trimmed, [
-          { text: 'Featured Projects (run "project <name>" for details):', tone: 'accent' },
-          ...PROJECTS.map((p) => ({
-            text: `  • ${p.id.padEnd(14, ' ')} — ${p.tagline} (${p.startDate})`,
-            tone: 'normal' as const,
-          })),
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: 'Featured Projects (run "project <name>" for details):', tone: 'accent' },
+            ...PROJECTS.map((p) => ({
+              text: `  • ${p.id.padEnd(14, ' ')} — ${p.tagline} (${p.startDate})`,
+              tone: 'normal' as const,
+            })),
+          ],
+          currentCwd
+        );
         return;
       }
 
       if (cmd === 'project') {
         if (!arg) {
-          pushEntry(trimmed, [
-            {
-              text: `Usage: project <name> (${PROJECTS.map((p) => p.id).join(' | ')})`,
-              tone: 'warn',
-            },
-          ]);
+          pushEntry(
+            trimmed,
+            [
+              {
+                text: `Usage: project <name> (${PROJECTS.map((p) => p.id).join(' | ')})`,
+                tone: 'warn',
+              },
+            ],
+            currentCwd
+          );
           return;
         }
         const match = PROJECTS.find(
@@ -188,16 +224,20 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             p.name.toLowerCase().includes(arg.toLowerCase())
         );
         if (!match) {
-          pushEntry(trimmed, [{ text: `Project "${arg}" not found.`, tone: 'warn' }]);
+          pushEntry(trimmed, [{ text: `Project "${arg}" not found.`, tone: 'warn' }], currentCwd);
           return;
         }
-        pushEntry(trimmed, [
-          { text: `${match.name} — ${match.tagline}`, tone: 'accent' },
-          { text: match.description, tone: 'normal' },
-          { text: `Stack: ${match.stack.join(', ')}`, tone: 'muted' },
-          ...match.features.map((f) => ({ text: `  ✓ ${f}`, tone: 'success' as const })),
-          { text: `GitHub: ${match.github}`, tone: 'accent' },
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: `${match.name} — ${match.tagline}`, tone: 'accent' },
+            { text: match.description, tone: 'normal' },
+            { text: `Stack: ${match.stack.join(', ')}`, tone: 'muted' },
+            ...match.features.map((f) => ({ text: `  ✓ ${f}`, tone: 'success' as const })),
+            { text: `GitHub: ${match.github}`, tone: 'accent' },
+          ],
+          currentCwd
+        );
         return;
       }
 
@@ -207,7 +247,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           lines.push({ text: `${exp.role} @ ${exp.org} (${exp.period})`, tone: 'accent' });
           exp.highlights.forEach((h) => lines.push({ text: `  • ${h}`, tone: 'normal' }));
         });
-        pushEntry(trimmed, lines);
+        pushEntry(trimmed, lines, currentCwd);
         return;
       }
 
@@ -217,7 +257,8 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           EDUCATION.map((e) => ({
             text: `${e.school} — ${e.degree} (${e.period})`,
             tone: 'normal' as const,
-          }))
+          })),
+          currentCwd
         );
         return;
       }
@@ -228,36 +269,41 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           ACHIEVEMENTS.map((a) => ({
             text: `★ ${a.title} [${a.metric}]: ${a.detail}`,
             tone: 'normal' as const,
-          }))
+          })),
+          currentCwd
         );
         return;
       }
 
       if (cmd === 'contact') {
-        pushEntry(trimmed, [
-          { text: `Email:    ${getEmail()}`, tone: 'normal' },
-          { text: `Phone:    ${getPhone()}`, tone: 'normal' },
-          { text: `GitHub:   ${PROFILE.github}`, tone: 'accent' },
-          { text: `LinkedIn: ${PROFILE.linkedin}`, tone: 'accent' },
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: `Email:    ${getEmail()}`, tone: 'normal' },
+            { text: `Phone:    ${getPhone()}`, tone: 'normal' },
+            { text: `GitHub:   ${PROFILE.github}`, tone: 'accent' },
+            { text: `LinkedIn: ${PROFILE.linkedin}`, tone: 'accent' },
+          ],
+          currentCwd
+        );
         return;
       }
 
       if (cmd === 'github') {
         window.open(PROFILE.github, '_blank', 'noopener,noreferrer');
-        pushEntry(trimmed, [{ text: `Opening ${PROFILE.github}...`, tone: 'success' }]);
+        pushEntry(trimmed, [{ text: `Opening ${PROFILE.github}...`, tone: 'success' }], currentCwd);
         return;
       }
 
       if (cmd === 'linkedin') {
         window.open(PROFILE.linkedin, '_blank', 'noopener,noreferrer');
-        pushEntry(trimmed, [{ text: `Opening ${PROFILE.linkedin}...`, tone: 'success' }]);
+        pushEntry(trimmed, [{ text: `Opening ${PROFILE.linkedin}...`, tone: 'success' }], currentCwd);
         return;
       }
 
       if (cmd === 'resume') {
         window.open(PROFILE.resumeUrl, '_blank', 'noopener,noreferrer');
-        pushEntry(trimmed, [{ text: 'Opening RounakDeyResume.pdf...', tone: 'success' }]);
+        pushEntry(trimmed, [{ text: 'Opening RounakDeyResume.pdf...', tone: 'success' }], currentCwd);
         return;
       }
 
@@ -267,14 +313,15 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           getNeofetchLines(THEMES[theme].label).map((text, idx) => ({
             text,
             tone: idx === 0 ? 'accent' : idx === 1 ? 'muted' : 'normal',
-          }))
+          })),
+          currentCwd
         );
         return;
       }
 
       if (cmd === 'fortune') {
         const quote = FORTUNE_QUOTES[Math.floor(Math.random() * FORTUNE_QUOTES.length)];
-        pushEntry(trimmed, [{ text: quote, tone: 'accent' }]);
+        pushEntry(trimmed, [{ text: quote, tone: 'accent' }], currentCwd);
         return;
       }
 
@@ -282,61 +329,83 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         const target = arg.toLowerCase() as ThemeId;
         if (target && THEMES[target]) {
           onThemeChange(target);
-          pushEntry(trimmed, [
-            { text: `Theme switched to ${THEMES[target].label}.`, tone: 'success' },
-          ]);
+          pushEntry(
+            trimmed,
+            [{ text: `Theme switched to ${THEMES[target].label}.`, tone: 'success' }],
+            currentCwd
+          );
         } else {
-          pushEntry(trimmed, [
-            {
-              text: `Current: ${theme}. Available: ${THEME_IDS.join(', ')} (usage: theme <name>)`,
-              tone: 'normal',
-            },
-          ]);
+          pushEntry(
+            trimmed,
+            [
+              {
+                text: `Current: ${theme}. Available: ${THEME_IDS.join(', ')} (usage: theme <name>)`,
+                tone: 'normal',
+              },
+            ],
+            currentCwd
+          );
         }
         return;
       }
 
       if (cmd === 'sudo' && arg.toLowerCase() === 'hire-me') {
-        pushEntry(trimmed, [
-          { text: '[sudo] verifying engineering credentials...', tone: 'muted' },
-          ...getHireCheckLines().map((text, i, arr) => ({
-            text,
-            tone: (i === arr.length - 1 ? 'accent' : 'success') as 'accent' | 'success',
-          })),
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: '[sudo] verifying engineering credentials...', tone: 'muted' },
+            ...getHireCheckLines().map((text, i, arr) => ({
+              text,
+              tone: (i === arr.length - 1 ? 'accent' : 'success') as 'accent' | 'success',
+            })),
+          ],
+          currentCwd
+        );
         return;
       }
 
       if (cmd === 'copy') {
         const card = `${PROFILE.name} | ${getEmail()} | ${getPhone()} | ${PROFILE.github}`;
         onCopy(card, 'Contact card');
-        pushEntry(trimmed, [{ text: 'Attempting to copy contact card...', tone: 'muted' }]);
+        pushEntry(trimmed, [{ text: 'Attempting to copy contact card...', tone: 'muted' }], currentCwd);
         return;
       }
 
       if (cmd === 'meow') {
-        pushEntry(trimmed, [
-          { text: '  /\\_/\\  ', tone: 'accent' },
-          { text: ' ( o.o )  > "ship resilient backends, human"', tone: 'accent' },
-          { text: '  > ^ <', tone: 'accent' },
-        ]);
+        pushEntry(
+          trimmed,
+          [
+            { text: '  /\\_/\\  ', tone: 'accent' },
+            { text: ' ( o.o )  > "ship resilient backends, human"', tone: 'accent' },
+            { text: '  > ^ <', tone: 'accent' },
+          ],
+          currentCwd
+        );
         return;
       }
 
       if (cmd === 'ls') {
-        pushEntry(trimmed, [
-          { text: 'overview/   projects/   experience/   about/   RounakDeyResume.pdf', tone: 'normal' },
-        ]);
+        const listing =
+          currentCwd === 'projects'
+            ? PROJECTS.map((p) => `${p.id}/`).join('  ')
+            : currentCwd === 'experience'
+              ? EXPERIENCES.map((e) => `${e.id}.md`).join('  ')
+              : currentCwd === 'about'
+                ? 'skills.txt  achievements.txt  RounakDeyResume.pdf'
+                : 'overview/  projects/  experience/  about/  RounakDeyResume.pdf';
+        pushEntry(trimmed, [{ text: listing, tone: 'normal' }], currentCwd);
         return;
       }
 
       if (cmd === 'pwd') {
-        pushEntry(trimmed, [{ text: '/home/ricky16x/portfolio', tone: 'normal' }]);
+        const path =
+          currentCwd === '~' ? '/home/ricky16x/portfolio' : `/home/ricky16x/portfolio/${currentCwd}`;
+        pushEntry(trimmed, [{ text: path, tone: 'normal' }], currentCwd);
         return;
       }
 
       if (cmd === 'date') {
-        pushEntry(trimmed, [{ text: new Date().toString(), tone: 'normal' }]);
+        pushEntry(trimmed, [{ text: new Date().toString(), tone: 'normal' }], currentCwd);
         return;
       }
 
@@ -345,11 +414,13 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         return;
       }
 
-      pushEntry(trimmed, [
-        { text: `Command not found: ${cmd}. Type "help" to see available commands.`, tone: 'warn' },
-      ]);
+      pushEntry(
+        trimmed,
+        [{ text: `Command not found: ${cmd}. Type "help" to see available commands.`, tone: 'warn' }],
+        currentCwd
+      );
     },
-    [onClose, onCopy, onNavigate, onThemeChange, pushEntry, theme]
+    [cwd, onClose, onCopy, onNavigate, onThemeChange, pushEntry, theme]
   );
 
   // Only run opening initialization when `open` transitions from false -> true
@@ -361,6 +432,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     if (justOpened) {
       restoreFocusRef.current = document.activeElement as HTMLElement | null;
       setMinimized(false);
+      setOffset({ x: 0, y: 0 });
       setEntries((prev) =>
         prev.length > 0
           ? prev
@@ -373,7 +445,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                     tone: 'accent',
                   },
                   {
-                    text: 'Type "help" or click a quick command below. Press Tab to autocomplete.',
+                    text: 'Type "help", drag titlebar to move, or drag bottom-right corner to resize.',
                     tone: 'muted',
                   },
                 ],
@@ -434,7 +506,55 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [entries, minimized]);
 
+  const startDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (maximized || (e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const base = { ...offset };
+
+    const onMove = (ev: PointerEvent) => {
+      setOffset({
+        x: base.x + (ev.clientX - startX),
+        y: base.y + (ev.clientY - startY),
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const startResize = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (maximized) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const baseW = dialogRef.current?.offsetWidth ?? size.w;
+    const baseH = dialogRef.current?.offsetHeight ?? size.h;
+
+    const onMove = (ev: PointerEvent) => {
+      const maxW = window.innerWidth - 24;
+      const maxH = window.innerHeight - 24;
+      setSize({
+        w: Math.max(340, Math.min(maxW, baseW + (ev.clientX - startX))),
+        h: Math.max(280, Math.min(maxH, baseH + (ev.clientY - startY))),
+      });
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
   if (!open) return null;
+
+  const promptPrefix = `${PROFILE.handle}@portfolio:${cwd === '~' ? '~' : `~/${cwd}`}$`;
 
   if (minimized) {
     return (
@@ -445,7 +565,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           className="flex items-center gap-2 font-mono text-xs text-primary hover:underline"
         >
           <TerminalIcon className="h-3.5 w-3.5 accent-text" />
-          <span>{PROFILE.handle}@portfolio:~</span>
+          <span>{promptPrefix}</span>
           <span className="elevated-box rounded border px-1.5 py-0.5 text-xs text-secondary">
             minimized
           </span>
@@ -551,7 +671,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
       onClick={onClose}
     >
       <div
@@ -559,14 +679,28 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Interactive portfolio terminal"
-        className={`surface-card flex flex-col overflow-hidden rounded-xl border shadow-2xl transition-all duration-200 ${
-          maximized ? 'h-[90dvh] w-full max-w-6xl' : 'h-[32rem] max-h-[85dvh] w-full max-w-3xl'
+        style={
+          maximized
+            ? undefined
+            : {
+                width: `${size.w}px`,
+                height: `${size.h}px`,
+                maxWidth: 'calc(100vw - 24px)',
+                maxHeight: '85dvh',
+                transform: `translate(${offset.x}px, ${offset.y}px)`,
+              }
+        }
+        className={`surface-card relative flex flex-col overflow-hidden rounded-xl border shadow-2xl ${
+          maximized ? 'h-[92dvh] w-full max-w-6xl' : ''
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Titlebar with working macOS window controls */}
+        {/* Draggable Titlebar with working macOS window controls */}
         <div
-          className="elevated-box flex items-center justify-between border-b px-4 py-2.5"
+          onPointerDown={startDragMove}
+          className={`elevated-box flex items-center justify-between border-b px-4 py-2.5 select-none ${
+            maximized ? '' : 'cursor-grab active:cursor-grabbing'
+          }`}
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex items-center gap-2">
@@ -590,16 +724,17 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setMaximized((prev) => !prev)}
+              onClick={() => {
+                setMaximized((prev) => !prev);
+                setOffset({ x: 0, y: 0 });
+              }}
               title={maximized ? 'Restore size' : 'Maximize terminal'}
               aria-label={maximized ? 'Restore size' : 'Maximize terminal'}
               className="group flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 transition hover:bg-emerald-400"
             >
               <Maximize2 className="h-2 w-2 text-emerald-950 opacity-0 group-hover:opacity-100" />
             </button>
-            <span className="ml-2 font-mono text-xs text-secondary">
-              {PROFILE.handle}@portfolio:~
-            </span>
+            <span className="ml-2 font-mono text-xs text-secondary">{promptPrefix}</span>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -644,13 +779,15 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           ref={scrollRef}
           onClick={() => inputRef.current?.focus()}
           aria-live="polite"
-          className="flex-1 space-y-3 overflow-y-auto p-4 font-mono text-xs leading-relaxed sm:text-[13px]"
+          className="min-w-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 font-mono text-xs leading-relaxed sm:text-[13px]"
         >
           {entries.map((entry) => (
-            <div key={entry.id} className="space-y-1">
+            <div key={entry.id} className="min-w-0 space-y-1">
               {entry.command && (
-                <div className="flex items-center gap-1.5 text-secondary">
-                  <span className="secondary-accent-text">{PROFILE.handle}@portfolio:~$</span>
+                <div className="flex flex-wrap items-center gap-1.5 text-secondary">
+                  <span className="secondary-accent-text">
+                    {PROFILE.handle}@portfolio:{entry.cwd === '~' || !entry.cwd ? '~' : `~/${entry.cwd}`}$
+                  </span>
                   <span className="text-primary">{entry.command}</span>
                 </div>
               )}
@@ -669,13 +806,13 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         {/* Prompt */}
         <form
           onSubmit={handleSubmit}
-          className="elevated-box flex items-center gap-2 border-t px-4 py-3 font-mono text-xs sm:text-[13px]"
+          className="elevated-box flex items-center gap-2 border-t px-5 py-3 font-mono text-xs sm:text-[13px]"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           <label htmlFor="terminal-cmd-input" className="sr-only">
             Terminal command input
           </label>
-          <span className="secondary-accent-text shrink-0">{PROFILE.handle}@portfolio:~$</span>
+          <span className="secondary-accent-text shrink-0">{promptPrefix}</span>
           <input
             id="terminal-cmd-input"
             ref={inputRef}
@@ -686,9 +823,23 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             placeholder="type a command (Tab to autocomplete)..."
             spellCheck={false}
             autoComplete="off"
-            className="w-full bg-transparent text-primary outline-none"
+            className="min-w-0 w-full bg-transparent text-primary outline-none"
           />
         </form>
+
+        {/* Resize Handle (bottom-right) */}
+        {!maximized && (
+          <div
+            onPointerDown={startResize}
+            title="Drag to resize terminal"
+            aria-hidden="true"
+            className="absolute right-0 bottom-0 h-4 w-4 cursor-nwse-resize"
+          >
+            <svg viewBox="0 0 16 16" className="h-full w-full text-secondary opacity-60">
+              <path d="M14 6L6 14M14 10L10 14" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          </div>
+        )}
       </div>
     </div>
   );

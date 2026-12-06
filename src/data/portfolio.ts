@@ -317,6 +317,39 @@ export const PROJECTS: Project[] = [
     notes: 'Built as a modular game architecture with reusable game entities and render hooks.',
     category: 'OOP & Simulation',
   },
+  {
+    id: 'samosa-game',
+    name: 'Samosa Game',
+    tagline: 'Interactive Arcade Game Project',
+    summary: 'Fast-paced interactive samosa-themed arcade game built for the browser.',
+    description:
+      'Built an interactive samosa-themed arcade game featuring responsive controls, score tracking, and smooth collision/animation loops.',
+    stack: ['JavaScript', 'HTML5', 'CSS'],
+    features: [
+      'Responsive arcade gameplay loop with score tracking',
+      'Interactive controls and collision handling',
+      'Open-source repository hosted on GitHub',
+    ],
+    metrics: [
+      { label: 'Genre', value: 'Arcade', detail: 'Browser game' },
+      { label: 'Source', value: 'GitHub', detail: 'ricky16x/samosa-game' },
+    ],
+    architecture: [
+      {
+        title: '1. Game Loop',
+        detail: 'Frame-driven update and render loop for responsive input handling.',
+      },
+      {
+        title: '2. State & Scoring',
+        detail: 'Tracks active game state, collisions, and player score.',
+      },
+    ],
+    github: 'https://github.com/ricky16x/samosa-game',
+    startDate: '2025',
+    endDate: '2025',
+    notes: 'Playable arcade project on GitHub.',
+    category: 'OOP & Simulation',
+  },
 ];
 
 export interface ExperienceItem {
