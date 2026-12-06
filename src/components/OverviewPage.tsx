@@ -68,7 +68,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <span className="text-primary">{PROFILE.status}</span>
           </div>
 
-          <h1 className="font-display animate-fade-up stagger-1 mt-5 text-4xl font-bold tracking-tight text-primary sm:text-6xl">
+          <h1 className="font-display animate-fade-up stagger-1 animate-gradient-text mt-5 text-4xl font-bold tracking-tight sm:text-6xl">
             {PROFILE.name}
           </h1>
 

@@ -230,7 +230,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
               </div>
 
               {isExpanded && (
-                <div className="mt-5 space-y-5 border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
+                <div className="animate-expand-in mt-5 space-y-5 border-t pt-5" style={{ borderColor: 'var(--border-subtle)' }}>
                   {project.id === 'tickr' && <TickrPlayground />}
                   {project.id === 'deferra' && <DeferraPlayground />}
                   {project.id === 'verdis-go' && <VerdisPlayground />}
@@ -283,7 +283,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                   </div>
 
                   {isArchOpen && (
-                    <div className="elevated-box rounded-lg border p-4">
+                    <div className="elevated-box animate-expand-in rounded-lg border p-4">
                       <div className="mb-3 flex items-center gap-2 font-mono text-xs uppercase tracking-wider text-secondary">
                         <Cpu className="h-3.5 w-3.5 accent-text" />
                         <span>Internal Request &amp; Data Flow</span>

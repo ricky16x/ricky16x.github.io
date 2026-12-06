@@ -87,6 +87,23 @@ export function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Global tactile click ripple on buttons and links
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = (e.target as HTMLElement | null)?.closest('button, a[href], [role="button"]');
+      if (!target || (target as HTMLButtonElement).disabled) return;
+      const dot = document.createElement('span');
+      dot.className = 'click-ripple-dot';
+      dot.style.left = `${e.clientX}px`;
+      dot.style.top = `${e.clientY}px`;
+      document.body.appendChild(dot);
+      window.setTimeout(() => dot.remove(), 520);
+    };
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, []);
+
   const handleNavigate = useCallback((nextRoute: RouteState) => {
     window.location.hash = buildHashUrl(nextRoute);
     setRoute(nextRoute);
@@ -135,26 +152,31 @@ export function App() {
       />
 
       <main ref={mainRef} tabIndex={-1} className="flex-1 outline-none">
-        {route.page === 'overview' && (
-          <OverviewPage
-            onNavigate={handleNavigate}
-            onOpenTerminal={handleOpenTerminal}
-            onCopy={handleCopy}
-          />
-        )}
-        {route.page === 'projects' && (
-          <ProjectsSection
-            selectedProjectId={route.projectId}
-            selectedCategory={route.category}
-            onNavigate={handleNavigate}
-            onOpenTerminal={handleOpenTerminal}
-          />
-        )}
-        {route.page === 'experience' && <ExperienceSection />}
-        {route.page === 'about' && <SkillsAndAchievements />}
-        {route.page === 'not-found' && (
-          <NotFoundPage rawHash={route.rawHash} onNavigate={handleNavigate} />
-        )}
+        <div
+          key={`${route.page}-${route.page === 'projects' ? (route.projectId ?? 'all') : ''}`}
+          className="animate-page-enter"
+        >
+          {route.page === 'overview' && (
+            <OverviewPage
+              onNavigate={handleNavigate}
+              onOpenTerminal={handleOpenTerminal}
+              onCopy={handleCopy}
+            />
+          )}
+          {route.page === 'projects' && (
+            <ProjectsSection
+              selectedProjectId={route.projectId}
+              selectedCategory={route.category}
+              onNavigate={handleNavigate}
+              onOpenTerminal={handleOpenTerminal}
+            />
+          )}
+          {route.page === 'experience' && <ExperienceSection />}
+          {route.page === 'about' && <SkillsAndAchievements />}
+          {route.page === 'not-found' && (
+            <NotFoundPage rawHash={route.rawHash} onNavigate={handleNavigate} />
+          )}
+        </div>
       </main>
 
       <ContactFooter
@@ -185,7 +207,7 @@ export function App() {
       <div aria-live="polite" className="pointer-events-none fixed bottom-5 right-5 z-50">
         {toast && (
           <div
-            className={`surface-card rounded-lg border px-4 py-2.5 font-mono text-xs shadow-xl ${
+            className={`surface-card animate-toast-in rounded-lg border px-4 py-2.5 font-mono text-xs shadow-xl ${
               toast.ok ? 'secondary-accent-text' : 'warn-text'
             }`}
           >

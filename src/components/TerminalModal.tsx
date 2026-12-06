@@ -816,7 +816,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
+      className="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-4"
       onPointerDown={(e) => {
         backdropPointerDownRef.current = e.target === e.currentTarget;
       }}
@@ -843,7 +843,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 transform: `translate(${offset.x}px, ${offset.y}px)`,
               }
         }
-        className={`surface-card relative flex flex-col overflow-hidden rounded-xl border shadow-2xl ${
+        className={`surface-card animate-modal-in relative flex flex-col overflow-hidden rounded-xl border shadow-2xl ${
           maximized ? 'h-[92dvh] w-full max-w-6xl' : ''
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -935,7 +935,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           className="min-w-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 font-mono text-xs leading-relaxed sm:text-[13px]"
         >
           {entries.map((entry) => (
-            <div key={entry.id} className="min-w-0 space-y-1">
+            <div key={entry.id} className="animate-line-in min-w-0 space-y-1">
               {entry.command && (
                 <div className="flex flex-wrap items-center gap-1.5 text-secondary">
                   <span className="secondary-accent-text">
