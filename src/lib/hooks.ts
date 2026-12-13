@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { RefObject, useEffect, useState, useSyncExternalStore } from 'react';
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -10,6 +10,18 @@ function subscribeMotion(onChange: () => void) {
 
 export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribeMotion, () => window.matchMedia(REDUCED_MOTION).matches);
+}
+
+/** True from the first time the element is on screen. */
+export function useSeen(ref: RefObject<Element | null>): boolean {
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (seen || !ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold: 0.3 });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ref, seen]);
+  return seen;
 }
 
 // Counted, so overlapping dialogs can close in any order without leaving the page stuck.
@@ -24,5 +36,14 @@ export function useScrollLock(active: boolean): void {
       scrollLocks -= 1;
       if (scrollLocks === 0) document.body.style.overflow = '';
     };
+  }, [active]);
+}
+
+/** Marks a game as running, which hides the captain and pauses the page-wide shortcuts. */
+export function usePlaying(active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    document.documentElement.setAttribute('data-playing', '');
+    return () => document.documentElement.removeAttribute('data-playing');
   }, [active]);
 }

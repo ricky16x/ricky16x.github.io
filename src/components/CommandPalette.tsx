@@ -7,9 +7,11 @@ import {
   Copy,
   Palette,
   ArrowRight,
+  TowerControl,
   X,
 } from 'lucide-react';
 import { getEmail, PROFILE, PROJECTS, THEMES, ThemeId } from '../data/portfolio';
+import { GAMES } from '../data/aviation';
 import { RouteState } from '../lib/browser';
 import { useScrollLock } from '../lib/hooks';
 
@@ -82,7 +84,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'nav-projects',
         label: 'Projects',
-        subtitle: 'All six, with live demos',
+        subtitle: 'All six, with interactive demos',
         group: 'Pages',
         icon: <ArrowRight className="h-4 w-4 text-secondary" />,
         action: () => {
@@ -103,8 +105,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'nav-about',
-        label: 'Skills & resume',
-        subtitle: 'Tech stack, achievements and PDF',
+        label: 'About',
+        subtitle: 'Who I am, skills, achievements and resume',
         group: 'Pages',
         icon: <ArrowRight className="h-4 w-4 text-secondary" />,
         action: () => {
@@ -113,6 +115,18 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         },
       },
     ];
+
+    const gameItems: PaletteItem[] = GAMES.map((g) => ({
+      id: `game-${g.id}`,
+      label: g.name,
+      subtitle: g.tagline,
+      group: 'Hangar',
+      icon: <TowerControl className="line-yellow h-4 w-4 accent-text" />,
+      action: () => {
+        onNavigate({ page: 'hangar', game: g.id });
+        onClose();
+      },
+    }));
 
     const terminalItems: PaletteItem[] = [
       {
@@ -189,7 +203,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       })),
     ];
 
-    return [...navItems, ...projectItems, ...actionItems, ...terminalItems];
+    return [...navItems, ...projectItems, ...gameItems, ...actionItems, ...terminalItems];
   }, [onClose, onCopy, onNavigate, onOpenTerminal, onThemeChange]);
 
   const filtered = useMemo(() => {
@@ -255,7 +269,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
-        className="surface-card animate-modal-in w-full max-w-xl overflow-hidden rounded-3xl border-2 shadow-2xl"
+        className="surface-card animate-modal-in w-full max-w-xl overflow-hidden rounded-3xl border shadow-2xl"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
@@ -312,7 +326,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="elevated-box flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border-2">
+                    <span className="elevated-box flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border">
                       {item.icon}
                     </span>
                     <div>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth" data-theme="night">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,7 @@
       name="description"
       content="Rounak Dey — Backend Engineer & Systems Builder at IIIT Delhi. Distributed systems, matching engines, storage internals, and security research."
     />
-    <meta name="theme-color" content="#eaf1fb" />
+    <meta name="theme-color" content="#0f1334" />
     <link rel="canonical" href="https://ricky16x.github.io/" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://ricky16x.github.io/" />
@@ -27,19 +27,16 @@
     />
     <meta name="twitter:image" content="https://ricky16x.github.io/assets/og.png" />
     <title>Rounak Dey | Backend Engineer &amp; Systems Builder</title>
-    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('ricky16x-portfolio-theme');
-          var legacy = { obsidian: 'night', midnight: 'monsoon', aurora: 'night', light: 'day' };
+          var saved = localStorage.getItem('ricky16x-theme-choice');
           var known = ['day', 'night', 'monsoon', 'marigold'];
-          var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var theme =
-            known.indexOf(saved) >= 0 ? saved : legacy[saved] || (dark ? 'night' : 'day');
+          var theme = known.indexOf(saved) >= 0 ? saved : 'night';
           document.documentElement.setAttribute('data-theme', theme);
         } catch (e) {
-          document.documentElement.setAttribute('data-theme', 'day');
+          document.documentElement.setAttribute('data-theme', 'night');
         }
       })();
     </script>
@@ -64,6 +61,6 @@
   </head>
   <body class="antialiased">
     <div id="root"></div>
-    <script type="module" src="./main.tsx"></script>
+    <script type="module" src="/main.tsx"></script>
   </body>
 </html>

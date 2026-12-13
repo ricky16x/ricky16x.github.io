@@ -6,8 +6,6 @@ import {
   EXPERIENCES,
   FORTUNE_QUOTES,
   getEmail,
-  getHireCheckLines,
-  getNeofetchLines,
   getPhone,
   PROFILE,
   PROJECTS,
@@ -16,7 +14,12 @@ import {
   THEMES,
   ThemeId,
 } from '../data/portfolio';
-import { buildHashUrl, RouteState } from '../lib/browser';
+import { GAMES, isGameId, LOGBOOK } from '../data/aviation';
+import { describeSquawk, spellOnRadio } from '../lib/aviation';
+import { EGG_COUNT, EGGS, foundEgg, getEggs } from '../lib/eggs';
+import { sounds, speak } from '../lib/sound';
+import { buildUrl, RouteState } from '../lib/browser';
+import { HireScene, NeofetchScene } from './TerminalScenes';
 import { useScrollLock } from '../lib/hooks';
 import { Cwd, cwdForRoute, findCompletion, listDirectory, readFile, resolveDirectory, ShellLine } from '../lib/shell';
 
@@ -42,6 +45,9 @@ interface OutputEntry {
   command?: string;
   cwd?: Cwd;
   lines: ShellLine[];
+  /** Animated output, drawn instead of plain lines. */
+  scene?: 'neofetch' | 'hire';
+  played?: boolean;
 }
 
 const QUICK_COMMANDS = [
@@ -49,7 +55,8 @@ const QUICK_COMMANDS = [
   'neofetch',
   'projects',
   'project tickr',
-  'cd projects',
+  'play short-final',
+  'fact',
   'sudo hire-me',
 ];
 
@@ -73,12 +80,14 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   const cwd = cwdForRoute(route);
   const [minimized, setMinimized] = useState(false);
   const [maximized, setMaximized] = useState(false);
-  const [size, setSize] = useState<{ w: number; h: number }>({ w: 768, h: 520 });
+  const [size, setSize] = useState<{ w: number; h: number }>({ w: 860, h: 620 });
   const [offset, setOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   const nextId = useRef(1);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const followRef = useRef(true);
   const dialogRef = useRef<HTMLDivElement>(null);
   const prevOpenRef = useRef(false);
   const lastNonceRef = useRef<number>(-1);
@@ -86,9 +95,9 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   const backdropPointerDownRef = useRef(false);
 
   const pushEntry = useCallback(
-    (command: string | undefined, lines: OutputEntry['lines'], atCwd: Cwd = '~') => {
+    (command: string | undefined, lines: OutputEntry['lines'], atCwd: Cwd = '~', scene?: OutputEntry['scene']) => {
       const id = nextId.current++;
-      setEntries((prev) => [...prev, { id, command, cwd: atCwd, lines }]);
+      setEntries((prev) => [...prev, { id, command, cwd: atCwd, lines, scene }]);
     },
     []
   );
@@ -118,7 +127,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           const next = cwdForRoute(target);
           pushEntry(
             trimmed,
-            [{ text: `Now in ${next === '~' ? '~' : `~/${next}`} (${buildHashUrl(target)})`, tone: 'success' }],
+            [{ text: `Now in ${next === '~' ? '~' : `~/${next}`} (${buildUrl(target)})`, tone: 'success' }],
             currentCwd
           );
         } else {
@@ -149,7 +158,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
         pushEntry(
           trimmed,
           [
-            { text: 'Available commands:', tone: 'accent' },
+            { text: 'Available commands (and a few that aren’t listed, see "eggs"):', tone: 'accent' },
             ...TERMINAL_COMMANDS.map((c) => ({
               text: `  ${c.command.padEnd(18, ' ')} ${c.description}`,
               tone: 'normal' as const,
@@ -316,20 +325,119 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'neofetch') {
-        pushEntry(
-          trimmed,
-          getNeofetchLines(THEMES[theme].label).map((text, idx) => ({
-            text,
-            tone: idx === 0 ? 'accent' : idx === 1 ? 'muted' : 'normal',
-          })),
-          currentCwd
-        );
+        pushEntry(trimmed, [], currentCwd, 'neofetch');
         return;
       }
 
       if (cmd === 'fortune') {
         const quote = FORTUNE_QUOTES[Math.floor(Math.random() * FORTUNE_QUOTES.length)];
         pushEntry(trimmed, [{ text: quote, tone: 'accent' }], currentCwd);
+        return;
+      }
+
+      // Not listed in help on purpose
+      if (cmd === 'eggs') {
+        const found = getEggs();
+        pushEntry(
+          trimmed,
+          [
+            { text: `${found.length} of ${EGG_COUNT} easter eggs found`, tone: 'accent' },
+            ...found.map((id) => ({ text: `  ✓ ${EGGS[id]}`, tone: 'success' as const })),
+            ...(found.length < EGG_COUNT
+              ? [{ text: 'Hints: a transponder, a fast descent, a click on an airliner, a soft landing, a cat, a flight that ran dry, and three words that only work here: woof, tweety, roll.', tone: 'muted' as const }]
+              : []),
+          ],
+          currentCwd
+        );
+        return;
+      }
+
+      if (cmd === 'woof') {
+        sounds.bark();
+        foundEgg('dog');
+        pushEntry(
+          trimmed,
+          [
+            { text: '  / \\__\n (    @\\___   woof woof woof\n /         O\n/   (_____/\n/_____/   U', tone: 'accent' },
+            { text: 'That’s no dog. It’s the hydraulic power transfer unit under the floor of an A320, sharing pressure between two systems.' },
+          ],
+          currentCwd
+        );
+        return;
+      }
+
+      if (cmd === 'tweety') {
+        speak('I tawt I taw a puddy tat', 1.2, 1.9);
+        foundEgg('tweety');
+        pushEntry(
+          trimmed,
+          [
+            { text: 'ITAWT  →  ITAWA  →  PUDYE  →  TTATT', tone: 'accent' },
+            { text: 'Four real waypoints, in order, on an approach to Portsmouth, New Hampshire. Miss the landing and you fly to IDEED.' },
+          ],
+          currentCwd
+        );
+        return;
+      }
+
+      if (cmd === 'roll' || cmd === 'barrel-roll') {
+        document.body.style.setProperty('--roll-y', `${window.scrollY}px`);
+        document.body.classList.add('aileron-roll');
+        window.setTimeout(() => document.body.classList.remove('aileron-roll'), 1500);
+        sounds.takeoff(1);
+        foundEgg('roll');
+        pushEntry(trimmed, [{ text: 'Technically that’s an aileron roll.', tone: 'success' }], currentCwd);
+        return;
+      }
+
+      if (cmd === 'a35k') {
+        pushEntry(
+          trimmed,
+          [
+            { text: '        __\n        \\ \\\n  _______\\ \\__________________________\n (__  . . . . . .\\ \\. . . . . . . . [_]\\\n    `-----------=\\_\\==---(___)--------\'\n                 ooo               o', tone: 'accent' },
+            { text: 'Airbus A350-1000. Two Trent XWB-97 engines, six wheels on each main leg, and the correct answer to "favourite aircraft".' },
+          ],
+          currentCwd
+        );
+        return;
+      }
+
+      if (cmd === 'fact') {
+        const entry = LOGBOOK[Math.floor(Math.random() * LOGBOOK.length)];
+        pushEntry(
+          trimmed,
+          [{ text: `${entry.figure}: ${entry.title}`, tone: 'accent' }, { text: `In the air:  ${entry.air}` }, { text: `In the code: ${entry.code}` }, { text: entry.source.url, tone: 'muted' }],
+          currentCwd
+        );
+        return;
+      }
+
+      if (cmd === 'play') {
+        const game = arg.toLowerCase().replace(/\s+/g, '-');
+        if (isGameId(game)) {
+          onNavigate({ page: 'hangar', game });
+          onClose();
+        } else {
+          pushEntry(trimmed, [{ text: `Usage: play <${GAMES.map((g) => g.id).join(' | ')}>`, tone: 'warn' }], currentCwd);
+        }
+        return;
+      }
+
+      if (cmd === 'radio') {
+        const letters = spellOnRadio(arg);
+        pushEntry(
+          trimmed,
+          letters.length > 0
+            ? letters.map((l) => ({ text: `${l.word.padEnd(10)} ${l.morse}` }))
+            : [{ text: 'Usage: radio <text>, for example radio rounak', tone: 'warn' }],
+          currentCwd
+        );
+        return;
+      }
+
+      if (cmd === 'squawk') {
+        const { text, ok } = describeSquawk(arg);
+        pushEntry(trimmed, [{ text, tone: ok ? 'normal' : 'warn' }], currentCwd);
         return;
       }
 
@@ -365,17 +473,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'sudo' && arg.toLowerCase() === 'hire-me') {
-        pushEntry(
-          trimmed,
-          [
-            { text: '[sudo] verifying engineering credentials...', tone: 'muted' },
-            ...getHireCheckLines().map((text, i, arr) => ({
-              text,
-              tone: (i === arr.length - 1 ? 'accent' : 'success') as 'accent' | 'success',
-            })),
-          ],
-          currentCwd
-        );
+        pushEntry(trimmed, [], currentCwd, 'hire');
         return;
       }
 
@@ -517,8 +615,39 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
   }, [open, minimized, suppressEscape, onClose]);
 
   useEffect(() => {
+    followRef.current = true;
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-  }, [entries, minimized]);
+  }, [entries.length, minimized]);
+
+  // Scenes grow while they play, so keep the end in view until the reader scrolls.
+  // The next command starts following again.
+  // Only real input counts: our own smooth scrolling also moves the position.
+  useEffect(() => {
+    const content = contentRef.current;
+    const box = scrollRef.current;
+    if (!open || minimized || !content || !box) return;
+    let height = content.offsetHeight;
+    const observer = new ResizeObserver(() => {
+      const grew = content.offsetHeight > height;
+      height = content.offsetHeight;
+      if (grew && followRef.current) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+    });
+    const onUserScroll = () => {
+      followRef.current = false;
+    };
+    observer.observe(content);
+    box.addEventListener('wheel', onUserScroll, { passive: true });
+    box.addEventListener('touchmove', onUserScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      box.removeEventListener('wheel', onUserScroll);
+      box.removeEventListener('touchmove', onUserScroll);
+    };
+  }, [open, minimized]);
+
+  const markPlayed = useCallback((id: number) => {
+    setEntries((prev) => prev.map((entry) => (entry.id === id ? { ...entry, played: true } : entry)));
+  }, []);
 
   const startDragMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (maximized || (e.target as HTMLElement).closest('button')) return;
@@ -585,7 +714,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
   if (minimized) {
     return (
-      <div className="surface-card animate-modal-in fixed bottom-24 left-4 z-40 flex items-center gap-2 rounded-2xl border-2 px-3 py-2 lg:bottom-4 shadow-2xl">
+      <div className="surface-card animate-modal-in fixed bottom-24 left-4 z-40 flex items-center gap-2 rounded-2xl border px-3 py-2 lg:bottom-4 shadow-2xl">
         <button
           type="button"
           onClick={() => {
@@ -701,7 +830,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                 transform: `translate(${offset.x}px, ${offset.y}px)`,
               }
         }
-        className={`surface-card animate-modal-in relative flex flex-col overflow-hidden rounded-2xl border-2 shadow-2xl ${
+        className={`surface-card animate-modal-in relative flex flex-col overflow-hidden rounded-2xl border shadow-2xl ${
           maximized ? 'h-[92dvh] w-full max-w-6xl' : ''
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -770,7 +899,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
 
         {/* Quick Command Chips */}
         <div
-          className="elevated-box flex flex-wrap gap-1.5 border-b px-4 py-2"
+          className="elevated-box flex shrink-0 gap-1.5 overflow-x-auto border-b px-4 py-2 sm:flex-wrap"
           style={{ borderColor: 'var(--border-subtle)' }}
         >
           {QUICK_COMMANDS.map((cmd) => (
@@ -778,7 +907,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               key={cmd}
               type="button"
               onClick={() => executeCommand(cmd)}
-              className="chip font-mono"
+              className="chip shrink-0 font-mono whitespace-nowrap"
             >
               {cmd}
             </button>
@@ -791,9 +920,10 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
           onClick={() => inputRef.current?.focus()}
           aria-live="polite"
           tabIndex={0}
-          className="min-w-0 flex-1 space-y-3 overflow-y-auto px-5 py-4 font-mono text-sm leading-relaxed"
+          className="min-w-0 flex-1 overflow-y-auto px-5 py-4 font-mono text-sm leading-relaxed"
         >
-          {entries.map((entry) => (
+          <div ref={contentRef} className="space-y-3">
+          {entries.map((entry, entryIdx) => (
             <div key={entry.id} className="animate-line-in min-w-0 space-y-1">
               {entry.command && (
                 <div className="flex flex-wrap items-center gap-1.5 text-secondary">
@@ -802,6 +932,17 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
                   </span>
                   <span className="text-primary">{entry.command}</span>
                 </div>
+              )}
+              {entry.scene === 'neofetch' && (
+                <NeofetchScene
+                  theme={theme}
+                  live={entryIdx === entries.length - 1}
+                  played={Boolean(entry.played)}
+                  onPlayed={() => markPlayed(entry.id)}
+                />
+              )}
+              {entry.scene === 'hire' && (
+                <HireScene played={Boolean(entry.played)} onPlayed={() => markPlayed(entry.id)} />
               )}
               {entry.lines.map((line, idx) => (
                 <pre
@@ -813,6 +954,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
               ))}
             </div>
           ))}
+          </div>
         </div>
 
         {/* Prompt */}

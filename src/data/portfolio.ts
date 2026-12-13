@@ -15,18 +15,10 @@ export const THEMES: Record<ThemeId, ThemeMeta> = {
   marigold: { id: 'marigold', label: 'Marigold', description: 'Festival yellow and plum', base: '#ffdc5e', ink: '#35104a' },
 };
 
-// Themes saved by earlier versions of the site
-const LEGACY_THEMES: Record<string, ThemeId> = {
-  obsidian: 'night',
-  midnight: 'monsoon',
-  aurora: 'night',
-  light: 'day',
-};
+export const DEFAULT_THEME: ThemeId = 'night';
 
-export function normalizeTheme(saved: string | null): ThemeId | null {
-  if (!saved) return null;
-  if (Object.hasOwn(THEMES, saved)) return saved as ThemeId;
-  return Object.hasOwn(LEGACY_THEMES, saved) ? LEGACY_THEMES[saved] : null;
+export function isThemeId(value: string | null): value is ThemeId {
+  return value !== null && Object.hasOwn(THEMES, value);
 }
 
 export type LineColor = 'home' | 'red' | 'blue' | 'green' | 'violet' | 'orange' | 'yellow';
@@ -56,12 +48,12 @@ export const PROFILE = {
     'Computer Science undergraduate at IIIT Delhi focused on backend microservices, matching engines, distributed systems, database internals, and security research.',
   aboutParagraphs: [
     'I’m a Computer Science & Engineering undergraduate at IIIT Delhi (2023–2027) building software that handles concurrency, financial correctness, persistence, and observability under real load.',
-    'From a 12-service trading platform (TICKR) and an 8-service BNPL ledger (Deferra) to a 79K req/s Redis-compatible store (Verdis-Go) and an A* NDSS 2027 paper submission, I build systems engineered for zero-drift reliability.',
+    'From a 12-service trading platform (TICKR) and an 8-service BNPL ledger (Deferra) to an 84.7K req/s Redis-compatible store (Verdis-Go), I build systems engineered for zero-drift reliability.',
   ],
   github: 'https://github.com/ricky16x',
   linkedin: 'https://linkedin.com/in/rickyxr',
   location: 'New Delhi, India',
-  resumeUrl: './assets/RounakDeyResume.pdf',
+  resumeUrl: '/assets/RounakDeyResume.pdf',
   resumeUpdated: 'Dec 2026',
   status: 'IIIT Delhi B.Tech CSE ’27 • Ex-SWE Intern @ Vibrant Biosolutions',
   focus: 'Microservices, distributed ledgers, storage internals, and high-throughput backend systems.',
@@ -90,7 +82,6 @@ export interface Project {
   metrics: ProjectMetric[];
   architecture: ProjectArchitectureStep[];
   github: string;
-  githubLabel?: string;
   demo?: string;
   startDate: string;
   endDate: string;
@@ -105,20 +96,23 @@ export const PROJECTS: Project[] = [
     name: 'TICKR',
     tagline: '12-Service Trading & Market-Simulation Platform',
     summary:
-      '12-service trading platform in Go & Next.js with a single-writer actor matching engine, fixed-point int64 arithmetic, and immutable double-entry PostgreSQL ledger.',
+      '12-service trading platform in Go, C++20 and Next.js with one matching worker per instrument, fixed-point int64 arithmetic, and an immutable double-entry PostgreSQL ledger.',
     description:
       'Engineered a 12-service trading and market-simulation platform with a single-writer actor matching engine, snapshot and ordered command-log crash recovery, fixed-point int64 arithmetic, and an immutable double-entry PostgreSQL ledger.',
-    stack: ['Go', 'Next.js', 'PostgreSQL', 'Kafka', 'RabbitMQ', 'Redis', 'Docker'],
+    stack: ['Go', 'C++20', 'Next.js', 'PostgreSQL', 'MongoDB', 'Kafka', 'RabbitMQ', 'Redis', 'gRPC', 'Docker', 'Kubernetes'],
     features: [
       'Single-writer actor matching engine with snapshot & ordered command-log crash recovery and fixed-point int64 arithmetic',
       'Immutable double-entry PostgreSQL ledger with deadlock-free sorted FOR UPDATE balance reservations',
-      'Key-sharded Kafka consumers across 15 topics fed by transactional outboxes and SHA-256 idempotency keys',
+      '15 Kafka topics, with orders and trades published through transactional outboxes and settled by idempotent consumers',
       'Publisher-confirmed RabbitMQ workers with dead-letter queue (DLQ) redrive pipelines',
+      'Simulated NSE and US exchanges with 16 stocks and six market scenarios',
+      'C++20 analytics service with technical indicators, risk metrics and strategy backtests, stored in MongoDB',
+      'Prometheus, Grafana and Jaeger monitoring, with load, crash-recovery and ledger-integrity checks',
     ],
     metrics: [
-      { label: 'Architecture', value: '12 Services', detail: 'Go + Next.js + Docker' },
+      { label: 'Architecture', value: '12 Services', detail: '11 in Go, 1 in C++20' },
       { label: 'Event Mesh', value: '15 Topics', detail: 'Key-sharded Kafka' },
-      { label: 'Precision', value: 'int64', detail: 'Fixed-point arithmetic' },
+      { label: 'Matching Core', value: '3.8 µs', detail: 'Per order in memory, before the database commit' },
       { label: 'Reliability', value: 'DLQ + Outbox', detail: 'SHA-256 idempotency' },
     ],
     architecture: [
@@ -128,7 +122,7 @@ export const PROJECTS: Project[] = [
       },
       {
         title: '2. Single-Writer Actor',
-        detail: 'Deterministic matching engine processes orders lock-free with int64 fixed-point math.',
+        detail: 'One worker per instrument handles orders strictly in sequence, with int64 fixed-point math.',
       },
       {
         title: '3. Command Log & Ledger',
@@ -136,7 +130,7 @@ export const PROJECTS: Project[] = [
       },
       {
         title: '4. Kafka & RabbitMQ Mesh',
-        detail: 'Transactional outbox fans out to 15 key-sharded Kafka topics and publisher-confirmed RabbitMQ DLQ workers.',
+        detail: 'Outboxes publish orders and trades to Kafka for settlement, while RabbitMQ workers handle notifications and portfolio snapshots.',
       },
     ],
     github: 'https://github.com/ricky16x/tickr',
@@ -153,24 +147,27 @@ export const PROJECTS: Project[] = [
     summary:
       '8-service Buy Now, Pay Later platform in Go with a 15-rule credit scoring engine, double-entry ledger, and transactional outbox across 5 databases.',
     description:
-      'Developed an 8-service BNPL platform with a 15-rule credit scoring system, double-entry ledger, idempotent transactions, transactional outbox, and SKIP LOCKED workers across 5 databases. Implemented EMI conversion, retroactive interest, and late fee calculations.',
+      'Developed an 8-service BNPL platform with a 15-rule credit scoring system, double-entry ledger, idempotent transactions, and transactional outbox across 5 databases. Implemented EMI conversion, retroactive interest, and late fee calculations.',
     stack: ['Go', 'PostgreSQL', 'Kafka', 'Redis', 'Docker'],
     features: [
       '8-service microservice architecture spanning 5 isolated PostgreSQL databases',
       '15-rule credit scoring engine with EMI conversion, retroactive interest, and late fee calculations',
-      'Double-entry ledger with idempotent transaction keys, transactional outbox, and SKIP LOCKED workers',
-      'Load-tested across 100 merchants at 93.3 req/s with 329.84 ms p99 latency and zero errors',
+      'Crash-safe funding: a recovery worker finishes half-done loans, and ledger keys stop any payout happening twice',
+      'Append-only double-entry ledger, with events relayed to Kafka through a transactional outbox',
+      'Shop requests signed with HMAC-SHA256 and protected against replay',
+      'Operations dashboard with live metrics, an order inspector, clock controls and fault injection',
+      '16-check verifier that reconciles loans, payments and the ledger across databases',
     ],
     metrics: [
       { label: 'Architecture', value: '8 Services', detail: 'Across 5 databases' },
-      { label: 'Load Test', value: '93.3 req/s', detail: '100 merchants, 0 errors' },
-      { label: 'p99 Latency', value: '329.84 ms', detail: 'Under full load' },
+      { label: 'p99 Latency', value: '94.7 ms', detail: 'Application call, 460-order local run' },
+      { label: 'Verifier', value: '16 Checks', detail: 'Across the databases' },
       { label: 'Credit Engine', value: '15 Rules', detail: 'Double-entry ledger' },
     ],
     architecture: [
       {
         title: '1. Idempotent API & Scoring',
-        detail: 'Requests pass idempotency checks and a 15-rule credit scoring pipeline before ledger writes.',
+        detail: 'Signed requests pass replay and idempotency checks, then a 15-rule scorecard decides and prices the offer.',
       },
       {
         title: '2. Double-Entry Ledger',
@@ -182,14 +179,13 @@ export const PROJECTS: Project[] = [
       },
       {
         title: '4. Kafka Event Mesh',
-        detail: 'Async domain events fan out to settlement, notification, and retroactive interest services.',
+        detail: 'Loan events feed the operations dashboard, and missed payments and defaults are reported to the simulated credit bureau.',
       },
     ],
-    github: 'https://github.com/ricky16x',
-    githubLabel: 'GitHub Profile',
+    github: 'https://github.com/ricky16x/deferra',
     startDate: '2026',
     endDate: '2026',
-    notes: 'Load-tested across 100 merchants at 93.3 req/s with 329.84 ms p99 latency and zero errors.',
+    notes: 'Local load run: 20 simulated shops, 460 orders in 12 s, 94.7 ms p99 on the application call, zero errors.',
     category: 'Distributed Systems',
   },
   {
@@ -199,19 +195,19 @@ export const PROJECTS: Project[] = [
     tagline: 'Redis-Compatible In-Memory Data Store',
     summary: 'Golang implementation of a Redis-compatible in-memory data store using the RESP protocol & Pub/Sub.',
     description:
-      'Built a Redis-compatible in-memory data store in Go from scratch, implementing the RESP protocol, Pub/Sub, and 25+ commands across strings, lists, hashes, and sets, achieving 79K GET req/s and 77K SET req/s (50 clients).',
+      'Built a Redis-compatible in-memory data store in Go from scratch, implementing the RESP protocol, Pub/Sub, and 40+ commands across strings, lists, hashes, and sets. It serves 84.7K GET req/s and 82.4K SET req/s with 50 clients, using only the Go standard library.',
     stack: ['Go', 'TCP / RESP Protocol', 'Pub/Sub', 'AOF & RDB', 'Replication'],
     features: [
-      'RESP protocol parser & serializer supporting 25+ commands across strings, lists, hashes, sets, and Pub/Sub',
-      'Goroutine-per-client concurrency model with 16-way sharded, fine-grained locking (60–71K req/s @ 500 clients)',
-      'AOF command logging and RDB snapshotting persistence with a measured 14% throughput cost',
+      'RESP protocol parser & serializer supporting 40+ commands across strings, lists, hashes, sets, and Pub/Sub',
+      'Goroutine-per-client concurrency model with 16-way sharded, fine-grained locking (72–77K req/s @ 500 clients)',
+      'AOF command logging with background compaction, plus RDB snapshots, at about 4% of SET throughput by default',
       'Master-replica replication with full and partial resynchronization via replication backlog',
     ],
     metrics: [
-      { label: 'GET Throughput', value: '79K req/s', detail: '50-client benchmark' },
-      { label: 'SET Throughput', value: '77K req/s', detail: '50-client benchmark' },
-      { label: '500 Clients', value: '60–71K/s', detail: '16-way sharded locks' },
-      { label: 'Persistence Cost', value: '14%', detail: 'AOF / RDB overhead' },
+      { label: 'GET Throughput', value: '84.7K req/s', detail: '50-client benchmark' },
+      { label: 'SET Throughput', value: '82.4K req/s', detail: '50-client benchmark' },
+      { label: 'Pipelined SET', value: '969K req/s', detail: '16 commands per batch' },
+      { label: 'Persistence Cost', value: '~4%', detail: 'AOF, synced every second' },
     ],
     architecture: [
       {
@@ -241,20 +237,20 @@ export const PROJECTS: Project[] = [
     id: 'cipherchat',
     line: 'violet',
     name: 'CipherChat',
-    tagline: 'End-to-End Encrypted Multi-Room Chat Platform',
-    summary: 'Real-time encrypted client-server chat platform in C++17 with secure room-based communication.',
+    tagline: 'Encrypted Multi-Room Chat over TCP',
+    summary: 'Real-time chat server and client in C++17, encrypted on the wire with a separate key for every room.',
     description:
-      'Built a real-time encrypted client-server chat platform in C++17 supporting secure multi-room communication over TCP. Implemented X25519 key exchange, HKDF-SHA256 key derivation, and AES-256-GCM authenticated encryption with AAD-bound per-room and per-session keys.',
+      'A real-time multi-room chat server and client in C++17, built as a Computer Networks course project. Traffic is protected with X25519 key exchange, HKDF-SHA256 key derivation and AES-256-GCM. The server is a trusted relay that holds the room keys, so this is encryption in transit, not end-to-end.',
     stack: ['C++17', 'POSIX Sockets', 'OpenSSL', 'X25519', 'AES-256-GCM'],
     features: [
-      'X25519 ephemeral key exchange with HKDF-SHA256 session & room key derivation',
+      'X25519 ephemeral key exchange, with HKDF-SHA256 deriving a control key for each connection',
       'AES-256-GCM authenticated encryption with AAD-bound per-room and per-session keys',
       'Multithreaded server (accept thread + worker-per-client) with dynamic room management',
       'Encrypted message history replay over a custom length-prefixed binary framing protocol',
     ],
     metrics: [
       { label: 'Key Exchange', value: 'X25519', detail: 'Elliptic-curve DH' },
-      { label: 'KDF', value: 'HKDF-SHA256', detail: 'Per-room & session' },
+      { label: 'KDF', value: 'HKDF-SHA256', detail: 'Key per connection' },
       { label: 'Cipher', value: 'AES-256-GCM', detail: 'AAD-bound AEAD' },
       { label: 'Transport', value: 'Binary TCP', detail: 'Worker-per-client' },
     ],
@@ -264,8 +260,8 @@ export const PROJECTS: Project[] = [
         detail: 'Client and server negotiate ephemeral X25519 public keys over TCP to establish a shared secret.',
       },
       {
-        title: '2. HKDF Key Hierarchy',
-        detail: 'HKDF-SHA256 derives distinct per-session transport keys and per-room encryption keys.',
+        title: '2. Session & Room Keys',
+        detail: 'HKDF-SHA256 derives a control key for each connection, which carries a random 256-bit key for each room.',
       },
       {
         title: '3. AEAD Framing',
@@ -286,77 +282,137 @@ export const PROJECTS: Project[] = [
     id: 'pesky-birds',
     line: 'orange',
     name: 'Pesky Birds',
-    tagline: '2D Physics-Based Destructible Game Engine',
-    summary: '2D physics-based Angry Birds clone built in Java with LibGDX and Box2D.',
+    tagline: 'Slingshot Physics Game in Java',
+    summary: 'An Angry Birds-style physics game in Java, with three levels, breakable structures and saved progress.',
     description:
-      'Developed a 2D physics-based Angry Birds clone using LibGDX and Box2D, featuring slingshot-driven projectile mechanics and collision-based destructible environments. Built multiple levels with progression, scoring, win/lose conditions, pause/resume, and a level-selector system.',
+      'An Angry Birds-style game made with LibGDX and Box2D for an Advanced Programming course. Drag the slingshot, follow the predicted path and knock down wood, ice and rock structures to clear the pigs.',
     stack: ['Java', 'LibGDX', 'Box2D', 'Gradle', 'OOP'],
     features: [
-      'Slingshot-driven projectile mechanics with realistic impulse & trajectory physics',
-      'Collision-based destructible blocks, structures, and dynamic entity health',
-      'Multi-level progression, scoring, win/lose conditions, pause/resume, and level selector',
-      'Modular OOP architecture using inheritance, polymorphism, abstraction, and encapsulation',
+      'Slingshot launches with a predicted flight path',
+      'Three birds, three sizes of pig, and structures of wood, ice and rock',
+      'Collision damage scaled by impact speed, so structures break apart',
+      'Three levels that unlock in order, with scoring, pause and resume, and win and lose screens',
+      'Saved games, so a level can be picked up later',
     ],
     metrics: [
       { label: 'Physics Engine', value: 'Box2D', detail: 'Rigid-body collisions' },
-      { label: 'Framework', value: 'LibGDX', detail: 'Cross-platform Java' },
-      { label: 'Architecture', value: 'Modular OOP', detail: 'GameObject + Renderable' },
-      { label: 'Build', value: 'Gradle', detail: 'Multi-level suite' },
+      { label: 'Framework', value: 'LibGDX', detail: 'Desktop Java' },
+      { label: 'Levels', value: '3', detail: 'Unlocked in order' },
+      { label: 'Materials', value: '3', detail: 'Wood, ice and rock' },
     ],
     architecture: [
       {
-        title: '1. Entity Hierarchy',
-        detail: 'Shared GameObject base class with polymorphic update() hooks and Renderable interface abstraction.',
+        title: '1. Shared Base Classes',
+        detail: 'Red, Chuck and Bomb extend Birds. Pigs and solid objects follow the same pattern.',
       },
       {
-        title: '2. Box2D Contact Listener',
-        detail: 'Impulse thresholds translate collision forces into structural damage and destruction events.',
+        title: '2. Contact Listener',
+        detail: 'A Box2D contact listener turns impact speed into damage and queues broken bodies for removal.',
       },
       {
-        title: '3. State & Level Manager',
-        detail: 'Clean screen lifecycle handling level selection, active gameplay, pause/resume, and score tracking.',
+        title: '3. Screens & Saves',
+        detail: 'Each screen handles one part of the game, and serialized state brings a saved level back.',
       },
     ],
     github: 'https://github.com/ricky16x/AngryBirds',
-    startDate: '2025',
-    endDate: '2026',
-    notes: 'Built as a modular game architecture with reusable game entities and render hooks.',
+    startDate: '2024',
+    endDate: '2024',
+    notes: 'Advanced Programming course project, autumn 2024.',
     category: 'OOP & Simulation',
   },
   {
     id: 'samosa-game',
     line: 'yellow',
-    name: 'Samosa Game',
-    tagline: 'Interactive Arcade Game Project',
-    summary: 'Fast-paced interactive samosa-themed arcade game built for the browser.',
+    name: 'Samosa Run',
+    tagline: 'Pixel-Art Delivery Game Set in Delhi',
+    summary: 'Dodge autos, cows and baraats from Uttam Nagar to India Gate, and deliver while the samosas are hot.',
     description:
-      'Built an interactive samosa-themed arcade game featuring responsive controls, score tracking, and smooth collision/animation loops.',
-    stack: ['JavaScript', 'HTML5', 'CSS'],
+      'An endless three-lane runner through Delhi. Your heat bar is your life: it cools all the time, drops when you crash, and warms up with chai and deliveries. Written in plain JavaScript with no framework and no build step.',
+    stack: ['JavaScript', 'HTML5 Canvas', 'CSS', 'Web Audio', 'Go', 'Vercel'],
     features: [
-      'Responsive arcade gameplay loop with score tracking',
-      'Interactive controls and collision handling',
-      'Open-source repository hosted on GitHub',
+      'Six Delhi stops and ten kinds of traffic, from DTC buses to wrong-side e-rickshaws',
+      'Traffic is checked before it appears, so there is always a way through',
+      'Missions that pay samosas, which buy rides in the garage',
+      'Every in-game sprite is drawn in code, and all music and sound is generated in the browser',
+      'Touch and keyboard controls, plus a short guided first ride',
+      'Leaderboard function in Go, with scores kept on your device when no shared store is connected',
     ],
     metrics: [
-      { label: 'Genre', value: 'Arcade', detail: 'Browser game' },
-      { label: 'Source', value: 'GitHub', detail: 'ricky16x/samosa-game' },
+      { label: 'Route', value: '6 Stops', detail: 'Uttam Nagar to India Gate' },
+      { label: 'Hazards', value: '10', detail: 'Cows and baraats included' },
+      { label: 'Audio Files', value: '0', detail: 'All sound is generated' },
+      { label: 'Frameworks', value: '0', detail: 'Plain JavaScript' },
     ],
     architecture: [
       {
         title: '1. Game Loop',
-        detail: 'Frame-driven update and render loop for responsive input handling.',
+        detail: 'Each frame moves the road, reads touch or keys and draws the scene on a canvas.',
       },
       {
-        title: '2. State & Scoring',
-        detail: 'Tracks active game state, collisions, and player score.',
+        title: '2. Fair Traffic',
+        detail: 'Before a vehicle appears, the game looks for a clear route from the rider’s lane past everything on the road.',
+      },
+      {
+        title: '3. Code-Drawn Art & Sound',
+        detail: 'Sprites are pixel art written in code, and Web Audio plays the music and effects.',
+      },
+      {
+        title: '4. Go Leaderboard',
+        detail: 'A small Go function on Vercel checks each score and can save it to Redis.',
       },
     ],
     github: 'https://github.com/ricky16x/samosa-game',
     demo: 'https://delhi-exe.vercel.app',
-    startDate: '2025',
-    endDate: '2025',
-    notes: 'Playable arcade project on GitHub.',
+    startDate: '2026',
+    endDate: '2026',
+    notes: 'Playable in the browser on phones and laptops.',
     category: 'OOP & Simulation',
+  },
+];
+
+export interface SmallWork {
+  name: string;
+  detail: string;
+  status: string;
+  url: string;
+}
+
+/** Changes sent to projects other people run. */
+export const OPEN_SOURCE: SmallWork[] = [
+  {
+    name: 'BleachBit',
+    detail:
+      'The Linux AppImage would not open on Ubuntu 24.04 and Mint 22. My fix rebuilds it on a compatible base, shows the real error, and tests that the window opens.',
+    status: 'Pull request open',
+    url: 'https://github.com/bleachbit/bleachbit/pull/2575',
+  },
+  {
+    name: 'JustDeleteMe',
+    detail: 'Added and corrected account-deletion instructions in a public directory, including the NordVPN, Surfshark and ProtonVPN entries.',
+    status: '4 pull requests merged',
+    url: 'https://github.com/jdm-contrib/jdm/pulls?q=is%3Apr+author%3Aricky16x+is%3Amerged',
+  },
+];
+
+/** Operating Systems course assignments. */
+export const COURSEWORK: SmallWork[] = [
+  {
+    name: 'Unix shell',
+    detail: 'Runs commands, pipes and background jobs, and reports each command’s process ID and run time.',
+    status: 'C',
+    url: 'https://github.com/ricky16x/CShell-OS',
+  },
+  {
+    name: 'Lazy ELF loader',
+    detail: 'Runs 32-bit programs and loads each 4 KB page only when a segmentation fault shows it’s needed.',
+    status: 'C',
+    url: 'https://github.com/ricky16x/SimpleSmartLoader',
+  },
+  {
+    name: 'Parallel-for library',
+    detail: 'Splits one- and two-dimensional loops across Pthreads, with the loop body passed as a C++ lambda.',
+    status: 'C++',
+    url: 'https://github.com/ricky16x/SimpleMultiThreader',
   },
 ];
 
@@ -375,6 +431,8 @@ export interface ExperienceItem {
   highlights: string[];
   stack: string[];
   metrics: ProjectMetric[];
+  /** Results worth setting side by side. F1 runs from 0 to 1, accuracy is a percentage. */
+  comparison?: { title: string; note: string; rows: { name: string; f1: number; accuracy: number; best?: boolean }[] };
 }
 
 export const EXPERIENCES: ExperienceItem[] = [
@@ -412,21 +470,31 @@ export const EXPERIENCES: ExperienceItem[] = [
     org: 'Network Security Lab, IIIT Delhi',
     location: 'New Delhi, India',
     period: 'Aug 2025 – Oct 2026',
-    badge: 'NDSS 2027 Submission',
+    badge: 'Android Malware Analysis',
     summary:
-      'Investigated dynamic behavioral analysis of Android malware on real devices, culminating in an A* conference paper submitted to NDSS 2027 (under review).',
+      'Studied how Android malware behaves by running it on real phones, from rebuilding the testbed to combining system call, network and Binder data in one detector.',
     highlights: [
-      'Conducted dynamic behavioral analysis of Android malware using the COMEX testbed across 11 real Android devices, collecting network, syscall, and CPU runtime data.',
-      'Built a TF-IDF syscall feature pipeline (106K+ features, 19.5K samples) and trained an MLP classifier achieving 82.7% accuracy for malware detection.',
-      'Co-authored an A* conference paper submitted to NDSS 2027 on dynamic behavioral analysis of Android malware using real devices (under review).',
+      'Re-engineered the COMEX testbed into independent runners on shared network storage, because one frozen phone could stall the rest and traces of about 291 MB per app kept filling the disks. It has now run 104,416 apps on real devices.',
+      'Built a six-stage pipeline that turns Perfetto traces into graphs of which process called which, restoring names that the kernel cuts at 15 characters. Also fixed packet parsing that was corrupting HTTP features from Android captures.',
+      'Trained an MLP on system calls from every process an app starts (106K+ TF-IDF features, 19.5K samples), reaching 82.7% accuracy. On the 72K-app benchmark, combining all three signals reaches 96%.',
     ],
-    stack: ['Android / COMEX', 'Syscall Telemetry', 'TF-IDF', 'MLP', 'Python'],
+    stack: ['Python', 'Perfetto', 'Binder IPC', 'strace', 'Zeek', 'TF-IDF', 'XGBoost', 'NFS'],
     metrics: [
+      { label: 'App Runs', value: '104K+', detail: '81% lasted the full 60 seconds' },
       { label: 'Real Devices', value: '11', detail: 'COMEX testbed' },
-      { label: 'Syscall Samples', value: '19.5K', detail: '106K+ TF-IDF features' },
-      { label: 'MLP Accuracy', value: '82.7%', detail: 'Malware detection' },
-      { label: 'Publication', value: 'NDSS ’27', detail: 'A* paper under review' },
+      { label: 'Malware Detection', value: '96%', detail: 'Accuracy, 72K-app benchmark' },
+      { label: 'Family Accuracy', value: '84%', detail: 'Across 30 malware families' },
     ],
+    comparison: {
+      title: 'Three signals beat any one of them',
+      note: 'F1 score for telling malware from safe apps on the 72K-app benchmark. It drops when a detector raises false alarms or misses things, so it separates them better than accuracy does.',
+      rows: [
+        { name: 'System calls', f1: 0.66, accuracy: 89 },
+        { name: 'Network', f1: 0.76, accuracy: 92 },
+        { name: 'Binder', f1: 0.77, accuracy: 92 },
+        { name: 'All three', f1: 0.91, accuracy: 96, best: true },
+      ],
+    },
   },
 ];
 
@@ -500,23 +568,16 @@ export const ACHIEVEMENTS: Achievement[] = [
     detail: 'Solved 350+ algorithmic problems, achieving a highest rating of 2003 (Knight).',
   },
   {
-    title: 'NDSS 2027 Research',
-    metric: 'A* Paper',
-    badge: 'Under Review',
-    detail:
-      'Co-authored an A* conference paper submitted to NDSS 2027 on dynamic behavioral analysis of Android malware using real devices.',
-  },
-  {
     title: 'JEE Main 2023',
-    metric: 'Top 1%',
-    badge: '1M+ Candidates',
-    detail: 'Secured a position in the top 1% of over 1 million candidates nationwide.',
+    metric: 'AIR 11,214',
+    badge: '99.05 Percentile',
+    detail: 'All India Rank 11,214 among over 1 million candidates.',
   },
   {
     title: 'JEE Advanced 2023',
     metric: 'AIR 11,800',
     badge: 'National Rank',
-    detail: 'Placed among the top-performing engineering aspirants across India.',
+    detail: 'All India Rank 11,800 among engineering aspirants across India.',
   },
 ];
 
@@ -539,18 +600,22 @@ export const TERMINAL_COMMANDS = [
   { command: 'project <name>', description: 'Inspect a project (e.g. project tickr)' },
   { command: 'experience', description: 'Display internship & research experience' },
   { command: 'education', description: 'Display academic background' },
-  { command: 'achievements', description: 'Display LeetCode, NDSS paper & exam ranks' },
+  { command: 'achievements', description: 'Display LeetCode rating & exam ranks' },
   { command: 'contact', description: 'Show email, phone, GitHub, and LinkedIn' },
   { command: 'github', description: 'Open GitHub profile' },
   { command: 'linkedin', description: 'Open LinkedIn profile' },
   { command: 'resume', description: 'Open RounakDeyResume.pdf' },
   { command: 'neofetch', description: 'Display system-style profile summary' },
   { command: 'fortune', description: 'Print a backend engineering proverb' },
+  { command: 'play <game>', description: 'Play one of the six hangar games' },
+  { command: 'fact', description: 'Print an aviation story with a software moral' },
+  { command: 'radio <text>', description: 'Spell something in the radio alphabet' },
+  { command: 'squawk <code>', description: 'Look up a transponder code (e.g. squawk 7600)' },
   { command: 'theme <name>', description: 'Switch theme: day | night | monsoon | marigold' },
   { command: 'sudo hire-me', description: 'Run hiring readiness check' },
   { command: 'copy', description: 'Copy contact card to clipboard' },
   { command: 'meow', description: 'Meet the portfolio cat' },
-  { command: 'cd <page>', description: 'Navigate: overview | projects | experience | about' },
+  { command: 'cd <page>', description: 'Navigate: overview | projects | experience | about | hangar' },
   { command: 'ls', description: 'List portfolio routes & files' },
   { command: 'cat <file>', description: 'Read a file listed by ls' },
   { command: 'pwd', description: 'Print simulated working directory' },
@@ -591,7 +656,7 @@ export function getHireCheckLines(): string[] {
     `✓ ${tickr.name}: ${tickr.tagline} (${tickr.metrics[1].value})`,
     `✓ ${verdis.name}: ${verdis.metrics[0].value} GET, ${verdis.metrics[1].value} SET`,
     `✓ ${exp.org}: ${exp.metrics[0].value} REST endpoints, ${exp.metrics[1].value} SQL speedup`,
-    `✓ ${lc.title} ${lc.metric} (${lc.badge}) • ${ACHIEVEMENTS[1].title} (${ACHIEVEMENTS[1].badge})`,
+    `✓ ${lc.title} ${lc.metric} (${lc.badge}) • ${ACHIEVEMENTS[1].title} (${ACHIEVEMENTS[1].metric})`,
     `Reach out: ${getEmail()} | ${getPhone()}`,
   ];
 }

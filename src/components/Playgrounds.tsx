@@ -12,8 +12,8 @@ import {
 import { encryptAesGcmFrame, sha256Hex } from '../lib/browser';
 
 const Frame: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="surface-card overflow-hidden rounded-3xl border-2">
-    <div aria-hidden="true" className="h-2 bg-line" />
+  <div className="surface-card overflow-hidden rounded-3xl border">
+    <div aria-hidden="true" className="h-1 bg-line" />
     <div className="p-4 sm:p-6">{children}</div>
   </div>
 );
@@ -256,7 +256,7 @@ export const VerdisPlayground: React.FC = () => {
               return (
                 <div
                   key={hit ? `${i}-${last.n}` : i}
-                  className={`flex aspect-square flex-col items-center justify-center rounded-xl border-2 text-center ${
+                  className={`flex aspect-square flex-col items-center justify-center rounded-xl border text-center ${
                     hit ? 'accent-border animate-cell-flash' : 'border-transparent'
                   } ${keys.length ? 'accent-bg-soft' : 'bg-elevated'}`}
                   title={keys.join(', ') || 'No keys'}
@@ -387,7 +387,7 @@ export const DeferraPlayground: React.FC = () => {
                   <td className="py-1.5">Debit: customer owes</td>
                   <td className="text-right font-mono font-semibold">{formatInrFromPaise(plan.amountPaise)}</td>
                 </tr>
-                <tr className="border-t-2 border-subtle">
+                <tr className="border-t border-subtle">
                   <td className="py-1.5">Credit: merchant payout</td>
                   <td className="text-right font-mono font-semibold">{formatInrFromPaise(plan.amountPaise)}</td>
                 </tr>

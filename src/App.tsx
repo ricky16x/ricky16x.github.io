@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, TriangleAlert } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { OverviewPage } from './components/OverviewPage';
@@ -7,60 +7,58 @@ import { ExperienceSection } from './components/ExperienceSection';
 import { SkillsAndAchievements } from './components/SkillsAndAchievements';
 import { NotFoundPage } from './components/NotFoundPage';
 import { ContactFooter } from './components/ContactFooter';
-import { TerminalModal, TerminalRequest } from './components/TerminalModal';
-import { CommandPalette } from './components/CommandPalette';
+import type { TerminalRequest } from './components/TerminalModal';
+import { Captain } from './components/Captain';
+import { Sky } from './components/Sky';
 import { ScrollRail } from './components/ScrollRail';
-import { LineColor, normalizeTheme, PROJECTS, ThemeId, THEMES } from './data/portfolio';
+import { DEFAULT_THEME, isThemeId, LineColor, PROJECTS, ThemeId, THEMES } from './data/portfolio';
 import {
-  buildHashUrl,
+  buildUrl,
   copyToClipboard,
-  parseHashRoute,
+  routeFromLocation,
   RouteState,
   safeGetStorage,
   safeSetStorage,
 } from './lib/browser';
+import { describePage } from './lib/pages';
+import { useEasterEggs } from './lib/useEasterEggs';
 
-const THEME_STORAGE_KEY = 'ricky16x-portfolio-theme';
+// Loaded when first opened, so the first visit doesn't pay for them
+const Hangar = lazy(() => import('./components/Hangar').then((m) => ({ default: m.Hangar })));
+const TerminalModal = lazy(() => import('./components/TerminalModal').then((m) => ({ default: m.TerminalModal })));
+const CommandPalette = lazy(() => import('./components/CommandPalette').then((m) => ({ default: m.CommandPalette })));
+
+// The old site stored a theme on every visit, chosen or not. This key only ever
+// holds a deliberate choice, so everyone else gets the default.
+const THEME_STORAGE_KEY = 'ricky16x-theme-choice';
 
 function getInitialTheme(): ThemeId {
-  const saved = normalizeTheme(safeGetStorage(THEME_STORAGE_KEY));
-  if (saved) return saved;
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+  const saved = safeGetStorage(THEME_STORAGE_KEY);
+  return isThemeId(saved) ? saved : DEFAULT_THEME;
 }
 
 function getLineForRoute(route: RouteState): LineColor {
   if (route.page === 'projects') return PROJECTS.find((p) => p.id === route.projectId)?.line ?? 'blue';
   if (route.page === 'experience') return 'green';
   if (route.page === 'about') return 'orange';
+  if (route.page === 'hangar') return 'yellow';
   return 'home';
 }
 
-/** Identifies a screen. Filters are left out: changing one stays on the same screen. */
+/** Identifies a screen. Filters and games are left out: changing one stays on the same screen. */
 function getScreenKey(route: RouteState): string {
   if (route.page === 'projects') return `projects/${route.projectId ?? ''}`;
-  return route.page === 'not-found' ? `not-found/${route.rawHash}` : route.page;
-}
-
-function getTitleForRoute(route: RouteState): string {
-  if (route.page === 'projects') {
-    if (route.projectId) {
-      const proj = PROJECTS.find((p) => p.id === route.projectId);
-      return proj ? `${proj.name} | Projects — Rounak Dey` : 'Projects — Rounak Dey';
-    }
-    return 'Projects & Labs — Rounak Dey';
-  }
-  if (route.page === 'experience') return 'Experience & Research — Rounak Dey';
-  if (route.page === 'about') return 'Skills & Resume — Rounak Dey';
-  if (route.page === 'not-found') return '404 Not Found — Rounak Dey';
-  return 'Rounak Dey | Backend Engineer & Systems Builder';
+  return route.page === 'not-found' ? `not-found/${route.path}` : route.page;
 }
 
 export function App() {
-  const [route, setRoute] = useState<RouteState>(() => parseHashRoute(window.location.hash));
+  const [route, setRoute] = useState<RouteState>(() => routeFromLocation(window.location));
   const [theme, setTheme] = useState<ThemeId>(getInitialTheme);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [terminalRequest, setTerminalRequest] = useState<TerminalRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteUsed, setPaletteUsed] = useState(false);
+  if (paletteOpen && !paletteUsed) setPaletteUsed(true);
   const [toast, setToast] = useState<{ text: string; ok: boolean } | null>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -73,28 +71,37 @@ export function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEMES[theme].base);
-    safeSetStorage(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
   useEffect(() => {
-    document.title = getTitleForRoute(route);
+    document.title = describePage(route).title;
   }, [route]);
 
   useEffect(() => {
-    const onHashChange = () => setRoute(parseHashRoute(window.location.hash));
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    const sync = () => {
+      const next = routeFromLocation(window.location);
+      // Old "#/projects" links move to the real address
+      if (window.location.hash && next.page !== 'not-found') window.history.replaceState(null, '', buildUrl(next));
+      setRoute(next);
+    };
+    sync();
+    // Also fires when only the hash changes
+    window.addEventListener('popstate', sync);
+    return () => window.removeEventListener('popstate', sync);
   }, []);
 
-  // A new screen starts at the top and takes focus, unless a dialog is holding it.
+  // A new screen starts at the top, or at the section asked for, and takes focus, unless a dialog is holding it.
   useEffect(() => {
-    if (lastScreenRef.current === screenKey) return;
+    const section = route.page === 'experience' && route.section ? document.getElementById(route.section) : null;
+    const sameScreen = lastScreenRef.current === screenKey;
     lastScreenRef.current = screenKey;
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (section) section.scrollIntoView({ behavior: 'instant', block: 'start' });
+    if (sameScreen) return;
+    if (!section) window.scrollTo({ top: 0, behavior: 'instant' });
     if (!document.activeElement?.closest('[role="dialog"]')) {
       mainRef.current?.focus({ preventScroll: true });
     }
-  }, [screenKey]);
+  }, [screenKey, route]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -113,8 +120,14 @@ export function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  const handleThemeChange = useCallback((next: ThemeId) => {
+    setTheme(next);
+    safeSetStorage(THEME_STORAGE_KEY, next);
+  }, []);
+
   const handleNavigate = useCallback((nextRoute: RouteState) => {
-    window.location.hash = buildHashUrl(nextRoute);
+    const url = buildUrl(nextRoute);
+    if (url !== window.location.pathname + window.location.search + window.location.hash) window.history.pushState(null, '', url);
     setRoute(nextRoute);
   }, []);
 
@@ -127,22 +140,28 @@ export function App() {
     setTerminalOpen(false);
   }, []);
 
-  const handleCopy = useCallback(async (text: string, label: string): Promise<boolean> => {
-    const ok = await copyToClipboard(text);
+  const showToast = useCallback((text: string, ok = true, ms = 2400) => {
     if (toastTimerRef.current !== null) {
       window.clearTimeout(toastTimerRef.current);
     }
-    setToast(
-      ok
-        ? { text: `${label} copied`, ok: true }
-        : { text: `Couldn’t copy the ${label.toLowerCase()}. Select it and copy by hand.`, ok: false }
-    );
+    setToast({ text, ok });
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
       toastTimerRef.current = null;
-    }, 2400);
-    return ok;
+    }, ms);
   }, []);
+
+  const say = useCallback((text: string) => showToast(text, true, 3800), [showToast]);
+  useEasterEggs(say);
+
+  const handleCopy = useCallback(
+    async (text: string, label: string): Promise<boolean> => {
+      const ok = await copyToClipboard(text);
+      showToast(ok ? `${label} copied` : `Couldn’t copy the ${label.toLowerCase()}. Select it and copy by hand.`, ok);
+      return ok;
+    },
+    [showToast]
+  );
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -157,15 +176,16 @@ export function App() {
         Skip to content
       </a>
 
+      {route.page === 'overview' && <Sky />}
       <Navbar
         route={route}
         onNavigate={handleNavigate}
         theme={theme}
-        onThemeChange={setTheme}
+        onThemeChange={handleThemeChange}
         onOpenTerminal={() => handleOpenTerminal()}
         onOpenPalette={() => setPaletteOpen(true)}
       />
-      <ScrollRail routeKey={screenKey} line={getLineForRoute(route)} />
+      <ScrollRail line={getLineForRoute(route)} />
 
       <main ref={mainRef} id="main" tabIndex={-1} className="flex-1 outline-none">
         <div key={screenKey} className="animate-page-enter">
@@ -185,35 +205,47 @@ export function App() {
             />
           )}
           {route.page === 'experience' && <ExperienceSection />}
-          {route.page === 'about' && <SkillsAndAchievements />}
+          {route.page === 'about' && <SkillsAndAchievements onNavigate={handleNavigate} />}
+          {route.page === 'hangar' && (
+            <Suspense fallback={<div className="min-h-screen" />}>
+              <Hangar game={route.game} onNavigate={handleNavigate} />
+            </Suspense>
+          )}
           {route.page === 'not-found' && (
-            <NotFoundPage rawHash={route.rawHash} onNavigate={handleNavigate} />
+            <NotFoundPage path={route.path} onNavigate={handleNavigate} />
           )}
         </div>
       </main>
 
       <ContactFooter onCopy={handleCopy} />
 
-      <TerminalModal
-        open={terminalOpen}
-        suppressEscape={paletteOpen}
-        openRequest={terminalRequest}
-        route={route}
-        theme={theme}
-        onClose={handleCloseTerminal}
-        onNavigate={handleNavigate}
-        onThemeChange={setTheme}
-        onCopy={handleCopy}
-      />
+      <Suspense fallback={null}>
+        {terminalRequest && (
+          <TerminalModal
+            open={terminalOpen}
+            suppressEscape={paletteOpen}
+            openRequest={terminalRequest}
+            route={route}
+            theme={theme}
+            onClose={handleCloseTerminal}
+            onNavigate={handleNavigate}
+            onThemeChange={handleThemeChange}
+            onCopy={handleCopy}
+          />
+        )}
+        {paletteUsed && (
+          <CommandPalette
+            open={paletteOpen}
+            onClose={() => setPaletteOpen(false)}
+            onNavigate={handleNavigate}
+            onOpenTerminal={handleOpenTerminal}
+            onThemeChange={handleThemeChange}
+            onCopy={handleCopy}
+          />
+        )}
+      </Suspense>
 
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        onNavigate={handleNavigate}
-        onOpenTerminal={handleOpenTerminal}
-        onThemeChange={setTheme}
-        onCopy={handleCopy}
-      />
+      {!terminalOpen && <Captain route={route} onNavigate={handleNavigate} />}
 
       {showScrollTop && !terminalOpen && (
         <button
@@ -221,7 +253,7 @@ export function App() {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Back to top"
           title="Back to top"
-          className="btn btn-sm animate-pop-in fixed right-4 bottom-24 z-30 h-11 w-11 rounded-full! px-0! shadow-lg lg:bottom-6"
+          className="btn btn-sm animate-pop-in fixed right-22 bottom-23 z-30 h-11 w-11 rounded-full! px-0! shadow-lg lg:bottom-7"
         >
           <ArrowUp className="h-5 w-5" />
         </button>
@@ -229,7 +261,7 @@ export function App() {
 
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-24 z-50 flex justify-center lg:bottom-6"
+        className="pointer-events-none fixed inset-x-4 top-22 z-60 flex justify-center text-center"
       >
         {toast && (
           <div className="animate-modal-in flex items-center gap-2.5 rounded-full bg-primary px-5 py-3 text-sm font-bold text-surface shadow-xl">

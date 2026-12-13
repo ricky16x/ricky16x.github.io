@@ -1,14 +1,18 @@
-import { PROJECTS } from '../data/portfolio';
+import { GameId, isGameId } from '../data/aviation';
+import { EXPERIENCES, PROJECTS } from '../data/portfolio';
 
 export type RouteState =
   | { page: 'overview' }
   | { page: 'projects'; projectId?: string; category?: string }
-  | { page: 'experience' }
+  /** `section` is the job to open at. */
+  | { page: 'experience'; section?: string }
   | { page: 'about' }
-  | { page: 'not-found'; rawHash: string };
+  | { page: 'hangar'; game?: GameId }
+  | { page: 'not-found'; path: string };
 
-export function parseHashRoute(rawHash: string): RouteState {
-  const cleaned = rawHash.replace(/^#/, '').trim();
+/** Reads "/projects/tickr/", and also the "#/projects/tickr" form the site used before. */
+export function parseRoute(raw: string): RouteState {
+  const cleaned = raw.replace(/^#/, '').trim();
   if (!cleaned) {
     return { page: 'overview' };
   }
@@ -33,7 +37,7 @@ export function parseHashRoute(rawHash: string): RouteState {
     if (match) {
       return { page: 'projects', projectId: match.id, category };
     }
-    return { page: 'not-found', rawHash: cleaned };
+    return { page: 'not-found', path: cleaned };
   }
 
   if (normalized === '/experience') {
@@ -44,21 +48,42 @@ export function parseHashRoute(rawHash: string): RouteState {
     return { page: 'about' };
   }
 
-  return { page: 'not-found', rawHash: cleaned };
+  if (normalized === '/hangar') {
+    return { page: 'hangar' };
+  }
+
+  if (normalized.startsWith('/hangar/')) {
+    const game = normalized.slice('/hangar/'.length);
+    return isGameId(game) ? { page: 'hangar', game } : { page: 'not-found', path: cleaned };
+  }
+
+  return { page: 'not-found', path: cleaned };
 }
 
-export function buildHashUrl(route: RouteState): string {
-  if (route.page === 'overview') return '#/';
-  if (route.page === 'experience') return '#/experience';
-  if (route.page === 'about') return '#/about';
+/** The route for an address. Old links carry it in the hash, so that wins when it names a page. */
+export function routeFromLocation({ pathname, search, hash }: Pick<Location, 'pathname' | 'search' | 'hash'>): RouteState {
+  if (hash.length > 1) {
+    const fromHash = parseRoute(hash);
+    if (hash.startsWith('#/') || fromHash.page !== 'not-found') return fromHash;
+  }
+  const route = parseRoute(pathname.replace(/index\.html$/, '') + search);
+  const section = hash.slice(1);
+  return route.page === 'experience' && EXPERIENCES.some((e) => e.id === section) ? { ...route, section } : route;
+}
+
+export function buildUrl(route: RouteState): string {
+  if (route.page === 'overview') return '/';
+  if (route.page === 'experience') return route.section ? `/experience/#${route.section}` : '/experience/';
+  if (route.page === 'about') return '/about/';
+  if (route.page === 'hangar') return route.game ? `/hangar/${route.game}/` : '/hangar/';
   if (route.page === 'projects') {
-    const base = route.projectId ? `#/projects/${route.projectId}` : '#/projects';
+    const base = route.projectId ? `/projects/${route.projectId}/` : '/projects/';
     if (route.category && route.category !== 'All') {
       return `${base}?cat=${encodeURIComponent(route.category)}`;
     }
     return base;
   }
-  return `#/${route.rawHash.replace(/^\/+/, '')}`;
+  return `/${route.path.replace(/^\/+/, '')}`;
 }
 
 export function safeGetStorage(key: string): string | null {

@@ -7,7 +7,7 @@ import {
   matchLimitOrder,
   utf8ByteLength,
 } from './engines';
-import { parseHashRoute } from './browser';
+import { parseRoute } from './browser';
 
 describe('TICKR matching engine', () => {
   it('sweeps multiple ask levels without crossing the book', () => {
@@ -90,16 +90,16 @@ describe('Verdis-Go RESP engine', () => {
   });
 });
 
-describe('Hash route parser', () => {
+describe('Route parser', () => {
   it('handles case-insensitive routes, query strings on overview, and 404s', () => {
-    expect(parseHashRoute('')).toEqual({ page: 'overview' });
-    expect(parseHashRoute('#/?utm=x')).toEqual({ page: 'overview' });
-    expect(parseHashRoute('#/Projects')).toEqual({ page: 'projects', category: undefined });
-    expect(parseHashRoute('#/projects/TICKR')).toEqual({
+    expect(parseRoute('')).toEqual({ page: 'overview' });
+    expect(parseRoute('#/?utm=x')).toEqual({ page: 'overview' });
+    expect(parseRoute('#/Projects')).toEqual({ page: 'projects', category: undefined });
+    expect(parseRoute('#/projects/TICKR')).toEqual({
       page: 'projects',
       projectId: 'tickr',
       category: undefined,
     });
-    expect(parseHashRoute('#/projects/unknown').page).toBe('not-found');
+    expect(parseRoute('#/projects/unknown').page).toBe('not-found');
   });
 });

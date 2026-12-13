@@ -1,47 +1,49 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Cat } from 'lucide-react';
-import { LineColor } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
+import { useReducedMotion } from '../lib/hooks';
+import { PLANE_PATH } from './Plane';
 import { RouteLink } from './RouteLink';
 
 interface NotFoundPageProps {
-  rawHash: string;
+  path: string;
   onNavigate: (route: RouteState) => void;
 }
 
 const QUIPS = [
-  'The station cat is guarding this platform.',
+  'Tower cat has no record of your flight plan.',
   'Checked all 16 shards. Still 404.',
   'Even FOR UPDATE SKIP LOCKED skipped this URL.',
   'The cat knocked this route off the table.',
   'The replication backlog says this page never existed.',
   '0 rows affected. Zero drift, zero page.',
 ];
-const TRACKS: LineColor[] = ['red', 'yellow', 'blue'];
+const HOLD = 'M120 30H360A70 70 0 0 1 360 170H120A70 70 0 0 1 120 30Z';
 
-export const NotFoundPage: React.FC<NotFoundPageProps> = ({ rawHash, onNavigate }) => {
+export const NotFoundPage: React.FC<NotFoundPageProps> = ({ path, onNavigate }) => {
   const [pings, setPings] = useState(0);
+  const reduced = useReducedMotion();
 
   return (
     <section className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6">
       <h1 className="text-8xl font-black! sm:text-9xl">404</h1>
-      <p className="mt-2 text-2xl font-extrabold sm:text-3xl">This is the end of the line</p>
+      <p className="mt-2 text-2xl font-extrabold sm:text-3xl">This page isn’t on the chart</p>
       <p className="mt-2 text-secondary">
-        There’s no page at <code className="break-all font-mono text-primary">#{rawHash}</code>
+        You’re in a holding pattern over <code className="break-all font-mono text-primary">{path}</code>
       </p>
 
-      {/* Three tracks run into the buffer stop where the cat sits. */}
-      <div className="mt-10 flex items-center">
-        <div aria-hidden="true" className="flex-1 space-y-3">
-          {TRACKS.map((c, i) => (
-            <span key={c} className={`line-${c} rail animate-grow-x block h-3`} style={{ animationDelay: `${i * 140}ms` }} />
-          ))}
-        </div>
-        <div aria-hidden="true" className="h-28 w-4 shrink-0 rounded bg-danger" />
+      {/* A holding pattern flown around the tower cat. */}
+      <div className="relative mx-auto mt-8 flex max-w-xl items-center justify-center py-12">
+        <svg viewBox="30 10 420 180" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
+          <path d={HOLD} fill="none" stroke="var(--line)" strokeWidth="3" strokeDasharray="3 9" strokeLinecap="round" />
+          <path d={PLANE_PATH} fill="var(--text-primary)" transform={reduced ? 'translate(240 30)' : undefined}>
+            {!reduced && <animateMotion dur="9s" repeatCount="indefinite" rotate="auto" path={HOLD} />}
+          </path>
+        </svg>
         <button
           type="button"
           onClick={() => setPings((n) => n + 1)}
-          className="surface-card lift ml-4 rounded-2xl border-2 p-4"
+          className="surface-card lift relative rounded-2xl border p-4"
           aria-label="Pet the cat"
         >
           <pre aria-hidden="true" className="animate-bob font-mono text-sm leading-snug sm:text-base">

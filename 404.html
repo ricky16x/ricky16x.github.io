@@ -7,21 +7,14 @@
       name="description"
       content="This page isn't in the portfolio. Find your way back home or explore the projects."
     />
-    <meta name="theme-color" content="#eaf1fb" />
+    <meta name="theme-color" content="#0f1334" />
     <title>Page not found | Rounak Dey</title>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <style>
       :root {
-        color-scheme: light;
-        --bg: #eaf1fb; --card: #ffffff; --ink: #131b3a; --soft: #48547a; --edge: #cfdbec;
-        --accent: #b50d6e; --on-accent: #ffffff;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          color-scheme: dark;
-          --bg: #0f1334; --card: #181e48; --ink: #f3f5ff; --soft: #b7bfea; --edge: #323a75;
-          --accent: #ff85c8; --on-accent: #0d1130;
-        }
+        color-scheme: dark;
+        --bg: #0f1334; --card: #181e48; --ink: #f3f5ff; --soft: #b7bfea; --edge: #323a75;
+        --accent: #ff85c8; --on-accent: #0d1130;
       }
       * { box-sizing: border-box; }
       body {
@@ -40,12 +33,8 @@
       h1 { margin: 0; font-size: clamp(6rem, 24vw, 11rem); font-weight: 900; letter-spacing: -0.03em; line-height: 0.95; }
       .lead { margin: 0.75rem 1rem 0; font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 800; }
       .note { margin: 0.5rem 1.25rem 0; max-width: 32rem; color: var(--soft); line-height: 1.6; }
-      .tracks { position: relative; width: 100vw; margin: 2.25rem 0; padding-right: 50vw; }
-      .tracks span { display: block; height: 12px; margin: 12px 0; transform-origin: left; animation: grow 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-      .tracks span:nth-child(1) { background: #ef2f45; }
-      .tracks span:nth-child(2) { background: #f2bd00; animation-delay: 0.12s; }
-      .tracks span:nth-child(3) { background: #1677f2; animation-delay: 0.24s; }
-      .tracks::after { content: ""; position: absolute; top: -16px; bottom: -16px; left: 50%; width: 16px; border-radius: 4px; background: #c0152c; }
+      .hold { display: block; width: min(26rem, 88vw); margin: 1.75rem 0; overflow: visible; }
+      .hold .plane { offset-path: path('M120 30H360A70 70 0 0 1 360 170H120A70 70 0 0 1 120 30Z'); animation: hold 9s linear infinite; }
       nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; padding: 0 1rem; }
       nav a {
         padding: 0.8rem 1.2rem;
@@ -60,18 +49,21 @@
       nav a:hover { transform: translateY(-2px); }
       nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       nav a.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-      @keyframes grow { from { transform: scaleX(0); } }
+      @keyframes hold { to { offset-distance: 100%; } }
       @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     </style>
   </head>
   <body>
     <h1>404</h1>
-    <p class="lead">This is the end of the line</p>
-    <p class="note">There’s no page at this address. All 16 shards were checked, and the station cat hasn’t seen it either.</p>
-    <div class="tracks" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p class="lead">This page isn’t on the chart</p>
+    <p class="note">There’s no page at this address. All 16 shards were checked, so you’ve been put in a holding pattern.</p>
+    <svg class="hold" viewBox="30 10 420 180" aria-hidden="true">
+      <path d="M120 30H360A70 70 0 0 1 360 170H120A70 70 0 0 1 120 30Z" fill="none" stroke="#ff62b8" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round" />
+      <path class="plane" fill="#f3f5ff" d="M15 0C15-1.7 12-2.4 8.5-2.4H4L-3-13H-6.4L-3.2-2.3-8.6-2-11.4-6.2H-13.6L-12 0-13.6 6.2H-11.4L-8.6 2-3.2 2.3-6.4 13H-3L4 2.4H8.5C12 2.4 15 1.7 15 0Z" />
+    </svg>
     <nav aria-label="Ways back">
       <a class="primary" href="/">Back to home</a>
-      <a href="/#/projects">See the projects</a>
+      <a href="/projects/">See the projects</a>
     </nav>
   </body>
 </html>

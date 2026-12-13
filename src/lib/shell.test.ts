@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeTheme, PROJECTS } from '../data/portfolio';
-import { parseHashRoute } from './browser';
+import { isThemeId, PROJECTS } from '../data/portfolio';
+import { parseRoute } from './browser';
 import { executeVerdisCommand } from './engines';
 import { Cwd, cwdForRoute, filesIn, findCompletion, listDirectory, readFile, resolveDirectory } from './shell';
 
-const ALL_DIRS: Cwd[] = ['~', 'projects', 'experience', 'about', ...PROJECTS.map((p) => `projects/${p.id}` as const)];
+const ALL_DIRS: Cwd[] = ['~', 'projects', 'experience', 'about', 'hangar', ...PROJECTS.map((p) => `projects/${p.id}` as const)];
 
 describe('shell', () => {
   it('can cat every file that ls shows', () => {
@@ -46,16 +46,18 @@ describe('shell', () => {
 
 describe('routing and themes', () => {
   it('accepts hashes with and without the leading slash', () => {
-    expect(parseHashRoute('#projects')).toEqual(parseHashRoute('#/projects'));
-    expect(parseHashRoute('#/projects/tickr/')).toMatchObject({ projectId: 'tickr' });
-    expect(parseHashRoute('#/nope').page).toBe('not-found');
+    expect(parseRoute('#projects')).toEqual(parseRoute('#/projects'));
+    expect(parseRoute('#/projects/tickr/')).toMatchObject({ projectId: 'tickr' });
+    expect(parseRoute('#/hangar/wind-check')).toEqual({ page: 'hangar', game: 'wind-check' });
+    expect(parseRoute('#/hangar/nope').page).toBe('not-found');
+    expect(parseRoute('#/nope').page).toBe('not-found');
   });
 
-  it('maps themes saved by the old site', () => {
-    expect(normalizeTheme('light')).toBe('day');
-    expect(normalizeTheme('obsidian')).toBe('night');
-    expect(normalizeTheme('marigold')).toBe('marigold');
-    expect(normalizeTheme('toString')).toBeNull();
+  it('only accepts known theme names', () => {
+    expect(isThemeId('marigold')).toBe(true);
+    expect(isThemeId('obsidian')).toBe(false);
+    expect(isThemeId('toString')).toBe(false);
+    expect(isThemeId(null)).toBe(false);
   });
 });
 

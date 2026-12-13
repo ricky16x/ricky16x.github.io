@@ -2,3 +2,6 @@ node_modules/
 dist/
 .DS_Store
 *.log
+
+# Build copy of public/assets/og. The live site uses dist, not this
+/assets/og/

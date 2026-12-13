@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowRight, Check, Copy, RefreshCw, Terminal } from 'lucide-react';
-import { ACHIEVEMENTS, EXPERIENCES, FORTUNE_QUOTES, getEmail, LineColor, PROFILE, PROJECTS } from '../data/portfolio';
+import { ArrowRight, Check, Copy, FileText, Gamepad2, Terminal } from 'lucide-react';
+import { ACHIEVEMENTS, EXPERIENCES, getEmail, LineColor, PROFILE, PROJECTS } from '../data/portfolio';
+import { GAMES } from '../data/aviation';
 import { GitHubIcon, LinkedInIcon } from './Icons';
 import { LineMap } from './LineMap';
 import { RouteLink } from './RouteLink';
+import { Schematic } from './Schematic';
 import { SplitFlap } from './SplitFlap';
 import { RouteState } from '../lib/browser';
 
@@ -14,38 +16,45 @@ interface OverviewPageProps {
 }
 
 const [internship, research] = EXPERIENCES;
-const [leetcode, paper, jeeMain] = ACHIEVEMENTS;
+const [leetcode, jeeMain] = ACHIEVEMENTS;
 const verdis = PROJECTS.find((p) => p.id === 'verdis-go')!;
+const deferra = PROJECTS.find((p) => p.id === 'deferra')!;
 
 const BOARD: { flap: string; title: string; detail: string; line: LineColor; to: RouteState }[] = [
   {
-    flap: verdis.metrics[0].value.replace(' req/s', ' RPS'),
+    flap: verdis.metrics[0].value.replace(' req/s', '/S'),
     title: `${verdis.name} GET throughput`,
     detail: verdis.metrics[0].detail ?? '',
     line: verdis.line,
     to: { page: 'projects', projectId: verdis.id },
   },
   {
-    flap: 'NDSS 27',
-    title: `${paper.metric}, ${paper.badge.toLowerCase()}`,
-    detail: research.org,
-    line: research.line,
-    to: { page: 'experience' },
+    flap: deferra.metrics[1].value,
+    title: `${deferra.name} ${deferra.metrics[1].label}`,
+    detail: deferra.metrics[1].detail ?? '',
+    line: deferra.line,
+    to: { page: 'projects', projectId: deferra.id },
   },
   {
     flap: `${internship.metrics[0].value} APIS`,
     title: internship.role,
     detail: `${internship.org}, ${internship.period}`,
     line: internship.line,
-    to: { page: 'experience' },
+    to: { page: 'experience', section: internship.id },
+  },
+  {
+    flap: research.metrics[0].value,
+    title: 'Android apps run on real phones',
+    detail: research.org,
+    line: research.line,
+    to: { page: 'experience', section: research.id },
   },
   { flap: leetcode.metric, title: 'LeetCode rating', detail: leetcode.badge, line: 'orange', to: { page: 'about' } },
-  { flap: jeeMain.metric, title: jeeMain.title, detail: `Of ${jeeMain.badge.toLowerCase().replace('1m+', '1M+')}`, line: 'yellow', to: { page: 'about' } },
+  { flap: 'TOP 1%', title: jeeMain.title, detail: `${jeeMain.metric}, ${jeeMain.badge.toLowerCase()}`, line: 'yellow', to: { page: 'about' } },
 ];
 
 export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTerminal, onCopy }) => {
   const [copied, setCopied] = useState(false);
-  const [quoteIdx, setQuoteIdx] = useState(0);
 
   const copyEmail = async () => {
     if (!(await onCopy(getEmail(), 'Email'))) return;
@@ -66,10 +75,14 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
             2027, and previously a software engineering intern at {internship.org}.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <RouteLink to={{ page: 'projects' }} onNavigate={onNavigate} className="btn btn-primary">
+            <RouteLink to={{ page: 'projects' }} onNavigate={onNavigate} className="btn btn-primary flex-1 whitespace-nowrap sm:flex-none">
               See the projects <ArrowRight className="arrow h-4 w-4" />
             </RouteLink>
-            <button type="button" onClick={copyEmail} className="btn">
+            {/* The header has this from the sm breakpoint up */}
+            <a href={PROFILE.resumeUrl} target="_blank" rel="noreferrer" className="btn flex-1 sm:hidden">
+              <FileText className="h-4 w-4" /> Resume
+            </a>
+            <button type="button" onClick={copyEmail} className="btn flex-1 whitespace-nowrap sm:flex-none">
               {copied ? <Check className="h-4 w-4 text-good" /> : <Copy className="h-4 w-4" />}
               {copied ? 'Email copied' : 'Copy my email'}
             </button>
@@ -81,6 +94,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
             <a href={PROFILE.linkedin} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 py-1 hover:text-accent">
               <LinkedInIcon /> LinkedIn
             </a>
+            <RouteLink to={{ page: 'hangar' }} onNavigate={onNavigate} className="inline-flex items-center gap-2 py-1 hover:text-accent">
+              <Gamepad2 className="h-4 w-4" /> Play a game
+            </RouteLink>
           </div>
         </div>
         <LineMap onNavigate={onNavigate} />
@@ -94,15 +110,15 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
               <RouteLink
                 to={row.to}
                 onNavigate={onNavigate}
-                className={`line-${row.line} group flex items-center gap-4 rounded-2xl px-2 py-3.5 transition-colors hover:bg-white/10 sm:gap-5 sm:px-4`}
+                className={`line-${row.line} group flex items-center gap-4 rounded-2xl px-2 py-3.5 transition-colors hover:bg-white/10 sm:gap-6 sm:px-5 sm:py-4`}
               >
-                <span className="text-lg sm:text-2xl">
+                <span className="text-lg sm:text-3xl lg:text-4xl">
                   <SplitFlap text={row.flap} length={8} delay={250 + i * 180} />
                 </span>
                 <span aria-hidden="true" className="rail hidden h-9 w-1.5 sm:block" />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{row.title}</span>
-                  <span className="block text-sm text-white/75">{row.detail}</span>
+                <span className="min-w-0 flex-1 items-baseline gap-6 lg:grid lg:grid-cols-2">
+                  <span className="block font-bold lg:text-xl">{row.title}</span>
+                  <span className="block text-sm text-white/75 lg:text-base">{row.detail}</span>
                 </span>
                 <ArrowRight className="hidden h-5 w-5 shrink-0 text-white/60 sm:block transition-transform group-hover:translate-x-1 group-hover:text-white" />
               </RouteLink>
@@ -111,32 +127,85 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
         </ul>
       </section>
 
-      <section className="surface-card mt-8 grid gap-6 rounded-3xl border-2 p-5 sm:p-7 md:grid-cols-2 md:items-center">
-        <div>
-          <h2 className="text-2xl">Prefer a command line?</h2>
-          <p className="mt-1 text-secondary">The whole site works from a terminal. Try one of these.</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {['neofetch', 'project tickr', 'sudo hire-me'].map((cmd) => (
-              <button key={cmd} type="button" onClick={() => onOpenTerminal(cmd)} className="chip font-mono">
-                <Terminal className="mr-2 h-3.5 w-3.5 accent-text" />
-                {cmd}
-              </button>
-            ))}
-          </div>
+      <section className="mt-16">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <h2 className="text-3xl">How the main projects work</h2>
+          <RouteLink to={{ page: 'projects' }} onNavigate={onNavigate} className="group inline-flex items-center gap-1.5 py-1 font-bold hover:text-accent">
+            All projects <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+          </RouteLink>
         </div>
-        <div className="flex items-center gap-4">
-          <p key={quoteIdx} className="animate-line-in min-h-18 flex-1 text-lg leading-snug font-semibold text-balance">
-            {FORTUNE_QUOTES[quoteIdx]}
-          </p>
-          <button
-            type="button"
-            onClick={() => setQuoteIdx((i) => (i + 1) % FORTUNE_QUOTES.length)}
-            aria-label="Show another quote"
-            title="Show another quote"
-            className="btn btn-sm w-10 px-0!"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
+        <div className="mt-5 grid gap-5 md:grid-cols-2">
+          {PROJECTS.slice(0, 4).map((project) => (
+            <RouteLink
+              key={project.id}
+              to={{ page: 'projects', projectId: project.id }}
+              onNavigate={onNavigate}
+              className={`line-${project.line} tint lift group flex flex-col rounded-[2rem] p-5 sm:p-7`}
+            >
+              <Schematic projectId={project.id} />
+              <span className="mt-4 flex items-center justify-between gap-4">
+                <span className="text-3xl font-black tracking-tight">{project.name}</span>
+                <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+              </span>
+              <span className="mt-1 font-bold accent-text">{project.tagline}</span>
+            </RouteLink>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-16 grid gap-x-14 gap-y-3 lg:grid-cols-[1fr_2fr]">
+        <h2 className="text-3xl">About me</h2>
+        <div>
+          <div className="space-y-3 text-lg leading-relaxed">
+            <p>
+              I’m a computer science student who likes the parts of software nobody sees until they break. I’ve shipped Java APIs
+              as an intern, researched Android malware on real phones, and built a trading platform, a payments ledger and a
+              data store to learn how each one fails.
+            </p>
+            <p>
+              I also love aviation, and the Airbus A350-1000 most of all. Aircraft and backends have a lot in common: plenty
+              happening at once, and no good moment to crash.
+            </p>
+          </div>
+          <RouteLink to={{ page: 'about' }} onNavigate={onNavigate} className="btn mt-5">
+            My resume, in plain words <ArrowRight className="arrow h-4 w-4" />
+          </RouteLink>
+        </div>
+      </section>
+
+      <section className="mt-16">
+        <h2 className="text-3xl">Waiting for a build?</h2>
+        <p className="mt-1 text-secondary">Six short games where air traffic turns out to be a systems problem.</p>
+        <ul className="mt-5 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+          {GAMES.map((g) => (
+            <li key={g.id}>
+              <RouteLink
+                to={{ page: 'hangar', game: g.id }}
+                onNavigate={onNavigate}
+                className="group flex h-full flex-col border-t border-strong py-4 transition-colors hover:border-accent hover:text-accent"
+              >
+                <span className="flex items-center justify-between gap-2 text-lg font-extrabold">
+                  {g.name} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </span>
+                <span className="mt-0.5 text-sm leading-snug text-secondary">{g.tagline}</span>
+              </RouteLink>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-14 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="text-3xl">Prefer a command line?</h2>
+          <p className="mt-1 text-secondary">The whole site works from a terminal. Try one of these.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {['neofetch', 'squawk 7600', 'sudo hire-me'].map((cmd) => (
+            <button key={cmd} type="button" onClick={() => onOpenTerminal(cmd)} className="chip font-mono">
+              <Terminal className="mr-2 h-3.5 w-3.5 accent-text" />
+              {cmd}
+            </button>
+          ))}
         </div>
       </section>
     </div>
