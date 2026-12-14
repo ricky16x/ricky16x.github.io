@@ -1,7 +1,12 @@
 import { useSyncExternalStore } from 'react';
+import voiceUrl from '../assets/voice.mp3';
+import VOICE_JSON from '../data/voice.json';
 import { safeGetStorage, safeSetStorage } from './browser';
 
-// Every sound is made here with Web Audio, so there are no files to download. Nothing plays
+/** Where each word is in the recording: its start and length in seconds. */
+const VOICE = VOICE_JSON as unknown as Record<keyof typeof VOICE_JSON, [start: number, length: number]>;
+
+// Every sound but the voices is made here with Web Audio. Nothing plays
 // until the visitor has pressed something, because browsers only allow audio after that.
 
 const KEY = 'ricky16x-sound';
@@ -117,6 +122,13 @@ export const sounds = {
   },
   wind: (knots: number) => whoosh(240, 300 + knots * 22, 1.6, 0.06 + knots * 0.008, 2.2),
   radioClick: () => whoosh(2600, 1900, 0.16, 0.25, 1.4),
+  /** Two calls from a small bird: a pair of whistles, then a falling trill. */
+  birdsong: (delay = 0) =>
+    [0, 1.5].forEach((call) => {
+      tone({ hz: 2300, to: 2900, at: delay + call, length: 0.2, volume: 0.07 });
+      tone({ hz: 2900, to: 2350, at: delay + call + 0.28, length: 0.24, volume: 0.07 });
+      [2750, 2600, 2450].forEach((hz, i) => tone({ hz, to: hz * 0.88, at: delay + call + 0.66 + i * 0.15, length: 0.13, volume: 0.055 }));
+    }),
   bark: () => [0, 0.34, 0.68].forEach((at) => tone({ hz: 320, to: 130, at, length: 0.17, volume: 0.25, type: 'sawtooth' })),
 };
 
@@ -165,18 +177,110 @@ export function startEngines(): { set: (power: number, gust: number) => void; st
   };
 }
 
-/** Uses the visitor's own system voice. Quietly does nothing where there isn't one. */
-export function speak(text: string, rate = 1.1, pitch = 0.8): void {
-  if (muted || typeof speechSynthesis === 'undefined') return;
-  const line = new SpeechSynthesisUtterance(text);
-  line.lang = 'en-GB';
-  line.rate = rate;
-  line.pitch = pitch;
-  line.volume = 0.9;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(line);
+/* --------------------------------------------------------------- Voice */
+
+// Transmissions are put together from recorded words, the way automated airport broadcasts are.
+
+/** A recorded word, or a burst of static where one was lost. */
+export type VoiceClip = keyof typeof VOICE | 'static';
+
+const STATIC_SECONDS = 0.38;
+/** Breath between words. Pauses between instructions are added by the caller. */
+const WORD_GAP = 0.02;
+const VOICE_VOLUME = 0.85;
+
+let recording: Promise<ArrayBuffer> | null = null;
+let voice: AudioBuffer | null = null;
+let speaking: AudioScheduledSourceNode[] = [];
+let turnToSpeak = 0;
+
+const clipSeconds = (clip: VoiceClip) => (clip === 'static' ? STATIC_SECONDS : VOICE[clip][1]);
+
+/** When each group of words starts, and how long the whole message takes. */
+export function planSpeech(groups: VoiceClip[][], pause = 0.28): { starts: number[]; seconds: number } {
+  let at = 0;
+  const starts = groups.map((group) => {
+    const start = at;
+    at += group.reduce((sum, clip) => sum + clipSeconds(clip) + WORD_GAP, 0) + pause;
+    return start;
+  });
+  return { starts, seconds: at };
+}
+
+/** Fetches the recording early, so the first transmission starts on time. */
+export function preloadVoice(): void {
+  recording ??= fetch(voiceUrl)
+    .then((response) => {
+      if (!response.ok) throw new Error(`Voice: ${response.status}`);
+      return response.arrayBuffer();
+    })
+    .catch((error) => {
+      recording = null;
+      throw error;
+    });
+  recording.catch(() => {});
+}
+
+/** Says groups of words with a pause between them. `radio` lays faint static underneath. Silent if it can't load. */
+export async function speak(groups: VoiceClip[][], { radio = false, pause }: { radio?: boolean; pause?: number } = {}): Promise<void> {
+  stopSpeaking();
+  const a = muted ? null : audio();
+  if (!a) return;
+  const turn = turnToSpeak;
+  if (!voice) {
+    preloadVoice();
+    try {
+      // Decoding empties the buffer it is given, so it gets a copy
+      voice = await a.ctx.decodeAudioData((await recording!).slice(0));
+    } catch {
+      return;
+    }
+  }
+  if (turn !== turnToSpeak || muted) return;
+
+  const begin = a.ctx.currentTime + 0.06;
+  const { starts, seconds } = planSpeech(groups, pause);
+  const play = (source: AudioBufferSourceNode, volume: number, at: number, offset: number, length: number) => {
+    const gain = a.ctx.createGain();
+    gain.gain.value = volume;
+    source.connect(gain);
+    gain.connect(a.out);
+    source.start(at, offset, length);
+    speaking.push(source);
+  };
+  const hiss = (volume: number, at: number, length: number) => {
+    const source = a.ctx.createBufferSource();
+    const band = a.ctx.createBiquadFilter();
+    source.buffer = a.noise;
+    source.loop = true;
+    band.type = 'bandpass';
+    band.frequency.value = 1700;
+    band.Q.value = 0.7;
+    const gain = a.ctx.createGain();
+    gain.gain.value = volume;
+    source.connect(band).connect(gain).connect(a.out);
+    source.start(at, Math.random());
+    source.stop(at + length);
+    speaking.push(source);
+  };
+
+  groups.forEach((group, i) => {
+    let at = begin + starts[i];
+    for (const clip of group) {
+      if (clip === 'static') hiss(0.22, at, STATIC_SECONDS);
+      else {
+        const source = a.ctx.createBufferSource();
+        source.buffer = voice;
+        play(source, VOICE_VOLUME, at, ...VOICE[clip]);
+      }
+      at += clipSeconds(clip) + WORD_GAP;
+    }
+  });
+  if (radio) hiss(0.022, begin, seconds);
 }
 
 export function stopSpeaking(): void {
-  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+  turnToSpeak += 1;
+  for (const source of speaking) source.stop();
+  speaking = [];
 }

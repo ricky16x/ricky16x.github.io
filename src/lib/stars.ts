@@ -11,7 +11,7 @@ export const STAR_GOALS: Record<GameId, [string, string, string]> = {
   'one-runway': ['Beat one algorithm', 'Beat two algorithms', 'Beat all three'],
   'short-final': ['Score 60 in any weather', 'Score 60 in two kinds of weather', 'Score 60 in all four'],
   radar: ['Land 5 in one shift', 'Land 12 in one shift', 'Land 25 in one shift'],
-  autopilot: ['Hold one flight', 'Hold two flights', 'Hold all three'],
+  baggage: ['Deliver 10 bags', 'Deliver 25 bags', 'Deliver 50 bags'],
   'wind-check': ['3 right in a row', '6 right in a row', '10 right in a row'],
   readback: ['Copy 8 values', 'Copy 16 values', 'Copy 30 values'],
 };

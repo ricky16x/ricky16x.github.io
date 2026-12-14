@@ -1,5 +1,7 @@
 // Pure rules for the Hangar games. Components own the clock and the drawing.
 
+import type { VoiceClip } from './sound';
+
 export type Rng = () => number;
 
 const pick = <T,>(rng: Rng, items: readonly T[]): T => items[Math.floor(rng() * items.length)];
@@ -277,83 +279,11 @@ export function heightCallout(heightMetres: number): string | null {
 
 /* ----------------------------------------------------------- Wind Check */
 
-export interface WindRound {
-  direction: number;
-  speed: number;
-  gust: number | null;
-  metar: string;
-  decoded: [code: string, meaning: string][];
-  /** Headings of all four runway ends. */
-  headings: number[];
-  best: number;
-}
-
-export const runwayName = (heading: number) => String(heading / 10).padStart(2, '0');
-const opposite = (heading: number) => (heading > 180 ? heading - 180 : heading + 180);
-
 /** Positive headwind is on the nose. Crosswind ignores the side. */
 export function windComponents(heading: number, direction: number, speed: number) {
   const angle = ((direction - heading) * Math.PI) / 180;
   // + 0 turns -0 into 0
   return { headwind: Math.round(speed * Math.cos(angle)) + 0, crosswind: Math.round(Math.abs(speed * Math.sin(angle))) };
-}
-
-const VISIBILITY = [
-  ['9999', 'Visibility 10 km or more'],
-  ['6000', 'Visibility 6 km'],
-  ['3000 BR', 'Visibility 3 km in mist (brume)'],
-  ['2500 HZ', 'Visibility 2.5 km in haze'],
-  ['4000 -RA', 'Visibility 4 km in light rain'],
-  ['1500 FU', 'Visibility 1.5 km in smoke (fumée)'],
-] as const;
-const CLOUD = [
-  ['FEW020', 'A few clouds at 2,000 ft'],
-  ['SCT035', 'Scattered cloud at 3,500 ft'],
-  ['BKN012', 'Broken cloud at 1,200 ft'],
-  ['OVC008', 'Overcast at 800 ft'],
-] as const;
-
-export function makeWindRound(rng: Rng, now: Date): WindRound {
-  for (;;) {
-    const first = 10 * (1 + Math.floor(rng() * 18));
-    const second = ((first + 40 + 10 * Math.floor(rng() * 11) - 10) % 180) + 10;
-    const headings = [first, opposite(first), second, opposite(second)];
-    const direction = 10 * (1 + Math.floor(rng() * 36));
-    const speed = 8 + Math.floor(rng() * 18);
-    const ranked = [...headings].sort(
-      (a, b) => Math.cos(((direction - b) * Math.PI) / 180) - Math.cos(((direction - a) * Math.PI) / 180)
-    );
-    const margin =
-      windComponents(ranked[0], direction, speed).headwind - windComponents(ranked[1], direction, speed).headwind;
-    if (margin < 3) continue; // Too close to call fairly
-
-    const gust = rng() < 0.35 ? speed + 10 + Math.floor(rng() * 6) : null;
-    const two = (n: number) => String(n).padStart(2, '0');
-    const time = `${two(now.getUTCDate())}${two(now.getUTCHours())}${two(now.getUTCMinutes())}Z`;
-    const wind = `${String(direction).padStart(3, '0')}${two(speed)}${gust ? `G${gust}` : ''}KT`;
-    const [vis, visMeaning] = pick(rng, VISIBILITY);
-    const [cloud, cloudMeaning] = pick(rng, CLOUD);
-    const temp = 14 + Math.floor(rng() * 18);
-    const dew = temp - 1 - Math.floor(rng() * 8);
-    const qnh = 1002 + Math.floor(rng() * 20);
-    return {
-      direction,
-      speed,
-      gust,
-      headings,
-      best: ranked[0],
-      metar: `METAR ZZZZ ${time} ${wind} ${vis} ${cloud} ${two(temp)}/${two(dew)} Q${qnh}`,
-      decoded: [
-        ['ZZZZ', 'What you file for an airfield with no code of its own'],
-        [time, `Day ${now.getUTCDate()}, ${two(now.getUTCHours())}:${two(now.getUTCMinutes())} UTC`],
-        [wind, `Wind from ${String(direction).padStart(3, '0')}° at ${speed} knots${gust ? `, gusting ${gust}` : ''}`],
-        [vis, visMeaning],
-        [cloud, cloudMeaning],
-        [`${two(temp)}/${two(dew)}`, `${temp} °C, dew point ${dew} °C`],
-        [`Q${qnh}`, `Pressure ${qnh} hPa`],
-      ],
-    };
-  }
 }
 
 /** Streaks add a clock, then take the diagram away. */
@@ -382,12 +312,28 @@ export const READBACK_LIVES = 3;
 /** Times a game you can ask the tower to repeat itself. */
 export const READBACK_REPEATS = 3;
 
-/** Digits one at a time, the way a controller reads them. */
-export function spokenDigits(text: string): string {
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'niner'];
-  return text.replace(/[\d.]+/g, (run) =>
-    [...run].map((c) => (c === '.' ? 'decimal' : words[Number(c)])).join(' ')
-  );
+const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'] as const;
+const RECORDED = [
+  'turn left heading', 'turn right heading', 'climb to flight level', 'descend to flight level', 'contact approach on', 'squawk', 'speed', 'knots',
+  'tickr', 'deferra', 'verdis', 'cipher', 'pesky', 'samosa', 'chai', 'monsoon',
+] as const;
+
+/**
+ * A phrase as the recorded words that say it, with digits one at a time the way controllers read them.
+ * Digits already lost to static stay lost. Anything without a recording is left out.
+ */
+export function wordsToSay(phrase: string): VoiceClip[] {
+  const words: VoiceClip[] = [];
+  let rest = phrase.toLowerCase();
+  while (rest) {
+    const known = RECORDED.find((r) => rest.startsWith(r));
+    if (known) words.push(known);
+    else if (/^\d/.test(rest)) words.push(DIGITS[Number(rest[0])]);
+    else if (rest[0] === '.') words.push('decimal');
+    else if (rest[0] === '▒') words.push('static');
+    rest = rest.slice(known?.length ?? 1);
+  }
+  return words;
 }
 
 export function makeClearance(rng: Rng, round: number): Clearance {

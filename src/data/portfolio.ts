@@ -609,6 +609,7 @@ export const TERMINAL_COMMANDS = [
   { command: 'fortune', description: 'Print a backend engineering proverb' },
   { command: 'play <game>', description: 'Play one of the six hangar games' },
   { command: 'fact', description: 'Print an aviation story with a software moral' },
+  { command: 'weather <city>', description: 'Live weather anywhere (near you if left blank)' },
   { command: 'radio <text>', description: 'Spell something in the radio alphabet' },
   { command: 'squawk <code>', description: 'Look up a transponder code (e.g. squawk 7600)' },
   { command: 'theme <name>', description: 'Switch theme: day | night | monsoon | marigold' },

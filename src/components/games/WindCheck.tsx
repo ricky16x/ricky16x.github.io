@@ -1,96 +1,146 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, RadioTower, RotateCcw } from 'lucide-react';
 import { safeGetStorage, safeSetStorage } from '../../lib/browser';
+import {
+  Airport, AIRPORT_SOURCE, airportPlace, Approach, approachName, fitField, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirport,
+  pickAirports, WindRound,
+} from '../../lib/airfield';
+import { windComponents, windDifficulty } from '../../lib/aviation';
 import { sounds } from '../../lib/sound';
 import { awardStars, starsFor } from '../../lib/stars';
+import { fetchWeather, visitorPlace, WEATHER_SOURCE } from '../../lib/weather';
 import { PLANE_PATH } from '../Plane';
 import { GameLayout, Stat, StarGoal } from './Layout';
-import { makeWindRound, runwayName, windComponents, windDifficulty, WindRound } from '../../lib/aviation';
 
 const BEST_KEY = 'ricky16x-wind-check-best';
-/** Stored as the answer when the clock runs out. No runway has this heading. */
+/** Stored as the answer when the clock runs out. No approach has this index. */
 const TOO_SLOW = -1;
+/** Airports asked about at a time in live mode. */
+const BATCH = 14;
+/** Beyond this the visitor's city and its airport can have different wind. */
+const SAME_WIND_KM = 60;
 
-/** The field from above. Once you answer, the wind shows itself and the aircraft lives with your choice. */
+const FIELD_RADIUS = 76;
+
+/** Where a number may go, as steps outwards and sideways from its runway's end. The first free spot wins. */
+const NAME_SPOTS = [10, 14, 19].flatMap((out) => [0, 5, -5, 9, -9].map((side) => [out, side]));
+
+/** Runway numbers just outside each end, moved aside where a neighbour's would overlap. */
+function placeNames(airport: Airport, toChart: (p: [number, number]) => [number, number]) {
+  const placed: { name: string; x: number; y: number }[] = [];
+  for (const { names, ends } of airport.runways) {
+    const points = ends.map(toChart);
+    for (const i of [0, 1] as const) {
+      const [x, y] = points[i];
+      const [ox, oy] = points[1 - i];
+      const length = Math.hypot(x - ox, y - oy) || 1;
+      const [ux, uy] = [(x - ox) / length, (y - oy) / length];
+      const spots = NAME_SPOTS.map(([out, side]) => ({ x: x + ux * out - uy * side, y: y + uy * out + ux * side }));
+      const free = spots.find((s) => placed.every((p) => Math.abs(p.x - s.x) > 18 || Math.abs(p.y - s.y) > 11));
+      placed.push({ name: names[i], ...(free ?? spots[0]) });
+    }
+  }
+  return placed;
+}
+
+/** The real layout from above. Once you answer, the wind shows itself and the aircraft lives with your choice. */
 const Airfield: React.FC<{ round: WindRound; answer: number | null }> = ({ round, answer }) => {
-  const flown = answer === null || answer === TOO_SLOW ? null : answer;
-  const overrun = flown !== null && windComponents(flown, round.direction, round.speed).headwind < 0;
+  const { airport, approaches, direction, speed } = round;
+  const flown: Approach | undefined = answer === null ? undefined : approaches[answer];
+  const toChart = fitField(airport, FIELD_RADIUS);
+  const goodNames = new Set(answer === null ? [] : round.good.flatMap((i) => approaches[i].names));
+  const overrun = flown !== undefined && windComponents(flown.heading, direction, speed).headwind < 0;
+  const [from, to] = flown ? [toChart(flown.from), toChart(flown.to)] : [[0, 0], [0, 0]];
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
   return (
-    <svg viewBox="-112 -112 224 224" className="mx-auto block w-full max-w-sm" role="img" aria-label={`Airfield with runways ${round.headings.map(runwayName).join(', ')}, seen from above, north up`}>
+    <svg viewBox="-112 -112 224 224" className="mx-auto block w-full max-w-sm" role="img" aria-label={`The runways of ${airport.name}: ${approaches.map(approachName).join(', ')}. Seen from above, north up`}>
       <defs>
         <clipPath id="field"><circle r="104" /></clipPath>
       </defs>
       <circle r="106" fill="#1d3b34" stroke="var(--border-strong)" strokeWidth="2" />
       <g clipPath="url(#field)">
-        {/* Fields, woods and a river, different at every airfield */}
-        <g transform={`rotate(${round.headings[0] * 3})`}>
-          {[[-104, -104, 60, 80], [-30, -104, 70, 46], [52, -70, 60, 70], [-104, 30, 70, 74], [34, 44, 76, 70]].map(([x, y, w, h], i) => (
-            <rect key={i} x={x} y={y} width={w} height={h} fill={i % 2 ? '#2a5243' : '#244a3a'} />
-          ))}
-          <path d="M-110 62C-60 40-50 92 0 84S70 66 112 92" fill="none" stroke="#2f6f9b" strokeWidth="9" />
-          {Array.from({ length: 12 }, (_, i) => (
-            <circle key={i} cx={-78 + (i % 4) * 9} cy={-46 + Math.floor(i / 4) * 9} r="4.5" fill="#16332a" />
-          ))}
-        </g>
         {answer !== null && (
-          <g transform={`rotate(${round.direction})`} stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.65">
+          <g transform={`rotate(${direction})`} stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5">
             {Array.from({ length: 11 }, (_, i) => (
-              <path key={i} d="M0-120V120" transform={`translate(${-90 + i * 18} 0)`} className="wind-streak" style={{ animationDuration: `${22 / round.speed}s`, animationDelay: `${-i * 0.37}s` }} />
+              <path key={i} d="M0-120V120" transform={`translate(${-90 + i * 18} 0)`} className="wind-streak" style={{ animationDuration: `${22 / speed}s`, animationDelay: `${-i * 0.37}s` }} />
             ))}
           </g>
         )}
-        {[round.headings[0], round.headings[2]].map((h) => (
-          <g key={h} transform={`rotate(${h})`}>
-            <rect x="-10" y="-74" width="20" height="148" rx="2" fill="#3a3f55" stroke="#f5f6ff" strokeOpacity="0.35" />
-            <path d="M0-46V46" stroke="#f5f6ff" strokeWidth="1.5" strokeDasharray="8 6" />
-          </g>
-        ))}
-        {/* You land on 27 heading west, so its number is painted at the east end. */}
-        {round.headings.map((h) => (
-          <g key={h} transform={`rotate(${h}) translate(0 61)`}>
-            {answer !== null && h === round.best && <rect x="-10" y="-9" width="20" height="20" rx="4" fill="#4be393" />}
-            <text textAnchor="middle" dominantBaseline="central" fontSize="12" fontWeight="800" fill={answer !== null && h === round.best ? '#0d1130' : '#f5f6ff'}>
-              {runwayName(h)}
+        {airport.runways.map(({ names, ends }) => {
+          const d = `M${toChart(ends[0]).join(' ')}L${toChart(ends[1]).join(' ')}`;
+          return (
+            <g key={names.join()}>
+              <path d={d} stroke="#aab2cf" strokeWidth="8.5" />
+              <path d={d} stroke="#3a3f55" strokeWidth="7" />
+              <path d={d} stroke="#f5f6ff" strokeWidth="1" strokeDasharray="5 4" />
+            </g>
+          );
+        })}
+        {placeNames(airport, toChart).map(({ name, x, y }) => (
+          <g key={name} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+            {goodNames.has(name) && <rect x="-9.5" y="-6" width="19" height="12" rx="3" fill="#4be393" />}
+            <text textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="800" fill={goodNames.has(name) ? '#0d1130' : '#f5f6ff'}>
+              {name}
             </text>
           </g>
         ))}
-        {flown !== null && (
-          <g transform={`rotate(${flown})`}>
-            <g className={overrun ? 'land-long' : 'land-short'}>
-              <path d={PLANE_PATH} transform="rotate(-90) scale(0.95)" fill={overrun ? '#ff8592' : '#fff'} stroke="#0d1130" strokeWidth="1" />
+        {flown && (
+          <g transform={`translate(${from.join(' ')}) rotate(${flown.heading})`}>
+            <g className={overrun ? 'land-long' : 'land-short'} style={{ '--stop': `${-length * (overrun ? 1 : 0.6)}px` } as React.CSSProperties}>
+              <path d={PLANE_PATH} transform="rotate(-90) scale(0.8)" fill={overrun ? '#ff8592' : '#fff'} stroke="#0d1130" strokeWidth="1" />
             </g>
           </g>
         )}
       </g>
       {Array.from({ length: 36 }, (_, i) => (
-        <path key={i} d={i % 9 === 0 ? 'M0-106V-95' : 'M0-106V-101'} transform={`rotate(${i * 10})`} stroke="#f5f6ff" strokeOpacity="0.7" strokeWidth="1.5" />
+        <path key={i} d={i % 9 === 0 ? 'M0-106V-97' : 'M0-106V-102'} transform={`rotate(${i * 10})`} stroke="#f5f6ff" strokeOpacity="0.7" strokeWidth="1.5" />
       ))}
-      <text y="-82" textAnchor="middle" fontSize="11" fontWeight="800" fill="#f5f6ff">N</text>
+      <text y="-90" x="9" textAnchor="middle" fontSize="10" fontWeight="800" fill="#f5f6ff">N</text>
       {answer !== null && (
-        <g transform={`rotate(${round.direction})`} className="animate-backdrop-in" fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M0-100V-74M-7-82L0-73L7-82" stroke="#0d1130" strokeWidth="9" />
-          <path d="M0-100V-74M-7-82L0-73L7-82" stroke="#ffd640" strokeWidth="4" />
+        <g transform={`rotate(${direction})`} className="animate-backdrop-in" fill="none" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M0-104V-82M-6-89L0-81L6-89" stroke="#0d1130" strokeWidth="8" />
+          <path d="M0-104V-82M-6-89L0-81L6-89" stroke="#ffd640" strokeWidth="3.5" />
         </g>
       )}
     </svg>
   );
 };
 
-export const WindCheck: React.FC = () => {
-  const [round, setRound] = useState(() => makeWindRound(Math.random, new Date()));
+/** Today's wind at a fresh handful of airports. */
+async function fetchAbroad(airports: Airport[]): Promise<WindRound[]> {
+  const picked = pickAirports(airports, BATCH, Math.random);
+  const weather = await fetchWeather(picked);
+  return picked.flatMap((airport, i) => makeRound(airport, weather[i], new Date()) ?? []);
+}
+
+export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = false }) => {
+  const [airports, setAirports] = useState<Airport[] | null>(null);
+  const [round, setRound] = useState<WindRound | null>(null);
   const [answer, setAnswer] = useState<number | null>(null);
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(() => Number(safeGetStorage(BEST_KEY)) || 0);
-
   const [difficulty, setDifficulty] = useState(() => windDifficulty(0));
+  /** Rounds still to come with today's real wind. Null while practising. */
+  const [live, setLive] = useState<WindRound[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const open = useCallback((next: WindRound, level: number) => {
+    sounds.wind(next.gust ?? next.speed);
+    setRound(next);
+    setDifficulty(windDifficulty(level));
+    setAnswer(null);
+  }, []);
 
   const choose = useCallback(
-    (heading: number) => {
-      if (answer !== null) return;
-      setAnswer(heading);
-      if (heading === round.best) sounds.correct();
+    (i: number) => {
+      if (answer !== null || loading || !round) return;
+      const right = round.good.includes(i);
+      setAnswer(i);
+      if (right) sounds.correct();
       else sounds.wrong();
-      const next = heading === round.best ? streak + 1 : 0;
+      const next = right ? streak + 1 : 0;
       setStreak(next);
       awardStars('wind-check', starsFor(next, [3, 6, 10]));
       if (next > best) {
@@ -98,90 +148,196 @@ export const WindCheck: React.FC = () => {
         safeSetStorage(BEST_KEY, String(next));
       }
     },
-    [answer, round, streak, best]
+    [answer, loading, round, streak, best]
   );
 
-  const nextRound = useCallback(() => {
-    const next = makeWindRound(Math.random, new Date());
-    sounds.wind(next.gust ?? next.speed);
-    setRound(next);
-    setDifficulty(windDifficulty(streak));
-    setAnswer(null);
-  }, [streak]);
+  // Nearest the visitor first, then round the world
+  const fetchLive = useCallback(
+    async (all: Airport[], level: number) => {
+      try {
+        const place = await visitorPlace();
+        const airport = nearestAirport(all, place);
+        const [[here], abroad] = await Promise.all([
+          fetchWeather([kilometres(airport, place) < SAME_WIND_KM ? place : airport]),
+          fetchAbroad(all),
+        ]);
+        const near = makeRound(airport, here, new Date());
+        const rounds = near ? [near, ...abroad] : abroad;
+        if (rounds.length === 0) throw new Error('No wind anywhere');
+        if (!near) setNotice(`It’s calm at ${airport.name}, so any runway would do there.`);
+        open(rounds[0], level);
+        setLive(rounds.slice(1));
+        return true;
+      } catch {
+        setNotice('Couldn’t get the live wind. Practice still works.');
+        return false;
+      }
+    },
+    [open]
+  );
+
+  const begin = useCallback(async () => {
+    try {
+      const all = await loadAirports();
+      setAirports(all);
+      setFailed(false);
+      if (!startLive || !(await fetchLive(all, 0))) setRound(makePracticeRound(all, new Date(), Math.random));
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [startLive, fetchLive]);
 
   useEffect(() => {
-    if (answer !== null || !difficulty.seconds) return;
+    // Dropped if the game is left straight away
+    const id = window.setTimeout(begin, 0);
+    return () => window.clearTimeout(id);
+  }, [begin]);
+
+  const practise = () => {
+    if (!airports) return;
+    setLive(null);
+    setNotice('');
+    open(makePracticeRound(airports, new Date(), Math.random), streak);
+  };
+
+  const goLive = async () => {
+    if (!airports) return;
+    setLoading(true);
+    setNotice('');
+    await fetchLive(airports, streak);
+    setLoading(false);
+  };
+
+  const nextRound = async () => {
+    setNotice('');
+    if (!live || !airports) return practise();
+    if (live.length > 0) {
+      open(live[0], streak);
+      setLive(live.slice(1));
+      return;
+    }
+    setLoading(true);
+    const more = await fetchAbroad(airports).catch(() => []);
+    setLoading(false);
+    if (more.length === 0) {
+      practise();
+      setNotice('Couldn’t get more live wind. Back to practice.');
+      return;
+    }
+    open(more[0], streak);
+    setLive(more.slice(1));
+  };
+
+  useEffect(() => {
+    if (answer !== null || loading || !round || !difficulty.seconds) return;
     const id = window.setTimeout(() => choose(TOO_SLOW), difficulty.seconds * 1000);
     // Ticks for the last three seconds
     const ticks = [3, 2, 1].map((s) => window.setTimeout(sounds.click, (difficulty.seconds! - s) * 1000));
     return () => [id, ...ticks].forEach((t) => window.clearTimeout(t));
-  }, [answer, difficulty, choose]);
+  }, [answer, loading, round, difficulty, choose]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest('input, [role="dialog"]')) return;
-      const heading = round.headings[Number(e.key) - 1];
-      if (heading && answer === null) choose(heading);
+      const i = Number(e.key) - 1;
+      if (round?.approaches[i] && answer === null) choose(i);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [round, answer, choose]);
 
-  const right = answer === round.best;
-  const chosen = answer === null || answer === TOO_SLOW ? null : windComponents(answer, round.direction, round.speed);
-  const ideal = windComponents(round.best, round.direction, round.speed);
-  const along = (n: number) => `${Math.abs(n)} kt ${n < 0 ? 'tailwind' : 'headwind'}`;
+  if (!round) {
+    return (
+      <div className="flex min-h-96 flex-col items-center justify-center gap-4 text-center" aria-live="polite">
+        <p className="text-lg font-bold">{failed ? 'The airport list didn’t load.' : 'Getting the airports'}</p>
+        {failed && (
+          <button type="button" onClick={begin} className="btn btn-primary">
+            <RotateCcw className="h-4 w-4" /> Try again
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  const winds = (i: number) => windComponents(round.approaches[i].heading, round.direction, round.speed);
+  const right = answer !== null && round.good.includes(answer);
+  const shown = right ? answer : round.good[0];
+  const along = ({ headwind, crosswind }: { headwind: number; crosswind: number }) =>
+    `${Math.abs(headwind)} kt ${headwind < 0 ? 'tailwind' : 'headwind'} and ${crosswind} kt across`;
+  const goodNames = round.good.map((i) => approachName(round.approaches[i])).join(' or ');
 
   return (
     <GameLayout
       stage={
         <div className="min-h-88">
-          <p className="rounded-xl bg-[#14172b] px-4 py-3 font-mono font-semibold break-words text-[#ffd640] sm:text-lg">{round.metar}</p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
-            {difficulty.seconds && answer === null && (
-              <div key={round.metar} className="countdown h-full bg-line" style={{ animationDuration: `${difficulty.seconds}s` }} />
-            )}
-          </div>
-          <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-[22rem_1fr]">
-            {difficulty.diagram || answer !== null ? (
-              <Airfield round={round} answer={answer} />
-            ) : (
-              <p className="flex aspect-square w-full max-w-sm items-center justify-center rounded-full border border-dashed border-strong p-8 text-center font-bold text-balance text-secondary">
-                No chart from here on. Picture it.
+          <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Where the wind comes from">
+            <button type="button" aria-pressed={live === null} disabled={loading} onClick={practise} className="chip">
+              Practice
+            </button>
+            <button type="button" aria-pressed={live !== null} disabled={loading} onClick={goLive} className="chip gap-2">
+              <RadioTower className="h-4 w-4" /> {loading ? 'Getting the wind' : 'Live wind'}
+            </button>
+            {notice && (
+              <p aria-live="polite" className="text-sm text-secondary">
+                {notice}
               </p>
             )}
-            <div className="min-w-0">
-              <p className="font-bold">Which runway do you land on?</p>
-              <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-2">
-                {round.headings.map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    aria-disabled={answer !== null}
-                    onClick={() => choose(h)}
-                    className={`btn px-1! font-mono text-2xl! sm:min-h-16! ${
-                      answer === null ? '' : h === round.best ? 'line-green btn-primary' : h === answer ? 'line-red btn-primary' : 'opacity-50'
-                    }`}
-                  >
-                    {runwayName(h)}
-                  </button>
-                ))}
-              </div>
-              <div aria-live="polite">
-                {answer !== null && (
-                  <div className="animate-line-in mt-3">
-                    <p className="text-lg font-extrabold">
-                      {right ? 'Cleared to land' : answer === TOO_SLOW ? `Timed out. It was ${runwayName(round.best)}` : `Better on ${runwayName(round.best)}`}
-                    </p>
-                    <p>
-                      Runway {runwayName(round.best)} gives you a {along(ideal.headwind)} and {ideal.crosswind} kt across.
-                      {!right && chosen && ` On ${runwayName(answer)} it’s a ${along(chosen.headwind)} and ${chosen.crosswind} kt across.`}
-                    </p>
-                    <button type="button" autoFocus onClick={nextRound} className="btn btn-primary mt-3">
-                      Next airfield <ArrowRight className="arrow h-4 w-4" />
+          </div>
+          <div className={`transition-opacity ${loading ? 'pointer-events-none opacity-40' : ''}`} aria-busy={loading}>
+            <p className="text-xl leading-tight font-extrabold">{round.airport.name}</p>
+            <p className="mb-3 text-sm text-secondary">
+              {airportPlace(round.airport)}. {live === null ? 'Real runways, practice wind.' : 'Real runways, and the wind there right now.'}
+            </p>
+            <p className="rounded-xl bg-[#14172b] px-4 py-3 font-mono font-semibold break-words text-[#ffd640] sm:text-lg">{round.report}</p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
+              {difficulty.seconds && answer === null && (
+                <div key={round.report} className="countdown h-full bg-line" style={{ animationDuration: `${difficulty.seconds}s` }} />
+              )}
+            </div>
+            <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-[22rem_1fr]">
+              {difficulty.diagram || answer !== null ? (
+                <Airfield key={round.report} round={round} answer={answer} />
+              ) : (
+                <p className="flex aspect-square w-full max-w-sm items-center justify-center rounded-full border border-dashed border-strong p-8 text-center font-bold text-balance text-secondary">
+                  No chart from here on. Picture it.
+                </p>
+              )}
+              <div className="min-w-0">
+                <p className="font-bold">Which runway do you land on?</p>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {round.approaches.map((a, i) => (
+                    <button
+                      key={a.heading}
+                      type="button"
+                      aria-disabled={answer !== null}
+                      onClick={() => choose(i)}
+                      className={`btn min-h-14! px-2! font-mono leading-tight ${a.names.length > 2 ? 'text-base!' : a.names.length > 1 ? 'text-lg!' : 'text-2xl!'} ${
+                        answer === null ? '' : round.good.includes(i) ? 'line-green btn-primary' : i === answer ? 'line-red btn-primary' : 'opacity-50'
+                      }`}
+                    >
+                      {approachName(a)}
                     </button>
-                  </div>
-                )}
+                  ))}
+                </div>
+                <div aria-live="polite">
+                  {answer !== null && (
+                    <div className="animate-line-in mt-3">
+                      <p className="text-lg font-extrabold">
+                        {right ? 'Cleared to land' : answer === TOO_SLOW ? `Timed out. It was ${goodNames}` : `Better on ${goodNames}`}
+                      </p>
+                      <p>
+                        {approachName(round.approaches[shown])} gives you a {along(winds(shown))}.
+                        {!right && answer !== TOO_SLOW && ` On ${approachName(round.approaches[answer])} it’s a ${along(winds(answer))}.`}
+                        {right && round.good.length > 1 && ' Other directions were just as good.'}
+                      </p>
+                      <button type="button" autoFocus onClick={nextRound} className="btn btn-primary mt-3">
+                        Next airport <ArrowRight className="arrow h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -198,7 +354,7 @@ export const WindCheck: React.FC = () => {
             You land into the wind. The group ending in KT is the wind: 27015KT means it comes from 270°, which is west, at 15
             knots.
           </p>
-          <p>A runway’s number is its heading without the last zero, so runway 27 also points west.</p>
+          <p>A runway’s number is its heading without the last zero, so runway 27 also points west. It follows magnetic north, so it can be a little off the chart.</p>
           <p>Three in a row starts a clock. Six takes the chart away.</p>
         </div>
       ) : (
@@ -211,6 +367,17 @@ export const WindCheck: React.FC = () => {
           ))}
         </dl>
       )}
+      <p className="text-sm text-secondary">
+        Runways from{' '}
+        <a href={AIRPORT_SOURCE.url} target="_blank" rel="noreferrer" className="underline hover:text-primary">
+          {AIRPORT_SOURCE.label}
+        </a>
+        , live wind from{' '}
+        <a href={WEATHER_SOURCE.url} target="_blank" rel="noreferrer" className="underline hover:text-primary">
+          {WEATHER_SOURCE.label}
+        </a>
+        ’s model.
+      </p>
       <StarGoal game="wind-check" />
     </GameLayout>
   );

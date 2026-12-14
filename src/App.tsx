@@ -208,7 +208,7 @@ export function App() {
           {route.page === 'about' && <SkillsAndAchievements onNavigate={handleNavigate} />}
           {route.page === 'hangar' && (
             <Suspense fallback={<div className="min-h-screen" />}>
-              <Hangar game={route.game} onNavigate={handleNavigate} />
+              <Hangar game={route.game} live={route.live} onNavigate={handleNavigate} />
             </Suspense>
           )}
           {route.page === 'not-found' && (

@@ -1,29 +1,60 @@
 import { describe, expect, it } from 'vitest';
 import { GAMES } from '../data/aviation';
-import { FLIGHT_SECONDS, FLIGHTS, Gains, PASS_PERCENT, percentHeld, startPilot, stepPilot } from './autopilot';
+import { BaggageState, BELTS, flip, GATES, isOver, JUNCTIONS, PLANE_FULL, pointOn, startBaggage, stepBaggage } from './baggage';
 import { seededRng } from './aviation';
-import { closePairs, GATE, Plane, RadarState, SCOPE, setRoute, startRadar, stepRadar, THRESHOLD, turnPlane } from './radar';
+import { closePairs, extendRoute, GATE, Plane, RadarState, SCOPE, setRoute, startRadar, stepRadar, THRESHOLD, turnPlane } from './radar';
 import { rankFor, STAR_GOALS, starsFor, STARS_TOTAL } from './stars';
 
-describe('Autopilot', () => {
-  const held = (gains: Gains, flight: number) => {
-    let s = startPilot();
-    while (s.time < FLIGHT_SECONDS) s = stepPilot(s, gains, FLIGHTS[flight], 1 / 120);
-    return percentHeld(s);
+describe('Baggage', () => {
+  /** Sets each junction for whichever bag will reach it next. `late` is how long a player takes to react. */
+  const play = (seed: number, late: number, limit = 300) => {
+    const rng = seededRng(seed);
+    let s = startBaggage();
+    let thinkAt = 0;
+    while (!isOver(s) && s.time < limit) {
+      s = stepBaggage(s, 1 / 60, rng);
+      if (s.time < thinkAt) continue;
+      for (const junction of [0, 1, 2]) {
+        const next = s.bags.filter((b) => b.belt === junction).sort((a, b) => b.along - a.along)[0];
+        if (!next) continue;
+        const gate = s.gates.indexOf(next.to);
+        const up = junction === 0 ? gate < 2 : gate % 2 === 0;
+        if (s.up[junction] !== up) {
+          s = flip(s, junction);
+          // One pair of hands: every turn takes a moment
+          thinkAt = s.time + late;
+          break;
+        }
+      }
+    }
+    return s;
   };
 
-  it('can be passed on every flight', () => {
-    expect(held({ p: 7, i: 0, d: 5 }, 0)).toBeGreaterThanOrEqual(PASS_PERCENT);
-    expect(held({ p: 10, i: 9, d: 7 }, 1)).toBeGreaterThanOrEqual(PASS_PERCENT);
-    expect(held({ p: 10, i: 9, d: 9 }, 2)).toBeGreaterThanOrEqual(PASS_PERCENT);
+  it('joins every belt to the next one', () => {
+    for (const [from, to] of [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]]) expect(pointOn(from, 1e6)).toEqual(BELTS[to][0]);
+    expect([0, 1, 2].map((i) => pointOn(i, 1e6))).toEqual(JUNCTIONS);
   });
 
-  it('fails on the dials it starts with', () => {
-    for (const i of FLIGHTS.keys()) expect(held({ p: 3, i: 0, d: 0 }, i)).toBeLessThan(PASS_PERCENT);
+  it('can be kept going by a player with quick, but human, hands', () => {
+    for (let seed = 1; seed <= 12; seed++) expect(play(seed, 0.3).delivered, `seed ${seed}`).toBeGreaterThan(50);
   });
 
-  it('needs the memory dial once the load is off balance', () => {
-    for (let p = 0; p <= 10; p += 2) for (let d = 0; d <= 10; d += 2) expect(held({ p, i: 0, d }, 1)).toBeLessThan(PASS_PERCENT);
+  it('is gentle at the start, even for slow hands, and ends if nobody helps', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      expect(play(seed, 0.9).delivered, `seed ${seed}`).toBeGreaterThanOrEqual(10);
+      expect(isOver(play(seed, 1e9))).toBe(true);
+    }
+  });
+
+  it('sends full planes off, and always keeps one gate for each city', () => {
+    let s: BaggageState = { ...startBaggage(), delivered: 30, loads: [PLANE_FULL - 1, 2, 2, 2], nextAt: 1e9, bags: [{ id: 1, to: 0, belt: 3, along: 60 }, { id: 2, to: 0, belt: 3, along: 0, safe: true }] };
+    for (let i = 0; i < 240; i++) s = stepBaggage(s, 1 / 60, seededRng(3));
+    // The second bag was sent correctly before the gates swapped, so it still counts
+    expect([s.delivered, s.lost]).toEqual([32, 0]);
+    expect(s.loads[0]).toBe(1);
+    expect(s.change?.gates[0]).toBe(0);
+    expect([...s.gates].sort()).toEqual(Array.from({ length: GATES }, (_, i) => i));
+    expect(s.gates).toEqual([1, 0, 2, 3]);
   });
 });
 
@@ -44,6 +75,32 @@ describe('Radar', () => {
     expect(routed.planes[0]).toMatchObject({ established: true, path: [[200, 200], GATE, THRESHOLD] });
     expect(run(routed, 20)).toMatchObject({ landed: 1, planes: [] });
     expect(run(setRoute(start, 1, [[200, 200]]), 20).landed).toBe(0);
+  });
+
+  it('never turns back over a route drawn slowly', () => {
+    const rng = seededRng(1);
+    let s = quiet([plane(1, 100, 400)]);
+    let from: [number, number] = [100, 400];
+    let begun = false;
+    for (let i = 1; i <= 240; i++) {
+      // The pointer creeps ahead at little more than the aircraft's own speed
+      const to: [number, number] = [100 + i * 1.4, 400];
+      const next = extendRoute(s, 1, from, to, !begun);
+      if (next) [s, from, begun] = [next, to, true];
+      const before = s.planes[0].x;
+      s = stepRadar(s, 1 / 30, rng);
+      expect(s.planes[0].x).toBeGreaterThan(before);
+    }
+    expect(begun).toBe(true);
+  });
+
+  it('ignores a pointer that is held still or only twitches', () => {
+    let s = quiet([plane(1, 100, 400)]);
+    for (let i = 0; i < 120; i++) {
+      expect(extendRoute(s, 1, [100, 400], [100 + (i % 5), 400 - (i % 4)], true)).toBeNull();
+      s = stepRadar(s, 1 / 30, seededRng(1));
+    }
+    expect(s.planes[0].heading).toBe(0);
   });
 
   it('ends the shift when two aircraft meet', () => {

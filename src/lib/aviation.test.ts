@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import VOICE from '../data/voice.json';
 import {
   APPROACH_LEVELS, ApproachState, clearStrip, describeSquawk, glideAngle, heightCallout, isTowerOver, judgeLanding,
-  makeClearance, makeTraffic, makeWindRound, papiWhites, POLICIES, readbackMatches, requestRunway, runPolicy, runwayWait, spellOnRadio, spokenDigits, staticLevel, throughStatic,
+  makeClearance, makeTraffic, papiWhites, POLICIES, readbackMatches, requestRunway, runPolicy, runwayWait, spellOnRadio, staticLevel, throughStatic, wordsToSay,
   startApproach, startTower, stepApproach, stepTower, Strip, TowerState, wakeGap,
   windComponents, windDifficulty,
 } from './aviation';
@@ -111,21 +112,6 @@ describe('Short Final', () => {
 });
 
 describe('Wind Check', () => {
-  it('always has one clearly best runway with a headwind', () => {
-    const rng = seeded(5);
-    for (let i = 0; i < 400; i++) {
-      const r = makeWindRound(rng, new Date('2026-12-14T09:05:00Z'));
-      const winds = r.headings.map((h) => windComponents(h, r.direction, r.speed).headwind);
-      const best = windComponents(r.best, r.direction, r.speed).headwind;
-      expect(Math.max(...winds)).toBe(best);
-      expect(winds.filter((w) => w === best)).toHaveLength(1);
-      expect(best).toBeGreaterThan(0);
-      expect(new Set(r.headings).size).toBe(4);
-      expect(r.headings.every((h) => h >= 10 && h <= 360)).toBe(true);
-      expect(r.metar).toContain('140905Z');
-    }
-  });
-
   it('splits wind into headwind and crosswind', () => {
     expect(windComponents(270, 270, 20)).toEqual({ headwind: 20, crosswind: 0 });
     expect(windComponents(360, 90, 20)).toEqual({ headwind: 0, crosswind: 20 });
@@ -146,8 +132,20 @@ describe('Readback', () => {
     }
   });
 
-  it('reads numbers out digit by digit', () => {
-    expect(spokenDigits('contact approach on 124.95')).toBe('contact approach on one two four decimal niner five');
+  it('has a recorded word for everything the tower can say', () => {
+    expect(wordsToSay('contact approach on 124.95')).toEqual(['contact approach on', 'one', 'two', 'four', 'decimal', 'nine', 'five']);
+    expect(wordsToSay('squawk 0▒21')).toEqual(['squawk', 'zero', 'static', 'two', 'one']);
+    const rng = seeded(21);
+    for (let i = 0; i < 300; i++) {
+      const { callsign, items } = makeClearance(rng, i % 12);
+      for (const text of [callsign, ...items.map((x) => x.phrase)]) {
+        const letters = text.toLowerCase().replace(/[^a-z]/g, '');
+        const spoken = wordsToSay(text).filter((w) => Object.hasOwn(VOICE, w));
+        expect(spoken).toHaveLength(wordsToSay(text).length);
+        // Every letter of the phrase is covered by a recording that isn't a digit
+        expect(wordsToSay(text.replace(/[\d.]/g, '')).join('').replace(/ /g, '')).toBe(letters);
+      }
+    }
   });
 
   it('starts clear, then loses digits but never words', () => {

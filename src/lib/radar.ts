@@ -134,6 +134,24 @@ export function setRoute(state: RadarState, id: number, points: Point[]): RadarS
   return { ...state, planes: state.planes.map((p) => (p.id === id ? { ...p, path, established: atGate >= 0 } : p)) };
 }
 
+/** How far the pointer moves before it counts, so a still hand never steers. */
+const STROKE_STEP = 12;
+/** Points nearer than this would spin the aircraft round on the spot. */
+const ELBOW_ROOM = 26;
+
+/**
+ * Adds one pointer position to the route being drawn. Returns null when it should be ignored.
+ * `from` is the last position that counted, or where the press began. Only what is left to fly is kept,
+ * so a slow drag never sends an aircraft back over ground it has covered.
+ */
+export function extendRoute(state: RadarState, id: number, from: Point, to: Point, first: boolean): RadarState | null {
+  const plane = state.planes.find((p) => p.id === id);
+  if (!plane || Math.hypot(to[0] - from[0], to[1] - from[1]) < STROKE_STEP) return null;
+  const left = first ? [] : plane.path;
+  if (left.length === 0 && Math.hypot(to[0] - plane.x, to[1] - plane.y) < ELBOW_ROOM) return null;
+  return setRoute(state, id, [...left, to]);
+}
+
 /** Turns one aircraft off its route and onto a new heading. */
 export function turnPlane(state: RadarState, id: number, radians: number): RadarState {
   return {

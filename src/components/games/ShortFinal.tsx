@@ -7,7 +7,7 @@ import {
 } from '../../lib/aviation';
 import { foundEgg } from '../../lib/eggs';
 import { usePlaying, useReducedMotion } from '../../lib/hooks';
-import { sounds, speak, startEngines, stopSpeaking } from '../../lib/sound';
+import { preloadVoice, sounds, speak, startEngines, stopSpeaking, VoiceClip } from '../../lib/sound';
 import { A350 } from '../Plane';
 import { awardStars } from '../../lib/stars';
 import { GameLayout, StarGoal } from './Layout';
@@ -364,6 +364,8 @@ export const ShortFinal: React.FC = () => {
   const level = APPROACH_LEVELS[levelIdx];
   usePlaying(flying);
 
+  useEffect(preloadVoice, []);
+
   // Idle picture behind the start button
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -439,7 +441,8 @@ export const ShortFinal: React.FC = () => {
         const callout = heightCallout(state.height);
         if (callout && callout !== called && state.distance < 400) {
           called = callout;
-          speak(callout === 'RETARD' ? 'retard, retard' : callout, 1.25, 0.7);
+          const word = callout.toLowerCase() as VoiceClip;
+          void speak(callout === 'RETARD' ? [[word], [word]] : [[word]], { pause: 0.12 });
         }
         if (landing?.outcome === 'landed') {
           touched = landing;

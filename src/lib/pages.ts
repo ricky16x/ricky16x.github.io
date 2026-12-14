@@ -51,7 +51,7 @@ export function describePage(route: RouteState): PageInfo {
     return {
       title: game ? `${game.name} — The Hangar — Rounak Dey` : 'The Hangar: Games & Logbook — Rounak Dey',
       description: game?.tagline ?? 'Six small aviation games, and ten true stories about aircraft and software.',
-      image: DEFAULT_IMAGE,
+      image: game ? `/assets/og/${game.id}.png` : DEFAULT_IMAGE,
     };
   }
   return {

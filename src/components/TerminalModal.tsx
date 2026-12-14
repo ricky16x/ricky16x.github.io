@@ -17,8 +17,9 @@ import {
 import { GAMES, isGameId, LOGBOOK } from '../data/aviation';
 import { describeSquawk, spellOnRadio } from '../lib/aviation';
 import { EGG_COUNT, EGGS, foundEgg, getEggs } from '../lib/eggs';
-import { sounds, speak } from '../lib/sound';
+import { sounds } from '../lib/sound';
 import { buildUrl, RouteState } from '../lib/browser';
+import { describeSky, describeWind, fetchWeather, findPlace, visitorPlace, WEATHER_SOURCE } from '../lib/weather';
 import { HireScene, NeofetchScene } from './TerminalScenes';
 import { useScrollLock } from '../lib/hooks';
 import { Cwd, cwdForRoute, findCompletion, listDirectory, readFile, resolveDirectory, ShellLine } from '../lib/shell';
@@ -56,6 +57,7 @@ const QUICK_COMMANDS = [
   'projects',
   'project tickr',
   'play short-final',
+  'weather',
   'fact',
   'sudo hire-me',
 ];
@@ -367,7 +369,8 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       }
 
       if (cmd === 'tweety') {
-        speak('I tawt I taw a puddy tat', 1.2, 1.9);
+        // The first find plays a fanfare, so the bird waits for it
+        sounds.birdsong(getEggs().includes('tweety') ? 0 : 1);
         foundEgg('tweety');
         pushEntry(
           trimmed,
@@ -432,6 +435,26 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             : [{ text: 'Usage: radio <text>, for example radio rounak', tone: 'warn' }],
           currentCwd
         );
+        return;
+      }
+
+      if (cmd === 'weather') {
+        pushEntry(trimmed, [{ text: arg ? `Asking about ${arg}...` : 'Asking about the weather near you...', tone: 'muted' }], currentCwd);
+        const report = async (): Promise<ShellLine[]> => {
+          const place = await (arg ? findPlace(arg) : visitorPlace());
+          if (!place) return [{ text: `weather: no place called "${arg}". Check the spelling, or try a bigger town nearby.`, tone: 'warn' }];
+          const [now] = await fetchWeather([place]);
+          return [
+            { text: place.name, tone: 'accent' },
+            { text: `  ${Math.round(now.temperature)} °C, ${describeSky(now.code, now.isDay)}` },
+            { text: `  ${describeWind(now)}, gusting ${Math.round(now.gust)}` },
+            { text: `  pressure ${Math.round(now.pressure)} hPa` },
+            { text: `  ${WEATHER_SOURCE.label}, ${WEATHER_SOURCE.url}`, tone: 'muted' },
+          ];
+        };
+        report()
+          .catch((): ShellLine[] => [{ text: 'weather: couldn’t reach the weather service. Try again in a minute.', tone: 'warn' }])
+          .then((lines) => pushEntry(undefined, lines, currentCwd));
         return;
       }
 

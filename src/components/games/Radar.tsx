@@ -3,7 +3,7 @@ import { Play, RotateCcw } from 'lucide-react';
 import { safeGetStorage, safeSetStorage } from '../../lib/browser';
 import { usePlaying, useReducedMotion } from '../../lib/hooks';
 import {
-  closePairs, GATE, GATE_RADIUS, Plane, Point, RadarState, SCOPE, setRoute, startRadar, stepRadar, THRESHOLD, turnPlane,
+  closePairs, extendRoute, GATE, GATE_RADIUS, Plane, Point, RadarState, SCOPE, setRoute, startRadar, stepRadar, THRESHOLD, turnPlane,
 } from '../../lib/radar';
 import { sounds } from '../../lib/sound';
 import { awardStars, starsFor } from '../../lib/stars';
@@ -19,7 +19,7 @@ const SWEEP_SECONDS = 5;
 const REACH = 46;
 const shape = new Path2D(PLANE_PATH);
 
-function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | null, trails: Map<number, Point[]>, still: boolean) {
+function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | null, trails: Map<number, Point[]>, still: boolean, noses = new Map<number, number>()) {
   const scale = ctx.canvas.width / W;
   // Aircraft and labels grow on small screens, where the whole scope shrinks
   const zoom = ctx.canvas.clientWidth < 520 ? 1.5 : 1;
@@ -120,7 +120,7 @@ function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | nul
     }
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.rotate(p.heading);
+    ctx.rotate(noses.get(p.id) ?? p.heading);
     ctx.scale(SIZE[p.wake] * zoom, SIZE[p.wake] * zoom);
     ctx.fill(shape);
     ctx.restore();
@@ -157,7 +157,8 @@ export const Radar: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stateRef = useRef<RadarState | null>(null);
   const pickedRef = useRef<number | null>(null);
-  const strokeRef = useRef<Point[] | null>(null);
+  /** The last pointer position that counted, and whether the route has begun. */
+  const strokeRef = useRef<{ at: Point; begun: boolean } | null>(null);
   usePlaying(playing);
 
   // Picture behind the start button
@@ -196,6 +197,8 @@ export const Radar: React.FC = () => {
     stateRef.current = state;
     pickedRef.current = null;
     const trails = new Map<number, Point[]>();
+    // Noses swing round to a new heading instead of snapping to it
+    const noses = new Map<number, number>();
     let trailAt = 0;
     let warned = 0;
     let frame = 0;
@@ -219,7 +222,12 @@ export const Radar: React.FC = () => {
         trailAt = state.time;
         for (const p of state.planes) trails.set(p.id, [...(trails.get(p.id) ?? []), [p.x, p.y] as Point].slice(-9));
       }
-      draw(ctx, state, pickedRef.current, trails, reduced);
+      for (const p of state.planes) {
+        const nose = noses.get(p.id) ?? p.heading;
+        const turn = Math.atan2(Math.sin(p.heading - nose), Math.cos(p.heading - nose));
+        noses.set(p.id, nose + turn * Math.min(1, dt * 9));
+      }
+      draw(ctx, state, pickedRef.current, trails, reduced, noses);
       if (state.conflict) {
         const total = state.landed;
         setResult({ landed: total, pair: state.conflict.map((p) => p.callsign).join(' and ') });
@@ -285,19 +293,18 @@ export const Radar: React.FC = () => {
               pickedRef.current = plane?.id ?? null;
               if (!plane) return;
               e.currentTarget.setPointerCapture(e.pointerId);
-              strokeRef.current = [];
+              strokeRef.current = { at: point, begun: false };
             }}
             onPointerMove={(e) => {
               const stroke = strokeRef.current;
               const id = pickedRef.current;
               if (!playing || !stroke || id === null || !stateRef.current) return;
+              if (!stateRef.current.planes.some((p) => p.id === id)) return release();
               const point = at(e);
-              const plane = stateRef.current.planes.find((p) => p.id === id);
-              if (!plane) return release();
-              const from = stroke.at(-1) ?? [plane.x, plane.y];
-              if (Math.hypot(point[0] - from[0], point[1] - from[1]) < 9) return;
-              stroke.push(point);
-              stateRef.current = setRoute(stateRef.current, id, [...stroke]);
+              const next = extendRoute(stateRef.current, id, stroke.at, point, !stroke.begun);
+              if (!next) return;
+              strokeRef.current = { at: point, begun: true };
+              stateRef.current = next;
               if (stateRef.current.planes.find((p) => p.id === id)?.established) {
                 sounds.correct();
                 release();

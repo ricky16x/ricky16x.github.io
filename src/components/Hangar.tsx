@@ -1,10 +1,10 @@
 import React from 'react';
-import { ArrowRight, Gauge, Headphones, LucideIcon, PlaneLanding, Radar as RadarIcon, TowerControl, Wind } from 'lucide-react';
+import { ArrowRight, Headphones, LucideIcon, Luggage, PlaneLanding, Radar as RadarIcon, TowerControl, Wind } from 'lucide-react';
 import { GameId, GAMES, LOGBOOK } from '../data/aviation';
 import { LineColor } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
 import { rankFor, STARS_TOTAL, useStars } from '../lib/stars';
-import { Autopilot } from './games/Autopilot';
+import { Baggage } from './games/Baggage';
 import { StarRow } from './games/Layout';
 import { OneRunway } from './games/OneRunway';
 import { Radar } from './games/Radar';
@@ -14,17 +14,18 @@ import { WindCheck } from './games/WindCheck';
 import { RouteLink } from './RouteLink';
 import { SoundToggle } from './SoundToggle';
 
-const GAME: Record<GameId, { line: LineColor; Icon: LucideIcon; Component: React.FC }> = {
+const GAME: Record<GameId, { line: LineColor; Icon: LucideIcon; Component: React.FC<{ live?: boolean }> }> = {
   'short-final': { line: 'home', Icon: PlaneLanding, Component: ShortFinal },
   radar: { line: 'green', Icon: RadarIcon, Component: Radar },
   'one-runway': { line: 'red', Icon: TowerControl, Component: OneRunway },
-  autopilot: { line: 'violet', Icon: Gauge, Component: Autopilot },
+  baggage: { line: 'violet', Icon: Luggage, Component: Baggage },
   'wind-check': { line: 'blue', Icon: Wind, Component: WindCheck },
   readback: { line: 'orange', Icon: Headphones, Component: Readback },
 };
 
-export const Hangar: React.FC<{ game?: GameId; onNavigate: (route: RouteState) => void }> = ({
+export const Hangar: React.FC<{ game?: GameId; live?: boolean; onNavigate: (route: RouteState) => void }> = ({
   game = 'short-final',
+  live,
   onNavigate,
 }) => {
   const { line, Component } = GAME[game];
@@ -68,7 +69,7 @@ export const Hangar: React.FC<{ game?: GameId; onNavigate: (route: RouteState) =
             <SoundToggle />
           </div>
         </div>
-        <Component key={game} />
+        <Component key={`${game}${live ? '-live' : ''}`} live={live} />
       </section>
 
       <section className="mt-14">

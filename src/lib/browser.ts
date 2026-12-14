@@ -7,7 +7,8 @@ export type RouteState =
   /** `section` is the job to open at. */
   | { page: 'experience'; section?: string }
   | { page: 'about' }
-  | { page: 'hangar'; game?: GameId }
+  /** `live` opens Wind Check with the wind blowing now. */
+  | { page: 'hangar'; game?: GameId; live?: true }
   | { page: 'not-found'; path: string };
 
 /** Reads "/projects/tickr/", and also the "#/projects/tickr" form the site used before. */
@@ -54,7 +55,8 @@ export function parseRoute(raw: string): RouteState {
 
   if (normalized.startsWith('/hangar/')) {
     const game = normalized.slice('/hangar/'.length);
-    return isGameId(game) ? { page: 'hangar', game } : { page: 'not-found', path: cleaned };
+    if (!isGameId(game)) return { page: 'not-found', path: cleaned };
+    return game === 'wind-check' && params.get('wind') === 'live' ? { page: 'hangar', game, live: true } : { page: 'hangar', game };
   }
 
   return { page: 'not-found', path: cleaned };
@@ -75,7 +77,7 @@ export function buildUrl(route: RouteState): string {
   if (route.page === 'overview') return '/';
   if (route.page === 'experience') return route.section ? `/experience/#${route.section}` : '/experience/';
   if (route.page === 'about') return '/about/';
-  if (route.page === 'hangar') return route.game ? `/hangar/${route.game}/` : '/hangar/';
+  if (route.page === 'hangar') return route.game ? `/hangar/${route.game}/${route.live ? '?wind=live' : ''}` : '/hangar/';
   if (route.page === 'projects') {
     const base = route.projectId ? `/projects/${route.projectId}/` : '/projects/';
     if (route.category && route.category !== 'All') {

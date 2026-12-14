@@ -92,13 +92,13 @@ export const LOGBOOK: LogEntry[] = [
   },
 ];
 
-export type GameId = 'short-final' | 'radar' | 'one-runway' | 'autopilot' | 'wind-check' | 'readback';
+export type GameId = 'short-final' | 'radar' | 'one-runway' | 'baggage' | 'wind-check' | 'readback';
 
 export const GAMES: { id: GameId; name: string; tagline: string }[] = [
   { id: 'short-final', name: 'Short Final', tagline: 'Land an A350-1000 on four lights.' },
   { id: 'radar', name: 'Radar', tagline: 'Draw the routes. Keep them apart.' },
   { id: 'one-runway', name: 'One Runway', tagline: 'A runway is a mutex. Schedule it.' },
-  { id: 'autopilot', name: 'Autopilot', tagline: 'Three dials hold 300 tonnes level.' },
+  { id: 'baggage', name: 'Baggage', tagline: 'Send every bag to its plane. You’re the router.' },
   { id: 'wind-check', name: 'Wind Check', tagline: 'Read the weather, pick the runway.' },
   { id: 'readback', name: 'Readback', tagline: 'Repeat the clearance. It’s an ACK.' },
 ];

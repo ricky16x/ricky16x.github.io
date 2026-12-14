@@ -3,6 +3,7 @@ import { ArrowRight, Check, Copy, FileText, Gamepad2, Terminal } from 'lucide-re
 import { ACHIEVEMENTS, EXPERIENCES, getEmail, LineColor, PROFILE, PROJECTS } from '../data/portfolio';
 import { GAMES } from '../data/aviation';
 import { GitHubIcon, LinkedInIcon } from './Icons';
+import { LiveWeather } from './LiveWeather';
 import { LineMap } from './LineMap';
 import { RouteLink } from './RouteLink';
 import { Schematic } from './Schematic';
@@ -98,6 +99,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
               <Gamepad2 className="h-4 w-4" /> Play a game
             </RouteLink>
           </div>
+          <LiveWeather onNavigate={onNavigate} />
         </div>
         <LineMap onNavigate={onNavigate} />
       </div>

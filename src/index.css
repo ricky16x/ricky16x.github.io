@@ -344,16 +344,19 @@ a:hover > svg .logo-facet { transform: translate(-2.5px, 2.5px); }
 @keyframes strip-in { from { opacity: 0; transform: scale(0.92); } }
 .strip-in { animation: strip-in 0.18s ease-out backwards; transition: transform 0.08s ease-out, border-color 0.12s ease-out, background-color 0.12s ease-out; }
 
+/* Baggage: a junction swings round when tapped */
+.junction { transition: transform 0.14s ease-out; }
+
 /* Aircraft shuffle forward as the queue moves */
 .waiting { transition: transform 0.5s ease-out; }
 
 /* Wind Check: the landing you chose */
 @keyframes wind-streak { to { stroke-dashoffset: -80; } }
-@keyframes land-short { from { transform: translateY(150px); } to { transform: translateY(-8px); } }
-@keyframes land-long { from { transform: translateY(150px); } 80% { transform: translateY(-84px) rotate(0); } to { transform: translateY(-91px) rotate(24deg); } }
+@keyframes land-short { from { transform: translateY(130px); } }
+@keyframes land-long { from { transform: translateY(130px); } 80% { transform: translateY(calc(var(--stop) + 4px)) rotate(0); } }
 .wind-streak { stroke-dasharray: 16 64; animation: wind-streak 1s linear infinite; }
-.land-short { transform: translateY(-8px); animation: land-short 2s cubic-bezier(0.15, 0.6, 0.3, 1) backwards; }
-.land-long { transform: translateY(-91px) rotate(24deg); animation: land-long 1.7s cubic-bezier(0.25, 0.5, 0.5, 1) backwards; }
+.land-short { transform: translateY(var(--stop)); animation: land-short 2s cubic-bezier(0.15, 0.6, 0.3, 1) backwards; }
+.land-long { transform: translateY(calc(var(--stop) - 6px)) rotate(24deg); animation: land-long 1.7s cubic-bezier(0.25, 0.5, 0.5, 1) backwards; }
 
 /* Readback: the tower talking */
 @keyframes voice { 50% { transform: scaleY(0.2); } }

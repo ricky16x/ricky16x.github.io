@@ -6,13 +6,19 @@ Live at: [https://ricky16x.github.io](https://ricky16x.github.io)
 
 The site is drawn as a flight chart: each project is a route, and the route colours carry through every page. Colours and themes live in `src/index.css`; content lives in `src/data/portfolio.ts`.
 
-The Hangar (`/hangar/`) holds six small aviation games and a logbook of sourced stories that are each about both aircraft and software. Their rules are pure functions in `src/lib/aviation.ts`, `radar.ts` and `autopilot.ts`, the stars they award are in `src/lib/stars.ts`, and the facts live in `src/data/aviation.ts`.
+The Hangar (`/hangar/`) holds six small aviation games and a logbook of sourced stories that are each about both aircraft and software. Their rules are pure functions in `src/lib/aviation.ts`, `radar.ts` and `baggage.ts`, the stars they award are in `src/lib/stars.ts`, and the facts live in `src/data/aviation.ts`.
 
-Sounds are generated with Web Audio in `src/lib/sound.ts`, and Captain Kernel, who tells the stories, is an SVG in `src/components/CaptainArt.tsx`. There are nine easter eggs, tracked in `src/lib/eggs.ts`.
+Sounds are generated with Web Audio in `src/lib/sound.ts`. The tower and cockpit voices are joined together from single words in `src/assets/voice.mp3` (made with FreeTTS.ai), and `src/data/voice.json` says where each word is.
+
+Captain Kernel, who tells the stories, is an SVG in `src/components/CaptainArt.tsx`. There are nine easter eggs, tracked in `src/lib/eggs.ts`.
 
 Every project has its own chart, drawn in `src/components/Schematic.tsx`.
 
 Every page has its own address. The build writes one HTML file per page with its own title and link preview (`src/lib/pages.ts`), and old `#/` links still work. Link preview pictures are in `public/assets/og/`.
+
+Live weather on the home page, in Wind Check and in the terminal comes from [Open-Meteo](https://open-meteo.com/) (`src/lib/weather.ts`). The city comes from the visitor’s IP address through [GeoJS](https://www.geojs.io/), and falls back to New Delhi. Neither needs a key.
+
+Wind Check uses the real runways of about 4,200 airports, from [OurAirports](https://ourairports.com/data/) (public domain). `npm run airports` rebuilds `src/data/airports.json`.
 
 ## Local Preview
 

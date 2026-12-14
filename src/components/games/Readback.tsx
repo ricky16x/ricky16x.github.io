@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Play, Radio, RotateCcw, X } from 'lucide-react';
 import { safeGetStorage, safeSetStorage } from '../../lib/browser';
-import { Clearance, makeClearance, READBACK_LIVES, READBACK_REPEATS, readbackMatches, spokenDigits, staticLevel, throughStatic } from '../../lib/aviation';
-import { sounds, speak, stopSpeaking } from '../../lib/sound';
+import { Clearance, makeClearance, READBACK_LIVES, READBACK_REPEATS, readbackMatches, staticLevel, throughStatic, wordsToSay } from '../../lib/aviation';
+import { isMuted, planSpeech, preloadVoice, sounds, speak, stopSpeaking } from '../../lib/sound';
 import { awardStars, starsFor } from '../../lib/stars';
 import { GameLayout, Stat, StarGoal } from './Layout';
 
@@ -23,10 +23,9 @@ const Meter: React.FC<{ live: boolean }> = ({ live }) => (
   </span>
 );
 
-/** The transmission as it arrives. Static moves around, so a digit lost now may come through a moment later. */
-const Transmission: React.FC<{ clearance: Clearance; level: number }> = ({ clearance, level }) => {
-  const phrases = () => clearance.items.map((i) => throughStatic(i.phrase, level, Math.random));
-  const [heard, setHeard] = useState(phrases);
+/** The transmission as it arrives, one instruction at a time. Static moves around, so a digit lost now may come through a moment later. */
+const Transmission: React.FC<{ clearance: Clearance; level: number; starts: number[] }> = ({ clearance, level, starts }) => {
+  const [heard, setHeard] = useState(() => clearance.items.map((i) => throughStatic(i.phrase, level, Math.random)));
   useEffect(() => {
     if (level === 0) return;
     const id = window.setInterval(() => setHeard(clearance.items.map((i) => throughStatic(i.phrase, level, Math.random))), 450);
@@ -34,10 +33,30 @@ const Transmission: React.FC<{ clearance: Clearance; level: number }> = ({ clear
   }, [clearance, level]);
   return (
     <p className="text-2xl leading-relaxed font-bold text-balance sm:text-3xl sm:leading-relaxed">
-      <span className="text-[#ffd640]">{clearance.callsign}</span>, {heard.join(', ')}.
+      <span className="text-[#ffd640]">{clearance.callsign}</span>
+      {heard.map((phrase, i) => (
+        <span key={clearance.items[i].label} className="animate-backdrop-in" style={{ animationDelay: `${starts[i]}s` }}>
+          , {phrase}
+        </span>
+      ))}
+      .
     </p>
   );
 };
+
+/** What to say, when each instruction starts, and how long the whole message is shown. */
+interface Message {
+  words: ReturnType<typeof wordsToSay>[];
+  starts: number[];
+  seconds: number;
+}
+
+function compose(clearance: Clearance, level: number): Message {
+  const words = [clearance.callsign, ...clearance.items.map((i) => throughStatic(i.phrase, level, Math.random))].map(wordsToSay);
+  if (isMuted()) return { words, starts: clearance.items.map(() => 0), seconds: clearance.seconds };
+  const plan = planSpeech(words);
+  return { words, starts: plan.starts.slice(1), seconds: plan.seconds + 0.5 };
+}
 
 export const Readback: React.FC = () => {
   const [phase, setPhase] = useState<Phase>('idle');
@@ -48,28 +67,32 @@ export const Readback: React.FC = () => {
   const [best, setBest] = useState(() => Number(safeGetStorage(BEST_KEY)) || 0);
   const [clearance, setClearance] = useState<Clearance>(() => makeClearance(Math.random, 0));
   const [answers, setAnswers] = useState<string[]>([]);
+  const [message, setMessage] = useState<Message>({ words: [], starts: [], seconds: 0 });
   const firstInput = useRef<HTMLInputElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(preloadVoice, []);
 
   useEffect(() => {
     if (phase === 'reply') firstInput.current?.focus({ preventScroll: true });
     if (phase === 'graded') nextButton.current?.focus({ preventScroll: true });
     if (phase !== 'listen') return;
     sounds.radioClick();
-    speak(`${spokenDigits(clearance.callsign)}, ${clearance.items.map((i) => spokenDigits(i.phrase)).join(', ')}`, 1.3, 0.85);
-    const id = window.setTimeout(() => setPhase('reply'), clearance.seconds * 1000);
+    void speak(message.words, { radio: true });
+    const id = window.setTimeout(() => setPhase('reply'), message.seconds * 1000);
     return () => {
       window.clearTimeout(id);
       stopSpeaking();
       sounds.radioClick();
     };
-  }, [phase, clearance]);
+  }, [phase, message]);
 
   const transmit = (nextRound: number) => {
     const next = makeClearance(Math.random, nextRound);
     setRound(nextRound);
     setClearance(next);
     setAnswers(next.items.map(() => ''));
+    setMessage(compose(next, staticLevel(nextRound)));
     setPhase('listen');
   };
 
@@ -127,9 +150,9 @@ export const Readback: React.FC = () => {
 
           {phase === 'listen' && (
             <div key={round}>
-              <Transmission clearance={clearance} level={staticLevel(round)} />
+              <Transmission clearance={clearance} level={staticLevel(round)} starts={message.starts} />
               <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-white/15">
-                <div className="countdown h-full rounded-full bg-[#ffd640]" style={{ animationDuration: `${clearance.seconds}s` }} />
+                <div className="countdown h-full rounded-full bg-[#ffd640]" style={{ animationDuration: `${message.seconds}s` }} />
               </div>
               <button type="button" onClick={() => setPhase('reply')} className="btn btn-sm mt-5">
                 Got it
@@ -177,6 +200,7 @@ export const Readback: React.FC = () => {
                     disabled={repeats === 0}
                     onClick={() => {
                       setRepeats(repeats - 1);
+                      setMessage(compose(clearance, staticLevel(round)));
                       setPhase('listen');
                     }}
                     className="btn"
@@ -213,7 +237,7 @@ export const Readback: React.FC = () => {
           Radio is a lossy channel, so pilots repeat every number back. It’s an ACK that carries the payload: if the echo is
           wrong, the controller sends it again.
         </p>
-        <p>Clearances get longer and quicker, and static starts eating digits. Watch for the moment each one comes through.</p>
+        <p>Clearances get longer, and static starts eating digits, in what you hear and what you see. Between the two you can often catch them all.</p>
         <p>“Say again” asks for a resend, three times a game. A wrong readback costs a retry.</p>
       </div>
       <StarGoal game="readback" />
