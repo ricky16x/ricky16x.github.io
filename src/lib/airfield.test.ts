@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Airport, approachesOf, approachName, isInteresting, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirport, pickAirports } from './airfield';
+import { Airport, approachesOf, approachName, isInteresting, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirports, pickAirports } from './airfield';
 import { seededRng, windComponents } from './aviation';
 import { NEW_DELHI, Weather } from './weather';
 
@@ -33,8 +33,15 @@ describe('real airports', () => {
   });
 
   it('finds the airport for a city', () => {
-    expect(nearestAirport(airports, NEW_DELHI).icao).toBe('VIDP');
-    expect(nearestAirport(airports, { name: 'Lucknow', lat: 26.84, lon: 80.92 }).icao).toBe('VILK');
+    const near = (name: string, lat: number, lon: number, count = 1) => nearestAirports(airports, { name, lat, lon }, count).map((a) => a.icao);
+    expect(near('New Delhi', NEW_DELHI.lat, NEW_DELHI.lon)).toEqual(['VIDP']);
+    expect(near('Lucknow', 26.84, 80.92)).toEqual(['VILK']);
+    // A town with no airport of its own, and the order to try others in
+    expect(near('Agra side village', 27.3, 78.4, 3)).toHaveLength(3);
+    const bern = nearestAirports(airports, { name: 'Bern', lat: 46.95, lon: 7.45 }, 10);
+    const km = bern.map((a) => kilometres(a, { lat: 46.95, lon: 7.45 }));
+    expect(km).toEqual([...km].sort((a, b) => a - b));
+    expect(km[9]).toBeLessThan(250);
     expect(Math.round(kilometres(find('VIDP'), find('VABB')) / 10)).toBe(114);
   });
 

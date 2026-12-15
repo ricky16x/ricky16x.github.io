@@ -108,10 +108,11 @@ export function kilometres(a: Pick<Place, 'lat' | 'lon'>, b: Pick<Place, 'lat' |
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-/** The airport to use for a place: a large one if it is close, otherwise simply the nearest. */
-export function nearestAirport(airports: Airport[], place: Place): Airport {
+/** Airports to try for a place, best first: a large one if it is close, then simply by distance. */
+export function nearestAirports(airports: Airport[], place: Place, count: number): Airport[] {
   const near = airports.map((airport) => ({ airport, km: kilometres(airport, place) })).sort((a, b) => a.km - b.km);
-  return (near.find(({ airport, km }) => airport.large && km < 60) ?? near[0]).airport;
+  const main = near.find(({ airport, km }) => airport.large && km < 60);
+  return (main ? [main, ...near.filter((n) => n !== main)] : near).slice(0, count).map(({ airport }) => airport);
 }
 
 /**

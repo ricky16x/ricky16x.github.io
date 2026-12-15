@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, RadioTower, RotateCcw } from 'lucide-react';
 import { safeGetStorage, safeSetStorage } from '../../lib/browser';
 import {
-  Airport, AIRPORT_SOURCE, airportPlace, Approach, approachName, fitField, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirport,
+  Airport, AIRPORT_SOURCE, airportPlace, Approach, approachName, fitField, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirports,
   pickAirports, WindRound,
 } from '../../lib/airfield';
 import { windComponents, windDifficulty } from '../../lib/aviation';
@@ -19,6 +19,8 @@ const TOO_SLOW = -1;
 const BATCH = 14;
 /** Beyond this the visitor's city and its airport can have different wind. */
 const SAME_WIND_KM = 60;
+/** How many airports near the visitor to try before going round the world. */
+const NEARBY = 10;
 
 const FIELD_RADIUS = 76;
 
@@ -156,15 +158,19 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
     async (all: Airport[], level: number) => {
       try {
         const place = await visitorPlace();
-        const airport = nearestAirport(all, place);
-        const [[here], abroad] = await Promise.all([
-          fetchWeather([kilometres(airport, place) < SAME_WIND_KM ? place : airport]),
-          fetchAbroad(all),
-        ]);
-        const near = makeRound(airport, here, new Date());
-        const rounds = near ? [near, ...abroad] : abroad;
+        const nearby = nearestAirports(all, place, NEARBY);
+        const [[here], around, abroad] = await Promise.all([fetchWeather([place]), fetchWeather(nearby), fetchAbroad(all)]);
+        const now = new Date();
+        // The first of them with a wind worth reading. Close to the city it's the same wind as on the home page.
+        const local = nearby.map((a, i) => makeRound(a, kilometres(a, place) < SAME_WIND_KM ? here : around[i], now));
+        const at = local.findIndex(Boolean);
+        const rounds = [local[at] ?? [], abroad].flat();
         if (rounds.length === 0) throw new Error('No wind anywhere');
-        if (!near) setNotice(`It’s calm at ${airport.name}, so any runway would do there.`);
+        if (at < 0) setNotice(`The wind is too light everywhere near ${place.name}.`);
+        else {
+          const away = `${Math.round(kilometres(nearby[at], place))} km from ${place.name}`;
+          setNotice(at === 0 ? `The nearest airport with full runway data, ${away}.` : `Too little wind at ${nearby[0].name}, so this is the next nearest with enough, ${away}.`);
+        }
         open(rounds[0], level);
         setLive(rounds.slice(1));
         return true;
