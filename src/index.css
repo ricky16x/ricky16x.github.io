@@ -201,7 +201,7 @@
     transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
   }
   button.chip:hover { border-color: var(--line); }
-  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+  .chip:is([aria-pressed="true"], [aria-selected="true"]) { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
 
   .field {
     width: 100%;

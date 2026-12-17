@@ -162,7 +162,7 @@ export const EdgeRoute: React.FC<{ onOpenTerminal: (cmd?: string) => void }> = (
     };
   }, [seen]);
 
-  if (failed) return null;
+  if (failed) return <p className="text-secondary">No edge server answered, so there’s no route to show. This works on the live site.</p>;
 
   const { trip, edge, from, network, world } = route ?? {};
   const distance = edge && from ? greatCircleKm(from, edge) : null;
@@ -170,11 +170,10 @@ export const EdgeRoute: React.FC<{ onOpenTerminal: (cmd?: string) => void }> = (
   const fibre = distance === null ? null : fibreRoundTripMs(distance);
 
   return (
-    <section ref={box} className="mt-16 min-h-96" aria-busy={!route}>
-      <h2 className="text-3xl">How this page reached you</h2>
-      <p className="mt-1 text-secondary">It didn’t come from GitHub itself, but from the copy kept on the nearest edge server.</p>
+    <div ref={box} className="min-h-96" aria-busy={!route}>
+      <p className="text-secondary">Served from the nearest edge server, not GitHub itself.</p>
       {route && trip && (
-        <div className="line-home tint animate-pop-in mt-5 grid gap-6 rounded-[2rem] p-5 sm:p-7 lg:grid-cols-[3fr_2fr] lg:items-center">
+        <div className="line-home tint animate-pop-in mt-4 grid gap-6 rounded-[2rem] p-5 sm:p-7 lg:grid-cols-[3fr_2fr] lg:items-center">
           <div className="overflow-hidden rounded-2xl border border-subtle">
             {edge && from ? (
               <Chart from={from} edge={edge} world={world ?? null} />
@@ -217,22 +216,18 @@ export const EdgeRoute: React.FC<{ onOpenTerminal: (cmd?: string) => void }> = (
             </dl>
             {fibre !== null && (
               <p className="mt-4 text-sm leading-relaxed">
-                Light in a straight fibre could go there and back in {ms(fibre)}.
-                {rtt < fibre
-                  ? ' That’s faster than light, so the city guessed from your IP must be some way off.'
-                  : rtt > fibre * 3
-                    ? ' The rest is the path cables really take, routers on the way, and your own last mile.'
-                    : ' Your connection is close to as fast as physics allows.'}
+                Light in fibre needs {ms(fibre)}.
+                {rtt < fibre ? ' You beat it, so the IP’s city guess is off.' : rtt > fibre * 3 ? ' The rest is cabling, routers and your last mile.' : ' You’re near the limit.'}
               </p>
             )}
             <p className="mt-3 text-sm text-secondary">
-              Small dots are Fastly’s other edges. Edge locations from <Credit source={EDGE_SOURCE} />, map from <Credit source={MAP_SOURCE} />
+              Dots are other edges. Data: <Credit source={EDGE_SOURCE} />, <Credit source={MAP_SOURCE} />
               {network && (
                 <>
-                  , network from <Credit source={network.source} />
+                  , <Credit source={network.source} />
                 </>
               )}
-              . Timed now, in your browser.
+              .
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {['ping', 'traceroute', 'ip'].map((cmd) => (
@@ -245,6 +240,6 @@ export const EdgeRoute: React.FC<{ onOpenTerminal: (cmd?: string) => void }> = (
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 };

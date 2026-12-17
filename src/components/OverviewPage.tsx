@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowRight, Check, Copy, FileText, Gamepad2, Terminal } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ArrowRight, Check, Copy, FileText, Gamepad2, Route, Terminal } from 'lucide-react';
 import { ACHIEVEMENTS, EXPERIENCES, getEmail, LineColor, PROFILE, PROJECTS } from '../data/portfolio';
 import { GAMES } from '../data/aviation';
 import { GitHubIcon, LinkedInIcon } from './Icons';
@@ -55,6 +55,92 @@ const BOARD: { flap: string; title: string; detail: string; line: LineColor; to:
   { flap: 'TOP 1%', title: jeeMain.title, detail: `${jeeMain.metric}, ${jeeMain.badge.toLowerCase()}`, line: 'yellow', to: { page: 'about' } },
 ];
 
+type Tab = 'games' | 'route' | 'terminal';
+
+const TABS: { id: Tab; label: string; Icon: typeof Gamepad2 }[] = [
+  { id: 'games', label: 'Games', Icon: Gamepad2 },
+  { id: 'route', label: 'How this page reached you', Icon: Route },
+  { id: 'terminal', label: 'Terminal', Icon: Terminal },
+];
+
+/** The extras, one at a time, so they don't crowd out the work above. */
+const OffDuty: React.FC<Pick<OverviewPageProps, 'onNavigate' | 'onOpenTerminal'>> = ({ onNavigate, onOpenTerminal }) => {
+  const [tab, setTab] = useState<Tab>('games');
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Arrow keys move between tabs, as in any tab list
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length;
+    setTab(TABS[next].id);
+    tabs.current[next]?.focus();
+  };
+
+  return (
+    <section className="mt-16">
+      <h2 className="text-3xl">Off duty</h2>
+      <div role="tablist" aria-label="Extras" onKeyDown={onKeyDown} className="mt-5 flex flex-wrap gap-2">
+        {TABS.map(({ id, label, Icon }, i) => (
+          <button
+            key={id}
+            ref={(el) => {
+              tabs.current[i] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`off-duty-${id}`}
+            aria-selected={tab === id}
+            aria-controls="off-duty-panel"
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)}
+            className="chip gap-2"
+          >
+            <Icon className="h-4 w-4" /> {label}
+          </button>
+        ))}
+      </div>
+      <div id="off-duty-panel" role="tabpanel" aria-labelledby={`off-duty-${tab}`} className="mt-5 min-h-48">
+        {tab === 'games' && (
+          <>
+            <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
+              {GAMES.map((g) => (
+                <li key={g.id}>
+                  <RouteLink
+                    to={{ page: 'hangar', game: g.id }}
+                    onNavigate={onNavigate}
+                    className="group flex h-full flex-col border-t border-strong py-4 transition-colors hover:border-accent hover:text-accent"
+                  >
+                    <span className="flex items-center justify-between gap-2 text-lg font-extrabold">
+                      {g.name} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                    </span>
+                    <span className="mt-0.5 text-sm leading-snug text-secondary">{g.tagline}</span>
+                  </RouteLink>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {tab === 'route' && <EdgeRoute onOpenTerminal={onOpenTerminal} />}
+        {tab === 'terminal' && (
+          <>
+            <p className="text-secondary">The whole site works from a terminal.</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {['neofetch', 'squawk 7600', 'ping', 'whois 1.1.1.1', 'sudo hire-me'].map((cmd) => (
+                <button key={cmd} type="button" onClick={() => onOpenTerminal(cmd)} className="chip font-mono">
+                  <Terminal className="mr-2 h-3.5 w-3.5 accent-text" />
+                  {cmd}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+};
+
 export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTerminal, onCopy }) => {
   const [copied, setCopied] = useState(false);
 
@@ -73,8 +159,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
             I build backend systems that stay correct under load.
           </p>
           <p className="mt-3 max-w-prose leading-relaxed text-secondary">
-            Trading engines, payment ledgers and storage, mostly in Go and Java. Computer science at IIIT Delhi, class of
-            2027, and previously a software engineering intern at {internship.org}.
+            Mostly Go and Java. IIIT Delhi, class of 2027. Previously an intern at {internship.org}.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <RouteLink to={{ page: 'projects' }} onNavigate={onNavigate} className="btn btn-primary flex-1 whitespace-nowrap sm:flex-none">
@@ -107,23 +192,25 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
 
       <section className="mt-14">
         <h2 className="text-3xl">Highlights</h2>
-        <ul className="board mt-5 divide-y divide-white/10 overflow-hidden rounded-3xl p-2 ring-2 ring-white/10 sm:p-3">
+        <ul className="board mt-5 grid gap-px overflow-hidden rounded-3xl bg-white/10 ring-2 ring-white/10 sm:grid-cols-2 lg:grid-cols-3">
           {BOARD.map((row, i) => (
-            <li key={row.title}>
+            <li key={row.title} className="board">
               <RouteLink
                 to={row.to}
                 onNavigate={onNavigate}
-                className={`line-${row.line} group flex items-center gap-4 rounded-2xl px-2 py-3.5 transition-colors hover:bg-white/10 sm:gap-6 sm:px-5 sm:py-4`}
+                className={`line-${row.line} group flex h-full flex-col gap-2 px-5 py-4 transition-colors hover:bg-white/10`}
               >
-                <span className="text-lg sm:text-3xl lg:text-4xl">
+                <span className="text-xl sm:text-2xl">
                   <SplitFlap text={row.flap} length={8} delay={250 + i * 180} />
                 </span>
-                <span aria-hidden="true" className="rail hidden h-9 w-1.5 sm:block" />
-                <span className="min-w-0 flex-1 items-baseline gap-6 lg:grid lg:grid-cols-2">
-                  <span className="block font-bold lg:text-xl">{row.title}</span>
-                  <span className="block text-sm text-white/75 lg:text-base">{row.detail}</span>
+                <span className="flex items-start gap-3">
+                  <span aria-hidden="true" className="rail mt-1 h-8 w-1 shrink-0" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold leading-snug">{row.title}</span>
+                    <span className="block text-sm text-white/70">{row.detail}</span>
+                  </span>
+                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-white/50 transition-transform group-hover:translate-x-1 group-hover:text-white" />
                 </span>
-                <ArrowRight className="hidden h-5 w-5 shrink-0 text-white/60 sm:block transition-transform group-hover:translate-x-1 group-hover:text-white" />
               </RouteLink>
             </li>
           ))}
@@ -159,60 +246,17 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
       <section className="mt-16 grid gap-x-14 gap-y-3 lg:grid-cols-[1fr_2fr]">
         <h2 className="text-3xl">About me</h2>
         <div>
-          <div className="space-y-3 text-lg leading-relaxed">
-            <p>
-              I’m a computer science student who likes the parts of software nobody sees until they break. I’ve shipped Java APIs
-              as an intern, researched Android malware on real phones, and built a trading platform, a payments ledger and a
-              data store to learn how each one fails.
-            </p>
-            <p>
-              I also love aviation, and the Airbus A350-1000 most of all. Aircraft and backends have a lot in common: plenty
-              happening at once, and no good moment to crash.
-            </p>
-          </div>
+          <p className="text-lg leading-relaxed">
+            I like the parts of software nobody sees until they break. I’ve shipped Java APIs, researched Android malware, and
+            built systems to learn how they fail. Off the clock, it’s aviation: the A350-1000 most of all.
+          </p>
           <RouteLink to={{ page: 'about' }} onNavigate={onNavigate} className="btn mt-5">
             My resume, in plain words <ArrowRight className="arrow h-4 w-4" />
           </RouteLink>
         </div>
       </section>
 
-      <EdgeRoute onOpenTerminal={onOpenTerminal} />
-
-      <section className="mt-16">
-        <h2 className="text-3xl">Waiting for a build?</h2>
-        <p className="mt-1 text-secondary">Six short games where air traffic turns out to be a systems problem.</p>
-        <ul className="mt-5 grid gap-x-8 sm:grid-cols-2 lg:grid-cols-3">
-          {GAMES.map((g) => (
-            <li key={g.id}>
-              <RouteLink
-                to={{ page: 'hangar', game: g.id }}
-                onNavigate={onNavigate}
-                className="group flex h-full flex-col border-t border-strong py-4 transition-colors hover:border-accent hover:text-accent"
-              >
-                <span className="flex items-center justify-between gap-2 text-lg font-extrabold">
-                  {g.name} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </span>
-                <span className="mt-0.5 text-sm leading-snug text-secondary">{g.tagline}</span>
-              </RouteLink>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="mt-14 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h2 className="text-3xl">Prefer a command line?</h2>
-          <p className="mt-1 text-secondary">The whole site works from a terminal. Try one of these.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {['neofetch', 'squawk 7600', 'sudo hire-me'].map((cmd) => (
-            <button key={cmd} type="button" onClick={() => onOpenTerminal(cmd)} className="chip font-mono">
-              <Terminal className="mr-2 h-3.5 w-3.5 accent-text" />
-              {cmd}
-            </button>
-          ))}
-        </div>
-      </section>
+      <OffDuty onNavigate={onNavigate} onOpenTerminal={onOpenTerminal} />
     </div>
   );
 };

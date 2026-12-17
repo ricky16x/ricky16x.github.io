@@ -237,7 +237,7 @@ export const LineMap: React.FC<{ onNavigate: (route: RouteState) => void }> = ({
                 ? active.metrics.slice(0, 2).map((m) => `${m.label}: ${m.value}`).join(', ')
                 : tech
                   ? matches.map((p) => p.name).join(', ')
-                  : 'Pick a route to open the project. Not to be used for navigation.'}
+                  : 'Pick a route to open the project.'}
             </p>
           </div>
         </div>

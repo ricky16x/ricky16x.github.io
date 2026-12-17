@@ -42,7 +42,7 @@ const Origin: React.FC<{ place: VisitorPlace }> = ({ place }) => {
 const distance = (metres: number) => (metres >= 9950 ? '10+ km' : `${(metres / 1000).toFixed(1)} km`);
 
 /** The weather near the visitor, right now. Its space is kept while it loads, and given up if it can't. */
-export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void }> = ({ onNavigate }) => {
+export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void; className?: string }> = ({ onNavigate, className = 'mt-7' }) => {
   const [weather, setWeather] = useState<(Weather & { place: VisitorPlace }) | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -74,10 +74,10 @@ export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void }> 
     };
   }, []);
 
-  if (failed && !weather) return null;
+  if (failed && !weather) return <p className={`${className} text-secondary`}>The weather service didn’t answer. Try again in a minute.</p>;
 
   return (
-    <div className="mt-7 min-h-42 text-sm leading-snug sm:min-h-36">
+    <div className={`${className} min-h-42 text-sm leading-snug sm:min-h-36`}>
       {weather && (
         <section aria-label={`Weather in ${weather.place.name}`} className="animate-line-in border-t border-subtle pt-4">
           <div className="flex items-center gap-3">
