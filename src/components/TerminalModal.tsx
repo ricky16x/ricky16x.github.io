@@ -22,6 +22,8 @@ import { buildUrl, RouteState } from '../lib/browser';
 import { describeSky, describeWind, fetchWeather, findPlace, visitorPlace, WEATHER_SOURCE } from '../lib/weather';
 import { HireScene, NeofetchScene } from './TerminalScenes';
 import { useScrollLock } from '../lib/hooks';
+import { describePlace, EDGE_SOURCE, fibreRoundTripMs, findEdge, greatCircleKm, IpInfo, isIpAddress, lookupIp, measureEdge, median, ownConnection } from '../lib/network';
+import { describeCidr, parseCidr, parseIpv4, rangeOf } from '../lib/subnet';
 import { Cwd, cwdForRoute, findCompletion, listDirectory, readFile, resolveDirectory, ShellLine } from '../lib/shell';
 
 export interface TerminalRequest {
@@ -61,6 +63,33 @@ const QUICK_COMMANDS = [
   'fact',
   'sudo hire-me',
 ];
+
+/** One address, the way ip and whois print it. */
+function describeIp(info: IpInfo, own: boolean): ShellLine[] {
+  const lines: ShellLine[] = [
+    { text: own ? 'Your connection' : info.ip, tone: 'accent' },
+    { text: `  Address   ${info.ip} (${info.ip.includes(':') ? 'IPv6' : 'IPv4'})` },
+  ];
+  if (info.org || info.asn) lines.push({ text: `  Network   ${[info.asn && `AS${info.asn}`, info.org].filter(Boolean).join(' ')}` });
+  const place = describePlace(info);
+  if (place) lines.push({ text: `  Place     ${place}` });
+  if (info.timezone) {
+    let local = '';
+    try {
+      local = `, ${new Intl.DateTimeFormat('en-GB', { timeZone: info.timezone, hour: '2-digit', minute: '2-digit' }).format(new Date())} there`;
+    } catch {
+      // An unknown zone just goes without the time
+    }
+    lines.push({ text: `  Timezone  ${info.timezone}${local}` });
+  }
+  if (place) lines.push({ text: '  The place is where the network registered the address, not where the person is.', tone: 'muted' });
+  lines.push({ text: `  ${info.source.label}, ${info.source.url}`, tone: 'muted' });
+  return lines;
+}
+
+const fmtMs = (n: number) => `${n < 10 ? n.toFixed(1) : Math.round(n)} ms`;
+
+const NO_EDGE: ShellLine[] = [{ text: 'No edge server answered. This works on the live site, not on a local copy.', tone: 'warn' }];
 
 const THEME_IDS = Object.keys(THEMES);
 
@@ -461,6 +490,92 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
       if (cmd === 'squawk') {
         const { text, ok } = describeSquawk(arg);
         pushEntry(trimmed, [{ text, tone: ok ? 'normal' : 'warn' }], currentCwd);
+        return;
+      }
+
+      if (cmd === 'ip' || cmd === 'ifconfig') {
+        pushEntry(trimmed, [{ text: 'Looking up your address...', tone: 'muted' }], currentCwd);
+        ownConnection()
+          .then((info) => describeIp(info, true))
+          .catch((): ShellLine[] => [{ text: `${cmd}: couldn’t reach a lookup service. An ad blocker may be stopping it.`, tone: 'warn' }])
+          .then((lines) => pushEntry(undefined, lines, currentCwd));
+        return;
+      }
+
+      if (cmd === 'whois') {
+        if (!isIpAddress(arg)) {
+          pushEntry(trimmed, [{ text: `${arg ? `whois: "${arg}" isn’t an IP address. ` : ''}Usage: whois <ip>, for example whois 1.1.1.1`, tone: 'warn' }], currentCwd);
+          return;
+        }
+        const v4 = parseIpv4(arg);
+        const special = v4 === null ? null : rangeOf(v4);
+        if (special) {
+          pushEntry(trimmed, [{ text: `${arg} is ${special}. It doesn’t belong to anyone on the public internet.`, tone: 'normal' }], currentCwd);
+          return;
+        }
+        pushEntry(trimmed, [{ text: `Looking up ${arg}...`, tone: 'muted' }], currentCwd);
+        lookupIp(arg)
+          .then((info) => describeIp(info, false))
+          .catch((): ShellLine[] => [{ text: `whois: no lookup service answered for ${arg}.`, tone: 'warn' }])
+          .then((lines) => pushEntry(undefined, lines, currentCwd));
+        return;
+      }
+
+      if (cmd === 'ping') {
+        pushEntry(trimmed, [{ text: `PING ${window.location.host}: 5 requests for a file the edge keeps`, tone: 'muted' }], currentCwd);
+        measureEdge()
+          .then((trip): ShellLine[] => {
+            if (!trip) return NO_EDGE;
+            const edge = findEdge(trip.code);
+            return [
+              { text: `Reply from Fastly edge ${trip.code}${edge ? ` (${edge.name})` : ''}`, tone: 'accent' },
+              ...trip.samples.map((t, i) => ({ text: `  seq=${i + 1} time=${fmtMs(t)}` })),
+              { text: `--- min ${fmtMs(Math.min(...trip.samples))} / median ${fmtMs(median(trip.samples))} / max ${fmtMs(Math.max(...trip.samples))}` },
+              { text: 'Browsers can’t send real ICMP pings, so these are HTTP requests with the edge’s own work taken out.', tone: 'muted' },
+            ];
+          })
+          .catch((): ShellLine[] => [{ text: 'ping: the request failed. Are you offline?', tone: 'warn' }])
+          .then((lines) => pushEntry(undefined, lines, currentCwd));
+        return;
+      }
+
+      if (cmd === 'traceroute' || cmd === 'tracert') {
+        pushEntry(trimmed, [{ text: `traceroute to ${window.location.host}, the hops a browser can see`, tone: 'muted' }], currentCwd);
+        Promise.all([measureEdge(), ownConnection().catch(() => null), visitorPlace().catch(() => null)])
+          .then(([trip, network, place]): ShellLine[] => {
+            if (!trip) return NO_EDGE;
+            const edge = findEdge(trip.code);
+            const from = place?.source ? place : null;
+            const distance = edge && from ? greatCircleKm(from, edge) : null;
+            const you = [from?.name, network && [network.asn && `AS${network.asn}`, network.org].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+            return [
+              { text: ` 1  you             ${you || 'your device'}` },
+              { text: ' 2  * * *           your provider’s routers, which only a real traceroute can see', tone: 'muted' },
+              {
+                text: ` 3  Fastly ${trip.code.padEnd(9)}  ${[edge?.name, distance !== null && `${Math.round(distance).toLocaleString('en')} km`, `${fmtMs(median(trip.samples))} round trip`].filter(Boolean).join(', ')}`,
+                tone: 'accent',
+              },
+              {
+                text: ` 4  GitHub Pages    ${trip.hit ? 'not needed: the edge already had the file' : 'asked by the edge, which didn’t have the file yet'}`,
+              },
+              ...(distance !== null ? [{ text: `Light in fibre needs at least ${fmtMs(fibreRoundTripMs(distance))} for that distance and back.`, tone: 'muted' as const }] : []),
+              { text: `Edge locations from ${EDGE_SOURCE.label}, ${EDGE_SOURCE.url}`, tone: 'muted' },
+            ];
+          })
+          .catch((): ShellLine[] => [{ text: 'traceroute: the request failed. Are you offline?', tone: 'warn' }])
+          .then((lines) => pushEntry(undefined, lines, currentCwd));
+        return;
+      }
+
+      if (cmd === 'ipcalc' || cmd === 'subnet') {
+        const cidr = parseCidr(arg);
+        pushEntry(
+          trimmed,
+          cidr
+            ? describeCidr(cidr).map(([label, value]) => ({ text: `${label.padEnd(10)} ${value}`, tone: label === 'Network' ? ('accent' as const) : ('normal' as const) }))
+            : [{ text: 'Usage: ipcalc <address>/<prefix>, for example ipcalc 10.0.4.77/26 or ipcalc 192.168.1.9 255.255.255.0', tone: 'warn' }],
+          currentCwd
+        );
         return;
       }
 

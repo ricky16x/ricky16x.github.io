@@ -10,7 +10,7 @@ export interface ThemeMeta {
 
 export const THEMES: Record<ThemeId, ThemeMeta> = {
   day: { id: 'day', label: 'Day', description: 'Bright and crisp', base: '#eaf1fb', ink: '#131b3a' },
-  night: { id: 'night', label: 'Night', description: 'Deep indigo, glowing lines', base: '#0f1334', ink: '#f3f5ff' },
+  night: { id: 'night', label: 'Night', description: 'Warm charcoal, amber instruments', base: '#100d0a', ink: '#f7efe4' },
   monsoon: { id: 'monsoon', label: 'Monsoon', description: 'Rain-soaked teal', base: '#05312f', ink: '#edfffb' },
   marigold: { id: 'marigold', label: 'Marigold', description: 'Festival yellow and plum', base: '#ffdc5e', ink: '#35104a' },
 };
@@ -612,6 +612,11 @@ export const TERMINAL_COMMANDS = [
   { command: 'weather <city>', description: 'Live weather anywhere (near you if left blank)' },
   { command: 'radio <text>', description: 'Spell something in the radio alphabet' },
   { command: 'squawk <code>', description: 'Look up a transponder code (e.g. squawk 7600)' },
+  { command: 'ip', description: 'Your IP address, network and where it seems to be' },
+  { command: 'whois <ip>', description: 'Who an IP address belongs to (e.g. whois 1.1.1.1)' },
+  { command: 'ping', description: 'Round trips to the edge server sending you this site' },
+  { command: 'traceroute', description: 'The route this page took to reach you' },
+  { command: 'ipcalc <cidr>', description: 'Work out a subnet (e.g. ipcalc 10.0.4.77/26)' },
   { command: 'theme <name>', description: 'Switch theme: day | night | monsoon | marigold' },
   { command: 'sudo hire-me', description: 'Run hiring readiness check' },
   { command: 'copy', description: 'Copy contact card to clipboard' },

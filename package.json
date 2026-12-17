@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "airports": "node scripts/build-airports.mjs",
-    "contributions": "node scripts/build-contributions.mjs"
+    "contributions": "node scripts/build-contributions.mjs",
+    "edges": "node scripts/build-edges.mjs",
+    "world": "node scripts/build-world.mjs"
   },
   "repository": {
     "type": "git",

@@ -296,7 +296,7 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
             <p className="mb-3 text-sm text-secondary">
               {airportPlace(round.airport)}. {live === null ? 'Real runways, practice wind.' : 'Real runways, and the wind there right now.'}
             </p>
-            <p className="rounded-xl bg-[#14172b] px-4 py-3 font-mono font-semibold break-words text-[#ffd640] sm:text-lg">{round.report}</p>
+            <p className="board rounded-xl px-4 py-3 font-mono font-semibold break-words text-[#ffd640] sm:text-lg">{round.report}</p>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
               {difficulty.seconds && answer === null && (
                 <div key={round.report} className="countdown h-full bg-line" style={{ animationDuration: `${difficulty.seconds}s` }} />

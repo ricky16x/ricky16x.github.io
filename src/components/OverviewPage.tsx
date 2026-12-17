@@ -3,6 +3,7 @@ import { ArrowRight, Check, Copy, FileText, Gamepad2, Terminal } from 'lucide-re
 import { ACHIEVEMENTS, EXPERIENCES, getEmail, LineColor, PROFILE, PROJECTS } from '../data/portfolio';
 import { GAMES } from '../data/aviation';
 import { GitHubIcon, LinkedInIcon } from './Icons';
+import { EdgeRoute } from './EdgeRoute';
 import { LiveWeather } from './LiveWeather';
 import { LineMap } from './LineMap';
 import { RouteLink } from './RouteLink';
@@ -174,6 +175,8 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
           </RouteLink>
         </div>
       </section>
+
+      <EdgeRoute onOpenTerminal={onOpenTerminal} />
 
       <section className="mt-16">
         <h2 className="text-3xl">Waiting for a build?</h2>
