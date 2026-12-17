@@ -133,7 +133,13 @@ const Steps: React.FC<{ steps: ProjectArchitectureStep[] }> = ({ steps }) => (
   </ol>
 );
 
-const SmallWorkList: React.FC<{ title: string; intro: string; items: SmallWork[]; line: string }> = ({ title, intro, items, line }) => (
+const SmallWorkList: React.FC<{ title: string; intro: string; items: SmallWork[]; line: string; children?: React.ReactNode }> = ({
+  title,
+  intro,
+  items,
+  line,
+  children,
+}) => (
   <section className={`line-${line} mt-14`}>
     <h2 className="text-3xl">{title}</h2>
     <p className="mt-1 text-secondary">{intro}</p>
@@ -155,6 +161,7 @@ const SmallWorkList: React.FC<{ title: string; intro: string; items: SmallWork[]
         </li>
       ))}
     </ul>
+    {children}
   </section>
 );
 
@@ -329,7 +336,11 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       )}
       {category === 'All' && (
         <>
-          <SmallWorkList title="Open source" intro="Changes I’ve sent to other people’s projects." items={OPEN_SOURCE} line="green" />
+          <SmallWorkList title="Open source" intro="Changes I’ve sent to other people’s projects." items={OPEN_SOURCE} line="green">
+            <RouteLink to={{ page: 'open-source' }} onNavigate={onNavigate} className="btn mt-5">
+              All my issues and pull requests <ArrowRight className="arrow h-4 w-4" />
+            </RouteLink>
+          </SmallWorkList>
           <SmallWorkList title="Systems coursework" intro="Operating Systems assignments at IIIT Delhi." items={COURSEWORK} line="violet" />
         </>
       )}

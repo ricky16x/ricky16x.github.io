@@ -93,6 +93,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         },
       },
       {
+        id: 'nav-open-source',
+        label: 'Open source',
+        subtitle: 'My issues and pull requests on GitHub',
+        group: 'Pages',
+        icon: <ArrowRight className="h-4 w-4 text-secondary" />,
+        action: () => {
+          onNavigate({ page: 'open-source' });
+          onClose();
+        },
+      },
+      {
         id: 'nav-research',
         label: 'Experience',
         subtitle: 'Vibrant Biosolutions & Network Security Lab',

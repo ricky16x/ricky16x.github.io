@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "airports": "node scripts/build-airports.mjs"
+    "airports": "node scripts/build-airports.mjs",
+    "contributions": "node scripts/build-contributions.mjs"
   },
   "repository": {
     "type": "git",

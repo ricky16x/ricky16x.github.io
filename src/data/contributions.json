@@ -1,0 +1,185 @@
+{
+  "saved": "2026-12-17",
+  "items": [
+    {
+      "kind": "pull request",
+      "status": "open",
+      "title": "Add rule for indiatimes.com (#297)",
+      "repo": "ClearURLs/Rules",
+      "number": 358,
+      "url": "https://github.com/ClearURLs/Rules/pull/358",
+      "opened": "2026-12-17T03:28:19Z",
+      "comments": 0
+    },
+    {
+      "kind": "pull request",
+      "status": "open",
+      "title": "[#1993] Restart WAL streaming when the receiver was killed",
+      "repo": "pgmoneta/pgmoneta",
+      "number": 1995,
+      "url": "https://github.com/pgmoneta/pgmoneta/pull/1995",
+      "opened": "2026-12-16T14:21:39Z",
+      "comments": 2
+    },
+    {
+      "kind": "issue",
+      "status": "open",
+      "title": "WAL streaming never restarts after the WAL receiver process is killed",
+      "repo": "pgmoneta/pgmoneta",
+      "number": 1993,
+      "url": "https://github.com/pgmoneta/pgmoneta/issues/1993",
+      "opened": "2026-12-16T13:14:18Z",
+      "comments": 2
+    },
+    {
+      "kind": "pull request",
+      "status": "closed",
+      "title": "Fix Pair/Connect timeouts, AutoConnect behavior, and notification flaps",
+      "repo": "blueman-project/blueman",
+      "number": 3531,
+      "url": "https://github.com/blueman-project/blueman/pull/3531",
+      "opened": "2026-11-27T08:56:12Z",
+      "comments": 2
+    },
+    {
+      "kind": "pull request",
+      "status": "open",
+      "title": "fix AppImage GUI startup on glibc 2.39 systems",
+      "repo": "bleachbit/bleachbit",
+      "number": 2575,
+      "url": "https://github.com/bleachbit/bleachbit/pull/2575",
+      "opened": "2026-11-26T16:19:58Z",
+      "comments": 10
+    },
+    {
+      "kind": "issue",
+      "status": "closed",
+      "title": "[Ente Photos] Portrait Videos being compressed (not by size, by dimensions) on Android",
+      "repo": "ente/ente",
+      "number": 5845,
+      "url": "https://github.com/ente/ente/issues/5845",
+      "opened": "2025-05-08T09:29:34Z",
+      "comments": 1
+    },
+    {
+      "kind": "issue",
+      "status": "open",
+      "title": "Does not clean few URLs",
+      "repo": "ClearURLs/Rules",
+      "number": 297,
+      "url": "https://github.com/ClearURLs/Rules/issues/297",
+      "opened": "2025-05-04T07:23:13Z",
+      "comments": 0
+    },
+    {
+      "kind": "issue",
+      "status": "open",
+      "title": "Allow 'Options' tab when composing e-mail in Roundcube, to select which key to sign with.",
+      "repo": "mailvelope/mailvelope",
+      "number": 877,
+      "url": "https://github.com/mailvelope/mailvelope/issues/877",
+      "opened": "2025-04-05T19:39:46Z",
+      "comments": 1
+    },
+    {
+      "kind": "pull request",
+      "status": "merged",
+      "title": "Update NordVPN to easy",
+      "repo": "jdm-contrib/jdm",
+      "number": 2472,
+      "url": "https://github.com/jdm-contrib/jdm/pull/2472",
+      "opened": "2025-04-05T06:10:11Z",
+      "comments": 2
+    },
+    {
+      "kind": "issue",
+      "status": "closed",
+      "title": "Cannot run kloak on Linux Mint 22 - Could not grab: /dev/input/event2",
+      "repo": "vmonaco/kloak",
+      "number": 77,
+      "url": "https://github.com/vmonaco/kloak/issues/77",
+      "opened": "2024-09-06T12:01:35Z",
+      "comments": 0
+    },
+    {
+      "kind": "issue",
+      "status": "closed",
+      "title": "Missing Video list",
+      "repo": "KevCui/animepahe-dl",
+      "number": 63,
+      "url": "https://github.com/KevCui/animepahe-dl/issues/63",
+      "opened": "2022-05-09T08:16:08Z",
+      "comments": 2
+    },
+    {
+      "kind": "issue",
+      "status": "closed",
+      "title": "Bug: Cannot run any command.",
+      "repo": "nathom/streamrip",
+      "number": 105,
+      "url": "https://github.com/nathom/streamrip/issues/105",
+      "opened": "2021-06-25T05:33:57Z",
+      "comments": 10
+    },
+    {
+      "kind": "pull request",
+      "status": "merged",
+      "title": "NordVPN has multi factor authentication.",
+      "repo": "techlore/VPN-reviews",
+      "number": 38,
+      "url": "https://github.com/techlore/VPN-reviews/pull/38",
+      "opened": "2021-05-09T10:01:35Z",
+      "comments": 0
+    },
+    {
+      "kind": "pull request",
+      "status": "merged",
+      "title": "Added NordVPN, Surfshark, ProtonVPN. Edited edX.",
+      "repo": "jdm-contrib/jdm",
+      "number": 793,
+      "url": "https://github.com/jdm-contrib/jdm/pull/793",
+      "opened": "2021-04-24T07:13:00Z",
+      "comments": 1
+    },
+    {
+      "kind": "pull request",
+      "status": "merged",
+      "title": "Added Windscribe",
+      "repo": "jdm-contrib/jdm",
+      "number": 792,
+      "url": "https://github.com/jdm-contrib/jdm/pull/792",
+      "opened": "2021-04-23T15:51:31Z",
+      "comments": 0
+    },
+    {
+      "kind": "issue",
+      "status": "closed",
+      "title": "Read timed out (IO::TimeoutError)",
+      "repo": "iv-org/invidious",
+      "number": 2038,
+      "url": "https://github.com/iv-org/invidious/issues/2038",
+      "opened": "2021-04-23T11:49:54Z",
+      "comments": 2
+    },
+    {
+      "kind": "pull request",
+      "status": "merged",
+      "title": "Add funimation.com",
+      "repo": "jdm-contrib/jdm",
+      "number": 790,
+      "url": "https://github.com/jdm-contrib/jdm/pull/790",
+      "opened": "2021-04-21T04:00:00Z",
+      "comments": 1
+    },
+    {
+      "kind": "pull request",
+      "status": "closed",
+      "title": "Create LICENSE",
+      "repo": "NamelessDevelopers/EliminaBot",
+      "number": 1,
+      "url": "https://github.com/NamelessDevelopers/EliminaBot/pull/1",
+      "opened": "2021-04-15T14:06:44Z",
+      "comments": 0
+    }
+  ]
+}

@@ -8,9 +8,10 @@ import {
   THEMES,
 } from '../data/portfolio';
 import { GAMES, LOGBOOK } from '../data/aviation';
+import saved from '../data/contributions.json';
 import { RouteState } from './browser';
 
-export type Cwd = '~' | 'projects' | 'experience' | 'about' | 'hangar' | `projects/${string}`;
+export type Cwd = '~' | 'projects' | 'open-source' | 'experience' | 'about' | 'hangar' | `projects/${string}`;
 export type Tone = 'normal' | 'accent' | 'muted' | 'success' | 'warn';
 export interface ShellLine {
   text: string;
@@ -20,8 +21,7 @@ export interface ShellLine {
 /** The shell's directory is always the page being viewed. */
 export function cwdForRoute(route: RouteState): Cwd {
   if (route.page === 'projects') return route.projectId ? `projects/${route.projectId}` : 'projects';
-  if (route.page === 'experience' || route.page === 'about' || route.page === 'hangar') return route.page;
-  return '~';
+  return route.page === 'overview' || route.page === 'not-found' ? '~' : route.page;
 }
 
 const aboutLines = (): ShellLine[] => [
@@ -37,6 +37,14 @@ const achievementLines = (): ShellLine[] =>
 export function filesIn(cwd: Cwd): Record<string, ShellLine[]> {
   if (cwd === '~') return { 'about.txt': aboutLines() };
   if (cwd === 'about') return { 'skills.txt': skillLines(), 'achievements.txt': achievementLines() };
+  if (cwd === 'open-source') {
+    return {
+      'contributions.txt': [
+        { text: `As of ${saved.saved}`, tone: 'muted' },
+        ...saved.items.map((c) => ({ text: `${c.status.padEnd(7)} ${c.repo}#${c.number}  ${c.title}` })),
+      ],
+    };
+  }
   if (cwd === 'hangar') {
     return {
       'logbook.txt': LOGBOOK.flatMap((e) => [
@@ -74,7 +82,7 @@ export function filesIn(cwd: Cwd): Record<string, ShellLine[]> {
 
 export function listDirectory(cwd: Cwd): string[] {
   const files = Object.keys(filesIn(cwd));
-  if (cwd === '~') return ['projects/', 'experience/', 'about/', 'hangar/', ...files, 'RounakDeyResume.pdf'];
+  if (cwd === '~') return ['projects/', 'open-source/', 'experience/', 'about/', 'hangar/', ...files, 'RounakDeyResume.pdf'];
   if (cwd === 'projects') return PROJECTS.map((p) => `${p.id}/`);
   if (cwd === 'about') return [...files, 'RounakDeyResume.pdf'];
   return files;
@@ -100,6 +108,7 @@ export function resolveDirectory(cwd: Cwd, rawArg: string): RouteState | null {
   const path = arg.replace(/^~?\/*/, '');
   if (!path || path === 'home' || path === 'overview') return { page: 'overview' };
   if (path === 'projects' || path === 'project') return { page: 'projects' };
+  if (path === 'open-source' || path === 'opensource') return { page: 'open-source' };
   if (path === 'experience' || path === 'research') return { page: 'experience' };
   if (path === 'about' || path === 'skills' || path === 'resume') return { page: 'about' };
   if (path === 'hangar' || path === 'games') return { page: 'hangar' };
@@ -121,7 +130,7 @@ export function findCompletion(cwd: Cwd, rawInput: string): string | null {
     sudo: ['hire-me'],
     cd: [
       ...(cwd.startsWith('projects') ? ids : []),
-      'overview', 'projects', 'experience', 'about', 'hangar', '..',
+      'overview', 'projects', 'open-source', 'experience', 'about', 'hangar', '..',
       ...ids.map((id) => `projects/${id}`),
     ],
     cat: Object.keys(filesIn(cwd)),

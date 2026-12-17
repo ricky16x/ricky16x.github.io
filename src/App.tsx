@@ -3,6 +3,7 @@ import { ArrowUp, Check, TriangleAlert } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { OverviewPage } from './components/OverviewPage';
 import { ProjectsSection } from './components/ProjectsSection';
+import { OpenSourcePage } from './components/OpenSourcePage';
 import { ExperienceSection } from './components/ExperienceSection';
 import { SkillsAndAchievements } from './components/SkillsAndAchievements';
 import { NotFoundPage } from './components/NotFoundPage';
@@ -39,6 +40,7 @@ function getInitialTheme(): ThemeId {
 
 function getLineForRoute(route: RouteState): LineColor {
   if (route.page === 'projects') return PROJECTS.find((p) => p.id === route.projectId)?.line ?? 'blue';
+  if (route.page === 'open-source') return 'violet';
   if (route.page === 'experience') return 'green';
   if (route.page === 'about') return 'orange';
   if (route.page === 'hangar') return 'yellow';
@@ -204,6 +206,7 @@ export function App() {
               onOpenTerminal={handleOpenTerminal}
             />
           )}
+          {route.page === 'open-source' && <OpenSourcePage />}
           {route.page === 'experience' && <ExperienceSection />}
           {route.page === 'about' && <SkillsAndAchievements onNavigate={handleNavigate} />}
           {route.page === 'hangar' && (

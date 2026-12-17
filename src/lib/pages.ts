@@ -46,6 +46,13 @@ export function describePage(route: RouteState): PageInfo {
       image: DEFAULT_IMAGE,
     };
   }
+  if (route.page === 'open-source') {
+    return {
+      title: 'Open Source — Rounak Dey',
+      description: 'Every issue and pull request Rounak Dey has opened on other people’s projects, live from GitHub.',
+      image: DEFAULT_IMAGE,
+    };
+  }
   if (route.page === 'hangar') {
     const game = GAMES.find((g) => g.id === route.game);
     return {
@@ -66,6 +73,7 @@ export function describePage(route: RouteState): PageInfo {
 export const STATIC_ROUTES: RouteState[] = [
   { page: 'projects' },
   ...PROJECTS.map((p) => ({ page: 'projects' as const, projectId: p.id })),
+  { page: 'open-source' },
   { page: 'experience' },
   { page: 'about' },
   { page: 'hangar' },

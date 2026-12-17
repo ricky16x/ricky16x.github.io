@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Briefcase, Check, FileText, FolderGit2, Home, Palette, Search, Terminal, TowerControl, User } from 'lucide-react';
+import { Briefcase, Check, FileText, FolderGit2, GitPullRequest, Home, Palette, Search, Terminal, TowerControl, User } from 'lucide-react';
 import { LineColor, PROFILE, THEMES, ThemeId } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
 import { Logo } from './Logo';
@@ -17,6 +17,7 @@ interface NavbarProps {
 const NAV: { label: string; short: string; route: RouteState; line: LineColor; icon: typeof Home }[] = [
   { label: 'Home', short: 'Home', route: { page: 'overview' }, line: 'home', icon: Home },
   { label: 'Projects', short: 'Projects', route: { page: 'projects' }, line: 'blue', icon: FolderGit2 },
+  { label: 'Open source', short: 'Source', route: { page: 'open-source' }, line: 'violet', icon: GitPullRequest },
   { label: 'Experience', short: 'Work', route: { page: 'experience' }, line: 'green', icon: Briefcase },
   { label: 'About', short: 'About', route: { page: 'about' }, line: 'orange', icon: User },
   { label: 'Hangar', short: 'Hangar', route: { page: 'hangar' }, line: 'yellow', icon: TowerControl },
@@ -124,16 +125,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           </RouteLink>
 
           {/* Navigation as a route: the current page is the filled stop. */}
-          <nav className="relative hidden h-full grid-cols-5 lg:grid" aria-label="Main">
+          <nav className="relative hidden h-full grid-cols-6 lg:grid" aria-label="Main">
             <span
               aria-hidden="true"
-              className="absolute right-[10%] bottom-4 left-[10%] h-1 rounded-full bg-strong opacity-60"
+              className="absolute right-[8.333%] bottom-4 left-[8.333%] h-1 rounded-full bg-strong opacity-60"
             />
             {activeIdx >= 0 && (
               <span
                 aria-hidden="true"
                 className={`line-${NAV[activeIdx].line} absolute bottom-3 z-10 h-3 w-9 -translate-x-1/2 rounded-full border-2 border-ground bg-line transition-[left,background-color] duration-500 ease-[cubic-bezier(0.5,0,0.1,1)]`}
-                style={{ left: `${(activeIdx + 0.5) * 20}%` }}
+                style={{ left: `${((activeIdx + 0.5) / NAV.length) * 100}%` }}
               />
             )}
             {NAV.map((item, idx) => (
@@ -142,7 +143,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 to={item.route}
                 onNavigate={onNavigate}
                 aria-current={idx === activeIdx ? 'page' : undefined}
-                className={`line-${item.line} group relative flex w-28 flex-col whitespace-nowrap xl:w-33 items-center pt-4 text-[0.95rem] font-bold transition-colors ${
+                className={`line-${item.line} group relative flex w-24 flex-col whitespace-nowrap xl:w-28 items-center pt-4 text-[0.95rem] font-bold transition-colors ${
                   idx === activeIdx ? 'text-primary' : 'text-secondary hover:text-primary'
                 }`}
               >
@@ -191,7 +192,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       <nav
         aria-label="Main"
-        className="surface-card fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="surface-card fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t-2 pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {NAV.map((item, idx) => {
           const active = idx === activeIdx;
@@ -206,7 +207,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 active ? 'accent-text' : 'text-secondary'
               }`}
             >
-              <span className={`rounded-full px-3.5 py-1 transition-colors ${active ? 'accent-bg' : ''}`}>
+              <span className={`rounded-full px-3 py-1 transition-colors ${active ? 'accent-bg' : ''}`}>
                 <Icon className="h-5 w-5" />
               </span>
               {item.short}

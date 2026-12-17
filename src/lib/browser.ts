@@ -7,6 +7,7 @@ export type RouteState =
   /** `section` is the job to open at. */
   | { page: 'experience'; section?: string }
   | { page: 'about' }
+  | { page: 'open-source' }
   /** `live` opens Wind Check with the wind blowing now. */
   | { page: 'hangar'; game?: GameId; live?: true }
   | { page: 'not-found'; path: string };
@@ -49,6 +50,10 @@ export function parseRoute(raw: string): RouteState {
     return { page: 'about' };
   }
 
+  if (normalized === '/open-source') {
+    return { page: 'open-source' };
+  }
+
   if (normalized === '/hangar') {
     return { page: 'hangar' };
   }
@@ -77,6 +82,7 @@ export function buildUrl(route: RouteState): string {
   if (route.page === 'overview') return '/';
   if (route.page === 'experience') return route.section ? `/experience/#${route.section}` : '/experience/';
   if (route.page === 'about') return '/about/';
+  if (route.page === 'open-source') return '/open-source/';
   if (route.page === 'hangar') return route.game ? `/hangar/${route.game}/${route.live ? '?wind=live' : ''}` : '/hangar/';
   if (route.page === 'projects') {
     const base = route.projectId ? `/projects/${route.projectId}/` : '/projects/';

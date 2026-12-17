@@ -616,7 +616,7 @@ export const TERMINAL_COMMANDS = [
   { command: 'sudo hire-me', description: 'Run hiring readiness check' },
   { command: 'copy', description: 'Copy contact card to clipboard' },
   { command: 'meow', description: 'Meet the portfolio cat' },
-  { command: 'cd <page>', description: 'Navigate: overview | projects | experience | about | hangar' },
+  { command: 'cd <page>', description: 'Navigate: overview | projects | open-source | experience | about | hangar' },
   { command: 'ls', description: 'List portfolio routes & files' },
   { command: 'cat <file>', description: 'Read a file listed by ls' },
   { command: 'pwd', description: 'Print simulated working directory' },

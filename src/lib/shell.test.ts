@@ -4,7 +4,7 @@ import { parseRoute } from './browser';
 import { executeVerdisCommand } from './engines';
 import { Cwd, cwdForRoute, filesIn, findCompletion, listDirectory, readFile, resolveDirectory } from './shell';
 
-const ALL_DIRS: Cwd[] = ['~', 'projects', 'experience', 'about', 'hangar', ...PROJECTS.map((p) => `projects/${p.id}` as const)];
+const ALL_DIRS: Cwd[] = ['~', 'projects', 'open-source', 'experience', 'about', 'hangar', ...PROJECTS.map((p) => `projects/${p.id}` as const)];
 
 describe('shell', () => {
   it('can cat every file that ls shows', () => {
