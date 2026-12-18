@@ -21,7 +21,7 @@ export function isThemeId(value: string | null): value is ThemeId {
   return value !== null && Object.hasOwn(THEMES, value);
 }
 
-export type LineColor = 'home' | 'red' | 'blue' | 'green' | 'violet' | 'orange' | 'yellow';
+export type LineColor = 'home' | 'red' | 'blue' | 'green' | 'violet' | 'orange' | 'yellow' | 'teal';
 
 // Assembled at runtime to avoid plain-text scraping in static HTML
 const EMAIL_PARTS = ['rounak23449', 'iiitd.ac.in'] as const;
@@ -82,11 +82,13 @@ export interface Project {
   metrics: ProjectMetric[];
   architecture: ProjectArchitectureStep[];
   github: string;
+  /** Where it runs live, and what to call that link. */
   demo?: string;
+  demoLabel?: string;
   startDate: string;
   endDate: string;
   notes: string;
-  category: 'Distributed Systems' | 'Systems & Storage' | 'Security & Networking' | 'OOP & Simulation';
+  category: 'Distributed Systems' | 'Systems & Storage' | 'Security & Networking' | 'Web Apps' | 'OOP & Simulation';
 }
 
 export const PROJECTS: Project[] = [
@@ -279,6 +281,56 @@ export const PROJECTS: Project[] = [
     category: 'Security & Networking',
   },
   {
+    id: 'four-by-six',
+    line: 'teal',
+    name: 'Four by Six',
+    tagline: 'Portrait Photo Cropper That Runs in Your Browser',
+    summary: 'Turns any photo, even a sideways HEIC, into a 4:6 portrait JPEG under 2 MB. Nothing is uploaded.',
+    description:
+      'Drop in a photo and get a 4:6 portrait, ready to print or send. It crops the photo, keeps it under 2 MB and downloads it, all inside the browser, so the photo never leaves your device.',
+    stack: ['TypeScript', 'Vite', 'CSS', 'Web Worker', 'WebAssembly', 'Vitest', 'GitHub Actions'],
+    features: [
+      'Finds the real format from the file’s bytes, not its name',
+      'Opens HEIC in any browser: the decoder loads in a Web Worker, and only when the browser can’t do it',
+      'Turns a sideways photo once, by letting the decoder do it. Applying the EXIF tag as well could turn it twice',
+      'Shrinks large photos to 4096 px in the worker, then shuts it down to free the memory',
+      'Lowers quality first and pixels last, and always stays under 2 MB',
+      'Drag, pinch, zoom, rotate and keyboard controls',
+      '39 unit tests, and 21 test files checked in Chromium, Firefox and WebKit',
+    ],
+    metrics: [
+      { label: 'Output', value: '< 2 MB', detail: 'JPEG, up to 1200 × 1800' },
+      { label: 'Uploads', value: '0', detail: 'It all runs in the browser' },
+      { label: 'Large Photo', value: '5–7 s', detail: '13 MB, 48 MP sideways HEIC on my computer' },
+      { label: 'Unit Tests', value: '39', detail: 'Plus checks in 3 browsers' },
+    ],
+    architecture: [
+      {
+        title: '1. Identify',
+        detail: 'The first bytes say what the file really is. Names and types are often wrong for HEIC.',
+      },
+      {
+        title: '2. Decode',
+        detail: 'The browser’s own decoder goes first. If it can’t open a HEIC, a Web Worker loads libheif, compiled to WebAssembly.',
+      },
+      {
+        title: '3. Crop',
+        detail: 'It takes the largest 4:6 area and keeps more of the top of tall photos, where heads usually are. It doesn’t look for faces, so you can move it.',
+      },
+      {
+        title: '4. Compress',
+        detail: 'Quality drops step by step until the file is under 2 MB. Pixels are only reduced if that isn’t enough.',
+      },
+    ],
+    github: 'https://github.com/ricky16x/portrait-crop',
+    demo: 'https://ricky16x.github.io/portrait-crop/',
+    demoLabel: 'Open the app',
+    startDate: '2026',
+    endDate: '2026',
+    notes: 'Live on GitHub Pages, with no backend and no UI framework.',
+    category: 'Web Apps',
+  },
+  {
     id: 'pesky-birds',
     line: 'orange',
     name: 'Pesky Birds',
@@ -363,6 +415,7 @@ export const PROJECTS: Project[] = [
     ],
     github: 'https://github.com/ricky16x/samosa-game',
     demo: 'https://delhi-exe.vercel.app',
+    demoLabel: 'Play it',
     startDate: '2026',
     endDate: '2026',
     notes: 'Playable in the browser on phones and laptops.',

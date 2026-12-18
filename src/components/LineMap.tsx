@@ -39,6 +39,12 @@ const MAP: Record<string, MapLine> = {
     label: { x: 48, y: 222, anchor: 'start' },
     seconds: 10,
   },
+  'four-by-six': {
+    path: 'M700 345 H505 L450 290 H430',
+    stops: [[700, 345, 'BYTES'], [632, 345, 'DECOD'], [564, 345, 'CROPP'], [482, 322, 'SQEEZ', -1]],
+    label: { x: 712, y: 317, anchor: 'end' },
+    seconds: 9,
+  },
   'pesky-birds': {
     path: 'M60 480 H210 L355 335 V290',
     stops: [[60, 480, 'BIRDS'], [150, 480, 'BOXXD'], [290, 400, 'LEVEL', 14]],
@@ -230,7 +236,7 @@ export const LineMap: React.FC<{ onNavigate: (route: RouteState) => void }> = ({
           <span aria-hidden="true" className="rail h-14 w-2 shrink-0 transition-colors" />
           <div className="min-w-0">
             <p className="font-extrabold">
-              {active ? active.tagline : tech ? `${matches.length} of ${PROJECTS.length} projects use ${tech}` : 'Six projects, all inbound'}
+              {active ? active.tagline : tech ? `${matches.length} of ${PROJECTS.length} projects use ${tech}` : 'Seven projects, all inbound'}
             </p>
             <p className="text-sm text-secondary">
               {active

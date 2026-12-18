@@ -136,25 +136,6 @@ export async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-export async function sha256Hex(
-  input: string
-): Promise<{ hex: string; isRealSha256: boolean }> {
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const bytes = new TextEncoder().encode(input);
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    const hex = Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-    return { hex, isRealSha256: true };
-  }
-  let h1 = 0x811c9dc5;
-  for (let i = 0; i < input.length; i++) {
-    h1 ^= input.charCodeAt(i);
-    h1 = Math.imul(h1, 0x01000193);
-  }
-  return { hex: (h1 >>> 0).toString(16).padStart(8, '0'), isRealSha256: false };
-}
-
 export async function encryptAesGcmFrame(
   plaintext: string,
   room: string

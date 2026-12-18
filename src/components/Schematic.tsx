@@ -223,6 +223,41 @@ const CipherChat: React.FC = () => {
   );
 };
 
+const FourBySix: React.FC = () => {
+  const top = 'M40 92H350';
+  const worker = 'M156 92L206 152H262L312 92';
+  const out = 'M406 134V212L392 226H40';
+  return (
+    <>
+      <Track d={top} />
+      <Track d={worker} />
+      <Track d={out} />
+      <Late>
+        <Traveller path={`${top}H406V212L392 226H40`} seconds={9} />
+        <Traveller path="M40 92H156L206 152H262L312 92H406V212L392 226H40" seconds={9} begin={-4.5} />
+        {/* A wide photo, and the 4:6 piece that is kept */}
+        <rect x="350" y="50" width="112" height="84" rx="4" fill={PAPER} stroke={SOFT} strokeWidth="2.2" strokeDasharray="5 5" />
+        <rect x="378" y="50" width="56" height="84" rx="3" fill="var(--line)" fillOpacity="0.3" stroke={INK} strokeWidth="2.6" />
+        <circle cx="419" cy="68" r="6" fill="var(--l-yellow)" />
+        <path d="M380 132V112L396 92L410 109L418 101L432 116V132Z" fill="var(--line)" />
+        <Origin x={40} y={92} />
+        <Fix x={108} y={92} />
+        <Fix x={234} y={92} />
+        <Fix x={234} y={152} />
+        <Fix x={292} y={226} />
+        <Origin x={40} y={226} />
+        <Label x={28} y={66} text="Photo" anchor="start" />
+        <Label x={108} y={124} text="First bytes" />
+        <Label x={234} y={66} text="Browser decoder" />
+        <Label x={234} y={184} text="HEIC worker" />
+        <Label x={406} y={36} text="4:6" />
+        <Label x={292} y={258} text="Compress" note="pixels go last" />
+        <Label x={28} y={258} text="Under 2 MB" note="never uploaded" anchor="start" />
+      </Late>
+    </>
+  );
+};
+
 const PeskyBirds: React.FC = () => {
   const flight = 'M78 168C150 40 270 20 356 176';
   const block = (x: number, y: number, w: number, h: number, kind: 'wood' | 'ice' | 'rock') => (
@@ -410,6 +445,11 @@ const SCHEMATICS: Record<string, { Drawing: React.FC; label: string }> = {
     Drawing: CipherChat,
     label:
       'A client agrees a key with the server using X25519 and HKDF. The server holds a separate key for each room and relays encrypted messages to everyone in it. Each message has a kind, a length and an encrypted part.',
+  },
+  'four-by-six': {
+    Drawing: FourBySix,
+    label:
+      'A photo is identified by its first bytes and opened by the browser’s decoder, or by a worker if it is a HEIC the browser can’t read. It is cropped to 4:6, compressed to under 2 MB and downloaded.',
   },
   'pesky-birds': {
     Drawing: PeskyBirds,

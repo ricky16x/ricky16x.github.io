@@ -6,10 +6,10 @@ import { Schematic } from './Schematic';
 import { RouteLink } from './RouteLink';
 import { RouteState } from '../lib/browser';
 
-// The demos load with the first project page that has one
+// Each demo loads with the project page that shows it
 const demos = () => import('./Playgrounds');
-const TickrPlayground = lazy(() => demos().then((m) => ({ default: m.TickrPlayground })));
-const DeferraPlayground = lazy(() => demos().then((m) => ({ default: m.DeferraPlayground })));
+const TickrPlayground = lazy(() => import('./TickrPlayground').then((m) => ({ default: m.TickrPlayground })));
+const DeferraPlayground = lazy(() => import('./DeferraPlayground').then((m) => ({ default: m.DeferraPlayground })));
 const VerdisPlayground = lazy(() => demos().then((m) => ({ default: m.VerdisPlayground })));
 const CipherChatPlayground = lazy(() => demos().then((m) => ({ default: m.CipherChatPlayground })));
 
@@ -24,13 +24,13 @@ const CATEGORIES: string[] = ['All', ...new Set(PROJECTS.map((p) => p.category))
 
 const PLAYGROUNDS: Record<string, { title: string; hint: string; Component: React.FC }> = {
   tickr: {
-    title: 'Try the matching engine',
-    hint: 'Place an order and watch it fill against the book, or wait in line for a better price.',
+    title: 'Trade on a live market',
+    hint: 'Sweep the book, wait in line, or crash the engine and watch it rebuild every order.',
     Component: TickrPlayground,
   },
   deferra: {
-    title: 'Try a loan application',
-    hint: 'Move the sliders to see the credit decision and the exact instalments.',
+    title: 'Take out a loan',
+    hint: 'See what each of the 15 rules thinks, then follow the loan and its ledger to the last rupee.',
     Component: DeferraPlayground,
   },
   'verdis-go': {
@@ -49,7 +49,7 @@ const years = (p: Project) => (p.startDate === p.endDate ? p.startDate : `${p.st
 
 const stepName = (title: string) => title.replace(/^\d+\.\s*/, '');
 
-const FEATURED = ['tickr', 'deferra', 'verdis-go', 'cipherchat'];
+const FEATURED = ['tickr', 'deferra', 'verdis-go', 'cipherchat', 'four-by-six'];
 
 /** A main project: a wide panel in its own colour. Every other one is mirrored. */
 const FeaturedProject: React.FC<{ project: Project; mirrored: boolean; onNavigate: (r: RouteState) => void }> = ({
@@ -71,8 +71,13 @@ const FeaturedProject: React.FC<{ project: Project; mirrored: boolean; onNavigat
         <span className="text-secondary">{project.metrics[HEADLINE[project.id]].label}</span>
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        <RouteLink to={{ page: 'projects', projectId: project.id }} onNavigate={onNavigate} className="btn btn-primary">
-          Explore and try it <ArrowRight className="arrow h-4 w-4" />
+        {project.demo && (
+          <a href={project.demo} target="_blank" rel="noreferrer" className="btn btn-primary">
+            <ExternalLink className="h-4 w-4" /> {project.demoLabel}
+          </a>
+        )}
+        <RouteLink to={{ page: 'projects', projectId: project.id }} onNavigate={onNavigate} className={`btn ${project.demo ? '' : 'btn-primary'}`}>
+          {project.demo ? 'How it works' : 'Explore and try it'} <ArrowRight className="arrow h-4 w-4" />
         </RouteLink>
         <a href={project.github} target="_blank" rel="noreferrer" aria-label={`${project.name} code on GitHub`} className="btn">
           <GitHubIcon /> Code
@@ -86,7 +91,7 @@ const FeaturedProject: React.FC<{ project: Project; mirrored: boolean; onNavigat
 );
 
 /** The figure that says most about each main project, as an index into its metrics. */
-const HEADLINE: Record<string, number> = { tickr: 2, deferra: 1, 'verdis-go': 0, cipherchat: 2 };
+const HEADLINE: Record<string, number> = { tickr: 2, deferra: 1, 'verdis-go': 0, cipherchat: 2, 'four-by-six': 0 };
 
 const ProjectCard: React.FC<{ project: Project; onNavigate: (r: RouteState) => void }> = ({ project, onNavigate }) => (
   <RouteLink
@@ -193,7 +198,7 @@ const ProjectDetail: React.FC<{ project: Project } & Pick<ProjectsSectionProps, 
             <div className="mt-6 flex flex-wrap gap-2">
               {project.demo && (
                 <a href={project.demo} target="_blank" rel="noreferrer" className="btn btn-primary">
-                  <ExternalLink className="h-4 w-4" /> Play it
+                  <ExternalLink className="h-4 w-4" /> {project.demoLabel}
                 </a>
               )}
               <a href={project.github} target="_blank" rel="noreferrer" className={`btn ${project.demo ? '' : 'btn-primary'}`}>
@@ -304,7 +309,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
     <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <h1 className="text-5xl font-black! sm:text-6xl">Projects</h1>
       <p className="mt-3 max-w-2xl text-lg text-secondary">
-        Four of these have an interactive demo of the core idea, right on the page.
+        Four of these have an interactive demo of the core idea, right on the page. Four by Six and Samosa Run are live.
       </p>
       <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter projects by category">
         {CATEGORIES.map((c) => (

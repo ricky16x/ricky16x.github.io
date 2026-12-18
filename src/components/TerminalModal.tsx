@@ -282,6 +282,7 @@ export const TerminalModal: React.FC<TerminalModalProps> = ({
             { text: match.description, tone: 'normal' },
             { text: `Stack: ${match.stack.join(', ')}`, tone: 'muted' },
             ...match.features.map((f) => ({ text: `  ✓ ${f}`, tone: 'success' as const })),
+            ...(match.demo ? [{ text: `Live: ${match.demo}`, tone: 'accent' as const }] : []),
             { text: `GitHub: ${match.github}`, tone: 'accent' },
           ],
           currentCwd

@@ -7,6 +7,7 @@ import {
   Copy,
   Palette,
   ArrowRight,
+  ExternalLink,
   TowerControl,
   X,
 } from 'lucide-react';
@@ -84,7 +85,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       {
         id: 'nav-projects',
         label: 'Projects',
-        subtitle: 'All six, with interactive demos',
+        subtitle: 'All seven, with interactive demos',
         group: 'Pages',
         icon: <ArrowRight className="h-4 w-4 text-secondary" />,
         action: () => {
@@ -173,6 +174,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         icon: <FolderGit2 className={`line-${project.line} h-4 w-4 accent-text`} />,
         action: () => {
           onNavigate({ page: 'projects', projectId: project.id });
+          onClose();
+        },
+      })),
+      ...PROJECTS.filter((p) => p.demo).map((project) => ({
+        id: `proj-live-${project.id}`,
+        label: `${project.demoLabel}: ${project.name}`,
+        subtitle: new URL(project.demo!).host,
+        group: 'Projects',
+        icon: <ExternalLink className={`line-${project.line} h-4 w-4 accent-text`} />,
+        action: () => {
+          window.open(project.demo, '_blank', 'noopener,noreferrer');
           onClose();
         },
       })),

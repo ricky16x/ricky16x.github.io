@@ -43,6 +43,7 @@
     --l-violet: #8b45f7;  --t-violet: #6a27d4;
     --l-orange: #ff8412;  --t-orange: #a14600;
     --l-yellow: #f2bd00;  --t-yellow: #775800;
+    --l-teal: #0aa39a;    --t-teal: #07655f;
   }
 
   [data-theme="marigold"] {
@@ -72,6 +73,7 @@
     --l-violet: #b088ff;  --t-violet: #c3a5ff;
     --l-orange: #ffa03c;  --t-orange: #ffb05c;
     --l-yellow: #ffd640;  --t-yellow: #ffdc5c;
+    --l-teal: #3fdcd4;    --t-teal: #6ce8e1;
   }
 
   /* Amber cockpit: warm charcoal, lit like instruments at night. Amber is the home line,
@@ -96,6 +98,7 @@
     --l-violet: #b28cff;  --t-violet: #c7a9ff;
     --l-orange: #ff6c3a;  --t-orange: #ff9468;
     --l-yellow: #f4e04d;  --t-yellow: #f6e77d;
+    --l-teal: #2fc4c0;    --t-teal: #69dcd8;
     --board: #0b0907;
     --flap-ink: #ffbd4a;
     --flap-top: #2a231c;
@@ -123,6 +126,7 @@
   .line-violet { --line: var(--l-violet); --accent: var(--t-violet); }
   .line-orange { --line: var(--l-orange); --accent: var(--t-orange); }
   .line-yellow { --line: var(--l-yellow); --accent: var(--t-yellow); }
+  .line-teal { --line: var(--l-teal); --accent: var(--t-teal); }
   :root, [class*="line-"] {
     --accent-contrast: var(--on-line);
     --accent-soft: color-mix(in srgb, var(--line) 9%, var(--bg-surface));

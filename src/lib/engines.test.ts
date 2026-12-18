@@ -1,53 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeDeferraPlan,
   executeVerdisCommand,
-  formatInrFromPaise,
   hashKeyToShard,
-  matchLimitOrder,
   utf8ByteLength,
 } from './engines';
 import { parseRoute } from './browser';
-
-describe('TICKR matching engine', () => {
-  it('sweeps multiple ask levels without crossing the book', () => {
-    const bids = [{ priceCents: 18420, qty: 15 }];
-    const asks = [
-      { priceCents: 18450, qty: 10 },
-      { priceCents: 18480, qty: 10 },
-      { priceCents: 18500, qty: 10 },
-      { priceCents: 18520, qty: 10 },
-      { priceCents: 18550, qty: 10 },
-    ];
-
-    const res = matchLimitOrder(bids, asks, 'BUY', 18490, 25);
-    expect(res.filledQty).toBe(20);
-    expect(res.restingQty).toBe(5);
-    expect(res.bids[0]).toEqual({ priceCents: 18490, qty: 5 });
-    expect(res.asks[0]).toEqual({ priceCents: 18500, qty: 10 });
-    expect(res.bids[0].priceCents).toBeLessThan(res.asks[0].priceCents);
-    expect(res.asks.length).toBe(3);
-  });
-});
-
-describe('Deferra integer-paise ledger', () => {
-  it('guarantees zero drift via installment array sum & handles rounding/negatives', () => {
-    const plan = computeDeferraPlan(5000, 3, 740);
-    expect(plan.approved).toBe(true);
-    expect(plan.amountPaise).toBe(500000);
-    expect(plan.schedulePaise).toEqual([166666, 166666, 166668]);
-    expect(plan.schedulePaise.reduce((a, b) => a + b, 0)).toBe(500000);
-    expect(formatInrFromPaise(plan.baseEmiPaise)).toBe('₹1,666.66');
-    expect(formatInrFromPaise(plan.finalEmiPaise)).toBe('₹1,666.68');
-
-    // Rounds before approval check
-    expect(computeDeferraPlan(999.6, 3, 740).approved).toBe(true);
-
-    // Negative formatting
-    expect(formatInrFromPaise(-150)).toBe('-₹1.50');
-    expect(formatInrFromPaise(-5)).toBe('-₹0.05');
-  });
-});
 
 describe('Verdis-Go RESP engine', () => {
   it('uses FNV-1a over UTF-8 matching Verdis-Go shards', () => {

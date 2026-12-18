@@ -24,6 +24,18 @@ export function useSeen(ref: RefObject<Element | null>): boolean {
   return seen;
 }
 
+/** True while any of the element is on screen. */
+export function useOnScreen(ref: RefObject<Element | null>): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => setOn(entry.isIntersecting));
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [ref]);
+  return on;
+}
+
 // Counted, so overlapping dialogs can close in any order without leaving the page stuck.
 let scrollLocks = 0;
 

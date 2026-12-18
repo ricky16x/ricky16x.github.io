@@ -28,7 +28,7 @@ export function describePage(route: RouteState): PageInfo {
     }
     return {
       title: 'Projects — Rounak Dey',
-      description: 'A trading platform, a payments ledger, a Redis-compatible data store and three more, with interactive demos.',
+      description: 'A trading platform, a payments ledger, a Redis-compatible data store and four more, with interactive demos.',
       image: DEFAULT_IMAGE,
     };
   }

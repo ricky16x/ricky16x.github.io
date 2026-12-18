@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ArrowRight, Check, Copy, FileText, Gamepad2, Route, Terminal } from 'lucide-react';
+import { ArrowRight, Check, Copy, Crop, FileText, Gamepad2, Route, Terminal } from 'lucide-react';
 import { ACHIEVEMENTS, EXPERIENCES, getEmail, LineColor, PROFILE, PROJECTS } from '../data/portfolio';
 import { GAMES } from '../data/aviation';
 import { GitHubIcon, LinkedInIcon } from './Icons';
@@ -21,6 +21,7 @@ const [internship, research] = EXPERIENCES;
 const [leetcode, jeeMain] = ACHIEVEMENTS;
 const verdis = PROJECTS.find((p) => p.id === 'verdis-go')!;
 const deferra = PROJECTS.find((p) => p.id === 'deferra')!;
+const fourBySix = PROJECTS.find((p) => p.id === 'four-by-six')!;
 
 const BOARD: { flap: string; title: string; detail: string; line: LineColor; to: RouteState }[] = [
   {
@@ -184,6 +185,9 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
             <RouteLink to={{ page: 'hangar' }} onNavigate={onNavigate} className="inline-flex items-center gap-2 py-1 hover:text-accent">
               <Gamepad2 className="h-4 w-4" /> Play a game
             </RouteLink>
+            <a href={fourBySix.demo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 py-1 hover:text-accent">
+              <Crop className="h-4 w-4" /> Crop a portrait
+            </a>
           </div>
           <LiveWeather onNavigate={onNavigate} />
         </div>
