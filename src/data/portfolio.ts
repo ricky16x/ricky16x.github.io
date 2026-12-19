@@ -430,20 +430,18 @@ export interface SmallWork {
   url: string;
 }
 
-/** Changes sent to projects other people run. */
-export const OPEN_SOURCE: SmallWork[] = [
+/** Changes sent to projects other people run. Their status and link are read live from GitHub, never written here. */
+export const OPEN_SOURCE: { name: string; detail: string; repo: string }[] = [
   {
     name: 'BleachBit',
     detail:
       'The Linux AppImage would not open on Ubuntu 24.04 and Mint 22. My fix rebuilds it on a compatible base, shows the real error, and tests that the window opens.',
-    status: 'Pull request open',
-    url: 'https://github.com/bleachbit/bleachbit/pull/2575',
+    repo: 'bleachbit/bleachbit',
   },
   {
     name: 'JustDeleteMe',
     detail: 'Added and corrected account-deletion instructions in a public directory, including the NordVPN, Surfshark and ProtonVPN entries.',
-    status: '4 pull requests merged',
-    url: 'https://github.com/jdm-contrib/jdm/pulls?q=is%3Apr+author%3Aricky16x+is%3Amerged',
+    repo: 'jdm-contrib/jdm',
   },
 ];
 

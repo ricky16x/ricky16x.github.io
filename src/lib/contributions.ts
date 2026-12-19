@@ -77,6 +77,21 @@ export function fetchContributions(): Promise<Contribution[]> {
   return reply;
 }
 
+/** How my pull requests to one project stand, and where to see them. With no list, or none in it, it claims nothing. */
+export function pullRequestsTo(repo: string, items: Contribution[] | null): { status: string; url: string } {
+  const pulls = (items ?? []).filter((c) => c.repo === repo && c.kind === 'pull request');
+  const url = pulls.length === 1 ? pulls[0].url : `https://github.com/${repo}/pulls?q=${encodeURIComponent(`is:pr author:${USER}`)}`;
+  const count = (status: Status) => pulls.filter((c) => c.status === status).length;
+  // Closed ones are only worth a mention when there is nothing else
+  const counts = (['merged', 'open', 'closed'] as const)
+    .map((status) => ({ status, n: count(status) }))
+    .filter(({ status, n }, _, all) => n > 0 && (status !== 'closed' || all[0].n + all[1].n === 0));
+  if (counts.length === 0) return { status: 'See on GitHub', url };
+  const [first, ...rest] = counts;
+  const lead = first.n === 1 ? 'Pull request' : `${first.n} pull requests`;
+  return { status: [`${lead} ${first.status}`, ...rest.map(({ status, n }) => `${n} ${status}`)].join(', '), url };
+}
+
 /** Every year from the first to the last, oldest first. Quiet years are kept, with nothing in them. */
 export function byYear(items: Contribution[]): { year: number; items: Contribution[] }[] {
   if (items.length === 0) return [];

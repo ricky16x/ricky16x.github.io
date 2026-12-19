@@ -1,10 +1,11 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, Gamepad2, Terminal } from 'lucide-react';
 import { GitHubIcon } from './Icons';
 import { COURSEWORK, OPEN_SOURCE, Project, ProjectArchitectureStep, PROJECTS, SmallWork } from '../data/portfolio';
 import { Schematic } from './Schematic';
 import { RouteLink } from './RouteLink';
 import { RouteState } from '../lib/browser';
+import { Contribution, fetchContributions, pullRequestsTo } from '../lib/contributions';
 
 // Each demo loads with the project page that shows it
 const demos = () => import('./Playgrounds');
@@ -169,6 +170,35 @@ const SmallWorkList: React.FC<{ title: string; intro: string; items: SmallWork[]
     {children}
   </section>
 );
+
+/** Shows a status only once GitHub has given it. Until then, or if it doesn't answer, each row is just a link. */
+const OpenSourceList: React.FC<Pick<ProjectsSectionProps, 'onNavigate'>> = ({ onNavigate }) => {
+  const [live, setLive] = useState<Contribution[] | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchContributions()
+      .then((items) => {
+        if (!cancelled) setLive(items);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <SmallWorkList
+      title="Open source"
+      intro="Changes I’ve sent to other people’s projects."
+      items={OPEN_SOURCE.map(({ name, detail, repo }) => ({ name, detail, ...pullRequestsTo(repo, live) }))}
+      line="green"
+    >
+      <RouteLink to={{ page: 'open-source' }} onNavigate={onNavigate} className="btn mt-5">
+        All my issues and pull requests <ArrowRight className="arrow h-4 w-4" />
+      </RouteLink>
+    </SmallWorkList>
+  );
+};
 
 const ProjectDetail: React.FC<{ project: Project } & Pick<ProjectsSectionProps, 'onNavigate' | 'onOpenTerminal'>> = ({
   project,
@@ -341,11 +371,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
       )}
       {category === 'All' && (
         <>
-          <SmallWorkList title="Open source" intro="Changes I’ve sent to other people’s projects." items={OPEN_SOURCE} line="green">
-            <RouteLink to={{ page: 'open-source' }} onNavigate={onNavigate} className="btn mt-5">
-              All my issues and pull requests <ArrowRight className="arrow h-4 w-4" />
-            </RouteLink>
-          </SmallWorkList>
+          <OpenSourceList onNavigate={onNavigate} />
           <SmallWorkList title="Systems coursework" intro="Operating Systems assignments at IIIT Delhi." items={COURSEWORK} line="violet" />
         </>
       )}

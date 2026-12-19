@@ -1,5 +1,5 @@
 {
-  "saved": "2026-12-17",
+  "saved": "2026-12-19",
   "items": [
     {
       "kind": "pull request",
@@ -19,7 +19,7 @@
       "number": 1995,
       "url": "https://github.com/pgmoneta/pgmoneta/pull/1995",
       "opened": "2026-12-16T14:21:39Z",
-      "comments": 2
+      "comments": 6
     },
     {
       "kind": "issue",
@@ -43,7 +43,7 @@
     },
     {
       "kind": "pull request",
-      "status": "open",
+      "status": "merged",
       "title": "fix AppImage GUI startup on glibc 2.39 systems",
       "repo": "bleachbit/bleachbit",
       "number": 2575,

@@ -20,7 +20,7 @@ Live weather on the home page, in Wind Check and in the terminal comes from [Ope
 
 Wind Check uses the real runways of about 4,200 airports, from [OurAirports](https://ourairports.com/data/) (public domain). `npm run airports` rebuilds `src/data/airports.json`.
 
-The Open source page lists issues and pull requests opened on other people’s projects, read live from GitHub’s public search (`src/lib/contributions.ts`). If GitHub doesn’t answer, it shows the list saved in `src/data/contributions.json`; `npm run contributions` saves a new one.
+The Open source page lists issues and pull requests opened on other people’s projects, read live from GitHub’s public search (`src/lib/contributions.ts`). If GitHub doesn’t answer, it shows the list saved in `src/data/contributions.json`; `npm run contributions` saves a new one. The Open source rows on the Projects page read their status from the same search, and show a plain GitHub link if it doesn’t answer.
 
 ## Local Preview
 

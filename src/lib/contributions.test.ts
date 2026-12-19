@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import saved from '../data/contributions.json';
-import { byYear, Contribution, HIDDEN, parseContributions } from './contributions';
+import { byYear, Contribution, HIDDEN, parseContributions, pullRequestsTo } from './contributions';
 
 const entry = (over: object = {}) => ({
   html_url: 'https://github.com/a/b/issues/1',
@@ -42,6 +42,20 @@ describe('contributions', () => {
   it('leaves out hidden entries', () => {
     const [url] = HIDDEN;
     expect(parseContributions({ items: [entry(), entry({ html_url: url })] })).toHaveLength(1);
+  });
+
+  it('sums up the pull requests to one project, and claims nothing without a list', () => {
+    const pr = (status: string, over: object = {}) => ({ kind: 'pull request', repo: 'a/b', url: 'https://github.com/a/b/pull/1', status, ...over }) as Contribution;
+    expect(pullRequestsTo('a/b', [pr('merged'), pr('open', { repo: 'c/d' }), pr('open', { kind: 'issue' })])).toEqual({
+      status: 'Pull request merged',
+      url: 'https://github.com/a/b/pull/1',
+    });
+    expect(pullRequestsTo('a/b', [pr('open'), pr('merged'), pr('merged'), pr('closed')]).status).toBe('2 pull requests merged, 1 open');
+    expect(pullRequestsTo('a/b', [pr('closed')]).status).toBe('Pull request closed');
+    expect(pullRequestsTo('a/b', null)).toEqual({
+      status: 'See on GitHub',
+      url: 'https://github.com/a/b/pulls?q=is%3Apr%20author%3Aricky16x',
+    });
   });
 
   it('keeps years with nothing in them', () => {
