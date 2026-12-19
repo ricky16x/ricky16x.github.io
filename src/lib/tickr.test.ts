@@ -93,6 +93,16 @@ describe('TICKR demo', () => {
     expect(sim.yourTrades.length).toBeGreaterThan(20);
   });
 
+  it('keeps running when a stop takes every quote', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      let sim = reduce(newSim(seed), { type: 'scenario', scenario: 'MARKET_CRASH' });
+      sim = { ...sim, holding: { ...sim.holding, shares: 2000, cost: 2000 * STOCK.base } };
+      sim = reduce(sim, { type: 'order', draft: { side: 'SELL', orderType: 'STOP_MARKET', qty: 2000, price: STOCK.base - 1500 } });
+      sim = times(reduce(sim, { type: 'shock', bps: -500 }), 1);
+      expect(sim.last).toMatchObject({ status: 'CANCELLED', reason: 'insufficient liquidity' });
+    }
+  });
+
   it('checks an order before sending it', () => {
     const sim = newSim(5);
     const send = (qty: number, price: number, side: 'BUY' | 'SELL' = 'BUY') =>

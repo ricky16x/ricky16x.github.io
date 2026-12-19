@@ -411,7 +411,8 @@ function otherTraders(sim: Sim): Sim {
   if (far) next = dispatch(next, { type: 'CANCEL', id: far.id }).sim;
   if (theirs.length < 8 && random(market) < 0.6) {
     const side: Side = random(market) < 0.5 ? 'BUY' : 'SELL';
-    const best = side === 'BUY' ? e.synBids[0].price : e.synAsks[0].price;
+    // A large order can take every quote until the next tick
+    const best = (side === 'BUY' ? e.synBids : e.synAsks)[0]?.price ?? toTick(market.price);
     const away = Math.floor(random(market) * 3) * STOCK.tick;
     const n = next.nextOrder;
     next = dispatch(
