@@ -1,6 +1,46 @@
 {
-  "saved": "2026-12-19",
+  "saved": "2026-12-21",
   "items": [
+    {
+      "kind": "pull request",
+      "status": "open",
+      "title": "fix: stop losing run history and finished clients, and correct CLI errors",
+      "repo": "kalil0321/reverse-api-engineer",
+      "number": 219,
+      "url": "https://github.com/kalil0321/reverse-api-engineer/pull/219",
+      "opened": "2026-12-20T15:12:06Z",
+      "comments": 1
+    },
+    {
+      "kind": "issue",
+      "status": "open",
+      "title": "Run history and finished clients can be lost, plus several CLI bugs",
+      "repo": "kalil0321/reverse-api-engineer",
+      "number": 218,
+      "url": "https://github.com/kalil0321/reverse-api-engineer/issues/218",
+      "opened": "2026-12-20T15:12:03Z",
+      "comments": 0
+    },
+    {
+      "kind": "pull request",
+      "status": "open",
+      "title": "[#2060] Use 64-bit values in pgmoneta_restore_size_increment",
+      "repo": "pgmoneta/pgmoneta",
+      "number": 2061,
+      "url": "https://github.com/pgmoneta/pgmoneta/pull/2061",
+      "opened": "2026-12-20T13:23:55Z",
+      "comments": 0
+    },
+    {
+      "kind": "issue",
+      "status": "open",
+      "title": "pgmoneta_restore_size_increment is wrong for sizes over 2 GB",
+      "repo": "pgmoneta/pgmoneta",
+      "number": 2060,
+      "url": "https://github.com/pgmoneta/pgmoneta/issues/2060",
+      "opened": "2026-12-20T13:22:04Z",
+      "comments": 0
+    },
     {
       "kind": "pull request",
       "status": "open",
@@ -19,7 +59,7 @@
       "number": 1995,
       "url": "https://github.com/pgmoneta/pgmoneta/pull/1995",
       "opened": "2026-12-16T14:21:39Z",
-      "comments": 6
+      "comments": 8
     },
     {
       "kind": "issue",

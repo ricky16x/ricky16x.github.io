@@ -3,7 +3,7 @@
 /* Exposes the theme variables as real Tailwind colours, so variants such as
    hover:text-primary and hover:border-accent work. */
 @theme inline {
-  --font-sans: 'Overpass Variable', system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --color-ground: var(--bg-base);
   --color-surface: var(--bg-surface);
@@ -100,10 +100,6 @@
     --l-yellow: #f4e04d;  --t-yellow: #f6e77d;
     --l-teal: #2fc4c0;    --t-teal: #69dcd8;
     --board: #0b0907;
-    --flap-ink: #ffbd4a;
-    --flap-top: #2a231c;
-    --flap-gap: #070605;
-    --flap-bottom: #221c16;
   }
 
   [data-theme="monsoon"] {
@@ -142,7 +138,8 @@
 
   h1, h2, h3 {
     font-weight: 800;
-    letter-spacing: -0.022em;
+    letter-spacing: -0.015em;
+    word-spacing: 0.06em;
     text-wrap: balance;
   }
 
@@ -261,17 +258,8 @@
     .data-strip > :nth-child(n + 3) { border-top: 1px solid var(--border-subtle); }
   }
 
-  /* Split-flap board keeps its own colours in every theme. */
+  /* The dark board keeps its own colours in every theme. */
   .board { background: var(--board, #14172b); color: #f5f6ff; }
-  .flap {
-    display: inline-block;
-    width: 1.28ch;
-    margin-right: 1px;
-    text-align: center;
-    border-radius: 3px;
-    color: var(--flap-ink, #ffd640);
-    background: linear-gradient(var(--flap-top, #2c3154) 0 49%, var(--flap-gap, #0c0e1d) 49% 52%, var(--flap-bottom, #252a49) 52%);
-  }
 
   .ticket {
     --notch: 0.7rem;
@@ -324,6 +312,39 @@
 /* The logo's facet slides in under the R on hover */
 .logo-facet { transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 a:hover > svg .logo-facet { transform: translate(-2.5px, 2.5px); }
+
+/* The home page is a cockpit, so it uses the typeface Airbus had made for theirs. */
+.cockpit { font-family: 'B612', system-ui, sans-serif; }
+.cockpit .font-mono { font-family: 'B612 Mono', ui-monospace, monospace; }
+
+/* Instruments keep their own colours in every theme. */
+.deck {
+  --bg-surface: #0b0d12; --border-subtle: rgb(255 255 255 / 0.4); --text-primary: #ffffff; --text-secondary: #c3ccd8;
+  --line: #ffd640; --accent: #ffd640; --accent-contrast: #14110a; --good-text: #5df08f;
+}
+.deck-screen { background: #05070b; color: #fff; border-radius: 0.8rem; box-shadow: 0 0 0 9px #20262e, 0 0 0 10.5px #59636f, 0 5px 14px 8px rgb(0 0 0 / 0.35); }
+.overhead { background: #171b22; }
+.annunciator { border-radius: 0.4rem; padding: 0.4rem 0.5rem; background: #05070b; box-shadow: inset 0 0 0 1.5px #3a424e; }
+.instrument-panel, .pedestal { --screw: radial-gradient(circle, #2a323b 0 2px, #7b8794 2.6px 5px, #333c46 5.6px 6.5px, transparent 7px); background: var(--screw) 14px 14px / 100% 260px repeat-y, var(--screw) calc(100% + 14px) 14px / 100% 260px repeat-y, linear-gradient(#465260, #37414c); background-size: 28px 260px; background-position: 6px 6px, calc(100% - 6px) 6px, 0 0; }
+.instrument-panel { background-size: 28px 260px, 28px 260px, auto; }
+.pedestal { background-size: 28px 130px, 28px 130px, auto; }
+.glareshield { color: #fff; background: linear-gradient(#0c0e12, #232931 14%, #2d353f 80%, #14181d); box-shadow: 0 10px 18px -6px rgb(0 0 0 / 0.6); position: relative; z-index: 1; }
+.fcu-window { display: block; min-width: 5.2rem; border-radius: 0.3rem; padding: 0.3rem 0.6rem 0.2rem; background: #0a0906; box-shadow: inset 0 0 0 1.5px #59636f; color: #ffb84a; font-family: 'B612 Mono', ui-monospace, monospace; font-size: 1.3rem; font-weight: 700; text-align: center; white-space: nowrap; }
+.fcu-step, .korry { background: #11151a; color: #fff; box-shadow: inset 0 0 0 1.5px #59636f; border-radius: 0.4rem; transition: background-color 0.15s ease; }
+.fcu-step { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; }
+.fcu-step[aria-disabled="true"] { opacity: 0.4; }
+:is(.fcu-step, .korry):hover { background: #2c343d; }
+.knob { width: 2.9rem; height: 2.9rem; border-radius: 99px; background: linear-gradient(#fff, #fff) 50% 4px / 3px 13px no-repeat, radial-gradient(circle, #4d5864 0 45%, #2a313a 47% 62%, #11151a 64%); box-shadow: 0 0 0 1.5px #6d7885; transition: transform 0.25s ease-out; }
+.korry { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; min-width: 3.6rem; min-height: 3.2rem; padding: 0.45rem 0.7rem; font-size: 0.85rem; font-weight: 700; line-height: 1.15; }
+.korry-light { width: 1.7rem; height: 0.32rem; border-radius: 1px; background: #38414b; }
+[aria-pressed="true"] > .korry-light { background: #5df08f; box-shadow: 0 0 8px #5df08f; }
+
+/* Open source drawings */
+.fig-grow { transform-box: fill-box; transform-origin: left; animation: grow-x 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.fig-draw { stroke-dasharray: 1; animation: draw 0.9s ease-out 0.4s backwards; }
+.fig-late { animation: fade 0.6s ease-out 0.5s backwards; }
+.timeline-dot circle { transform-box: fill-box; transform-origin: center; transition: transform 0.15s ease-out; }
+.timeline-dot:is(:hover, :focus-visible) circle { transform: scale(1.35); }
 
 /* Captain Kernel */
 @keyframes captain-enter { from { transform: translateY(105%) rotate(7deg); } }
@@ -426,3 +447,9 @@ a:hover > svg .logo-facet { transform: translate(-2.5px, 2.5px); }
 }
 
 * { scrollbar-color: var(--border-strong) transparent; }
+
+/* The pedestal at the end of every page */
+.module { border-radius: 0.8rem; padding: 1.5rem; background: #2a323b; box-shadow: inset 0 0 0 1.5px #59636f, 0 3px 10px rgb(0 0 0 / 0.3); }
+.radio-window { display: block; min-width: 0; border-radius: 0.35rem; padding: 0.75rem 0.9rem; background: #0a0906; box-shadow: inset 0 0 0 1.5px #59636f; color: #ffb84a; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 600; font-size: clamp(0.8rem, 3.5vw, 1.4rem); overflow-wrap: anywhere; }
+.radio-window:hover { text-decoration: underline; }
+.thrust-lever { transition: transform 0.7s cubic-bezier(0.3, 0, 0.2, 1); }

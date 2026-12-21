@@ -445,6 +445,64 @@ export const OPEN_SOURCE: { name: string; detail: string; repo: string }[] = [
   },
 ];
 
+/** Fixes worth reading about on the Open source page. The status of each is read live, never written here. */
+export const FIXES: { pull: string; issue: string; figure: 'glibc' | 'receiver' | 'sizes' | 'history'; reporter: 'me' | 'someone else'; about: string; broken: string; fix: string }[] = [
+  {
+    pull: 'https://github.com/bleachbit/bleachbit/pull/2575',
+    issue: 'https://github.com/bleachbit/bleachbit/issues/2568',
+    figure: 'glibc',
+    reporter: 'someone else',
+    about: 'System cleaner for Windows and Linux',
+    broken: 'The Linux AppImage would not open its window on Ubuntu 24.04 or Mint 22, and the error it gave blamed the wrong thing.',
+    fix: 'Built it on Ubuntu 24.04, so its libraries load there. It now shows the real error, and the build fails if the window can’t open.',
+  },
+  {
+    pull: 'https://github.com/pgmoneta/pgmoneta/pull/1995',
+    issue: 'https://github.com/pgmoneta/pgmoneta/issues/1993',
+    figure: 'receiver',
+    reporter: 'me',
+    about: 'Backup and restore for PostgreSQL',
+    broken: 'If the process receiving the write-ahead log was killed, it never restarted. The status still said it was streaming while the database’s disk filled up.',
+    fix: 'Clears the dead process’s ID, so the next timer run starts a new receiver. A new test kills the receiver and waits for it to come back.',
+  },
+  {
+    pull: 'https://github.com/pgmoneta/pgmoneta/pull/2061',
+    issue: 'https://github.com/pgmoneta/pgmoneta/issues/2060',
+    figure: 'sizes',
+    reporter: 'me',
+    about: 'Backup and restore for PostgreSQL',
+    broken: 'A backup size metric went negative, or to zero, above 2 GB. A 64-bit size was being written as a 32-bit number.',
+    fix: 'Writes signed 64-bit values. Signed, because the difference is negative when a backup shrinks.',
+  },
+  {
+    pull: 'https://github.com/kalil0321/reverse-api-engineer/pull/219',
+    issue: 'https://github.com/kalil0321/reverse-api-engineer/issues/218',
+    figure: 'history',
+    reporter: 'me',
+    about: 'Turns a website into a typed API client',
+    broken: 'A damaged history file was silently overwritten, two sessions could erase each other’s runs, and a failed follow-up threw away finished work.',
+    fix: 'Sets the damaged file aside, merges what other sessions saved, and keeps the last finished result. Each fix has a regression test.',
+  },
+];
+
+/** What each project is, for the open source timeline. A project missing here just shows its owner. */
+export const REPO_NOTES: Record<string, string> = {
+  'bleachbit/bleachbit': 'System cleaner for Windows and Linux',
+  'pgmoneta/pgmoneta': 'Backup and restore for PostgreSQL',
+  'kalil0321/reverse-api-engineer': 'Turns a website into a typed API client',
+  'ClearURLs/Rules': 'Rules that strip tracking from links',
+  'blueman-project/blueman': 'Bluetooth manager for Linux',
+  'ente/ente': 'End-to-end encrypted cloud',
+  'mailvelope/mailvelope': 'OpenPGP encryption for webmail',
+  'jdm-contrib/jdm': 'Direct links to delete your accounts',
+  'vmonaco/kloak': 'Hides the way you type',
+  'KevCui/animepahe-dl': 'Command-line video downloader',
+  'nathom/streamrip': 'Scriptable music downloader',
+  'techlore/VPN-reviews': 'Community-driven VPN reviews',
+  'iv-org/invidious': 'Alternative front end to YouTube',
+  'NamelessDevelopers/EliminaBot': 'Discord bot that tidies up after bots',
+};
+
 /** Operating Systems course assignments. */
 export const COURSEWORK: SmallWork[] = [
   {

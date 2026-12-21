@@ -71,7 +71,7 @@ function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | nul
   ctx.fillStyle = '#f5f6ff';
   for (let x = 24; x < 124; x += 20) ctx.fillRect(THRESHOLD[0] + x, THRESHOLD[1] - 1, 11, 2);
   for (let y = -7; y < 8; y += 4) ctx.fillRect(THRESHOLD[0] + 4, THRESHOLD[1] + y, 12, 2);
-  ctx.font = '700 13px "Overpass Variable", sans-serif';
+  ctx.font = '700 13px "Archivo Variable", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd640';
   ctx.fillText('GATE', GATE[0], GATE[1] + GATE_RADIUS + 17);

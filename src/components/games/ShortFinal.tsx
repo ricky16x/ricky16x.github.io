@@ -278,7 +278,7 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
 
   const callout = rolled === null ? heightCallout(s.height) : null;
   if (callout && s.distance < 400) {
-    ctx.font = '900 46px "Overpass Variable", sans-serif';
+    ctx.font = '900 46px "Archivo Variable", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = callout === 'RETARD' ? '#ffd640' : '#fff';
     ctx.fillText(callout, W / 2, 130);

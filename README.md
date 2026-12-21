@@ -4,7 +4,7 @@ Personal portfolio website for Rounak Dey (`ricky16x`), showcasing projects, exp
 
 Live at: [https://ricky16x.github.io](https://ricky16x.github.io)
 
-The site is drawn as a flight chart: each project is a route, and the route colours carry through every page. Colours and themes live in `src/index.css`; content lives in `src/data/portfolio.ts`.
+The home page opens on a cockpit display flying by moonlight from project to project (`src/components/ForwardView.tsx`). The cloud is volumetric, drawn in a WebGL shader (`src/lib/clouds.ts`), with a still picture where WebGL 2 is missing or slow. Each project has a route colour that carries through every page. The home page is set in [B612](https://b612-font.com/), made for Airbus cockpit screens, and the other pages in Archivo. Colours and themes live in `src/index.css`; content lives in `src/data/portfolio.ts`.
 
 The Hangar (`/hangar/`) holds six small aviation games and a logbook of sourced stories that are each about both aircraft and software. Their rules are pure functions in `src/lib/aviation.ts`, `radar.ts` and `baggage.ts`, the stars they award are in `src/lib/stars.ts`, and the facts live in `src/data/aviation.ts`.
 
@@ -20,7 +20,7 @@ Live weather on the home page, in Wind Check and in the terminal comes from [Ope
 
 Wind Check uses the real runways of about 4,200 airports, from [OurAirports](https://ourairports.com/data/) (public domain). `npm run airports` rebuilds `src/data/airports.json`.
 
-The Open source page lists issues and pull requests opened on other people’s projects, read live from GitHub’s public search (`src/lib/contributions.ts`). If GitHub doesn’t answer, it shows the list saved in `src/data/contributions.json`; `npm run contributions` saves a new one. The Open source rows on the Projects page read their status from the same search, and show a plain GitHub link if it doesn’t answer.
+The Open source page lists issues and pull requests opened on other people’s projects, read live from GitHub’s public search (`src/lib/contributions.ts`). If GitHub doesn’t answer, it shows the list saved in `src/data/contributions.json`; `npm run contributions` saves a new one. The write-ups at the top of that page are `FIXES` in `src/data/portfolio.ts`; only their status is live. The Open source rows on the Projects page read their status from the same search, and show a plain GitHub link if it doesn’t answer.
 
 ## Local Preview
 

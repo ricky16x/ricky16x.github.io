@@ -192,11 +192,7 @@ export function App() {
       <main ref={mainRef} id="main" tabIndex={-1} className="flex-1 outline-none">
         <div key={screenKey} className="animate-page-enter">
           {route.page === 'overview' && (
-            <OverviewPage
-              onNavigate={handleNavigate}
-              onOpenTerminal={handleOpenTerminal}
-              onCopy={handleCopy}
-            />
+            <OverviewPage onNavigate={handleNavigate} onOpenTerminal={handleOpenTerminal} onCopy={handleCopy} />
           )}
           {route.page === 'projects' && (
             <ProjectsSection
