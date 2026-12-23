@@ -65,7 +65,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
       <ForwardView onNavigate={onNavigate}>
         {/* Two equal rows, so the horizon always falls between my name and the text */}
         <div className="grid h-full grid-rows-[1fr_1fr]">
-          <h1 className="self-end pt-8 pb-8 text-6xl leading-[0.95] font-black! sm:text-8xl lg:text-[7.4rem]">{PROFILE.name}</h1>
+          <h1 className="self-end pt-8 pb-12 text-6xl lg:pb-8 leading-[0.95] font-black! sm:text-8xl lg:text-[7.4rem]">{PROFILE.name}</h1>
           <div className="pt-12 pb-8 lg:pt-14">
             <p className="max-w-md text-2xl leading-tight font-extrabold text-balance">I build backend systems that stay correct under load.</p>
             <p className="mt-2 mb-5 max-w-md">Previously an intern at {internship.org}.</p>

@@ -105,7 +105,16 @@ export const ForwardView: React.FC<{ onNavigate: (route: RouteState) => void; ch
   const distance = useRef<HTMLSpanElement>(null);
   const fix = useRef<SVGGElement>(null);
   const fixAway = useRef<SVGTextElement>(null);
+  const phoneSpeed = useRef<SVGTextElement>(null);
+  const phoneAltitude = useRef<SVGTextElement>(null);
+  const phoneHeading = useRef<SVGTextElement>(null);
+  const phoneMarker = useRef<HTMLDivElement>(null);
   const stick = useRef({ x: 0, y: 0 });
+  // Phones and tablets can steer by tilting, once asked to
+  const [canTilt] = useState(() => 'DeviceOrientationEvent' in window && window.matchMedia('(pointer: coarse)').matches);
+  const [tilting, setTilting] = useState(false);
+  /** Degrees. A phone held at an angle should bank the view more than a mouse does. */
+  const bankLimit = useRef(3.2);
   const speedNow = useRef(280);
   const flight = useRef<Flight>({ z: 500, roll: 0, pitch: 0, altitude: CRUISE });
   const onScreen = useOnScreen(box);
@@ -145,6 +154,10 @@ export const ForwardView: React.FC<{ onNavigate: (route: RouteState) => void; ch
       // The next project's marker sits on the route ahead and slides as the aircraft turns
       const bearing = (routeX(now.z + next.distance) - routeX(now.z)) / Math.max(next.distance, 60) - routeHeading(now.z);
       fix.current?.setAttribute('transform', `translate(${Math.max(-105, Math.min(105, bearing * 480))} 0)`);
+      if (phoneSpeed.current) phoneSpeed.current.textContent = String(Math.round(speed));
+      if (phoneAltitude.current) phoneAltitude.current.textContent = String(Math.round(now.altitude / 10) * 10);
+      if (phoneHeading.current) phoneHeading.current.textContent = `HDG ${String(Math.round((270 + (Math.atan(routeHeading(now.z)) * 180) / Math.PI + 360) % 360)).padStart(3, '0')}`;
+      phoneMarker.current?.style.setProperty('transform', `translate(-50%, calc(-50% + ${-now.pitch * 11}px)) rotate(${now.roll}deg)`);
       setGate(next.index);
     };
 
@@ -169,7 +182,9 @@ export const ForwardView: React.FC<{ onNavigate: (route: RouteState) => void; ch
       const ease = 1 - Math.exp(-dt * 2.6);
       speedNow.current += (selected.current.knots - speedNow.current) * (1 - Math.exp(-dt * 0.8));
       now.z += SPEED * (speedNow.current / 280) * dt;
-      now.roll += (Math.max(-3.2, Math.min(3.2, routeBank(now.z) + stick.current.x * 2.6)) - now.roll) * ease;
+      // The route's own turns give way to whoever is steering
+      const steer = stick.current.x;
+      now.roll += (Math.max(-bankLimit.current, Math.min(bankLimit.current, routeBank(now.z) * (1 - Math.abs(steer)) + steer * bankLimit.current)) - now.roll) * ease;
       now.pitch += (stick.current.y + Math.sin(time / 1900) * 0.12 - now.pitch) * ease;
       now.altitude += (selected.current.feet + now.pitch * 330 - now.altitude) * (1 - Math.exp(-dt * 0.9));
       draw();
@@ -198,6 +213,36 @@ export const ForwardView: React.FC<{ onNavigate: (route: RouteState) => void; ch
     };
   }, [playing, onScreen, choice]);
 
+  // The phone's tilt becomes the stick: left and right banks, towards and away from you climbs and descends
+  useEffect(() => {
+    if (!tilting) return;
+    bankLimit.current = 8;
+    let level: number | null = null;
+    const onTilt = (e: DeviceOrientationEvent) => {
+      if (e.beta === null || e.gamma === null) return;
+      const sideways = Math.abs(window.screen.orientation?.angle ?? 0) === 90;
+      const [bank, nose] = sideways ? [e.beta * Math.sign(window.screen.orientation.angle), e.gamma] : [e.gamma, e.beta];
+      level ??= nose;
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      stick.current = { x: clamp(bank / 25), y: clamp((level - nose) / 20) };
+    };
+    window.addEventListener('deviceorientation', onTilt);
+    return () => {
+      window.removeEventListener('deviceorientation', onTilt);
+      stick.current = { x: 0, y: 0 };
+      bankLimit.current = 3.2;
+    };
+  }, [tilting]);
+
+  const toggleTilt = async () => {
+    if (tilting) return setTilting(false);
+    // iPhones ask the visitor first. Elsewhere the events just arrive.
+    const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
+    if (ask && (await ask().catch(() => 'denied')) !== 'granted') return;
+    setTilting(true);
+    if (!playing) setChoice(true);
+  };
+
   const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType !== 'mouse') return;
     const area = e.currentTarget.getBoundingClientRect();
@@ -220,7 +265,28 @@ export const ForwardView: React.FC<{ onNavigate: (route: RouteState) => void; ch
       {/* The slight blur evens out the grain that a reduced-size march leaves */}
       <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 -z-20 h-full w-full opacity-0 blur-[0.8px] transition-opacity duration-700" />
       <div aria-hidden="true" className="absolute inset-0 -z-20 bg-linear-to-r from-[#060b18]/60 via-[#060b18]/25 to-transparent to-55%" />
-      <div className="mx-auto grid max-w-6xl px-4 sm:px-6 lg:min-h-[40rem] lg:grid-cols-2 lg:items-center">
+      {/* On a phone the full display would cover the text, so it shrinks to its essentials */}
+      <svg viewBox="0 0 360 40" aria-hidden="true" className="absolute inset-x-4 top-4 z-10 w-[calc(100%-2rem)] font-mono lg:hidden">
+        {[
+          [4, phoneSpeed, 'start', 'KT'],
+          [356, phoneAltitude, 'end', 'FT'],
+        ].map(([x, ref, anchor, unit]) => (
+          <g key={unit as string}>
+            <rect x={anchor === 'start' ? 0 : 280} y="4" width="80" height="30" rx="3" fill="#07101c" fillOpacity=".6" stroke={HUD} strokeWidth="1.3" />
+            <text ref={ref as React.Ref<SVGTextElement>} x={(x as number) + (anchor === 'start' ? 8 : -30)} y="25" textAnchor={anchor as 'start' | 'end'} fontSize="17" fontWeight="700" fill={HUD} />
+            <text x={(x as number) + (anchor === 'start' ? 66 : -8)} y="25" textAnchor="end" fontSize="10" fill={HUD}>
+              {unit as string}
+            </text>
+          </g>
+        ))}
+        <text ref={phoneHeading} x="180" y="25" textAnchor="middle" fontSize="14" fill={HUD} />
+      </svg>
+      <div ref={phoneMarker} aria-hidden="true" className="absolute top-1/2 left-[62%] z-10 lg:hidden">
+        <svg viewBox="-40 -12 80 24" className="w-20">
+          <path d="M-9 0A9 9 0 1 1 9 0A9 9 0 1 1-9 0M-9 0H-34M9 0H34M0-9V-18" fill="none" stroke={HUD} strokeWidth="1.8" />
+        </svg>
+      </div>
+      <div className="mx-auto grid max-w-6xl px-4 pt-10 sm:px-6 lg:pt-0 lg:min-h-[40rem] lg:grid-cols-2 lg:items-center">
         {children}
         <svg ref={instrument} viewBox="-260 -190 520 380" className="hidden w-full lg:ml-8 lg:block lg:w-[calc(100%-2rem)]" aria-hidden="true">
           <defs>
@@ -293,6 +359,12 @@ export const ForwardView: React.FC<{ onNavigate: (route: RouteState) => void; ch
           <span className="korry-light" />
           AP1
         </button>
+        {canTilt && (
+          <button type="button" aria-pressed={tilting} onClick={toggleTilt} title="Steer by tilting the phone" className="korry">
+            <span className="korry-light" />
+            TILT
+          </button>
+        )}
         <RouteLink to={{ page: 'projects', projectId: next.id }} onNavigate={onNavigate} className="group block text-center">
           <span className="block text-xs text-white/85">Next project</span>
           <span className="fcu-window min-w-60 px-3 group-hover:underline">
