@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { startTransition, useEffect, useOptimistic, useRef, useState } from 'react';
 import { Briefcase, Check, FileText, FolderGit2, GitPullRequest, Home, Palette, Search, Terminal, TowerControl, User } from 'lucide-react';
 import { LineColor, PROFILE, THEMES, ThemeId } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
@@ -109,7 +109,14 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenTerminal,
   onOpenPalette,
 }) => {
-  const activeIdx = NAV.findIndex((item) => item.route.page === route.page);
+  // The marker sets off on the click itself, and the new page is built behind it
+  const [page, setPage] = useOptimistic(route.page);
+  const activeIdx = NAV.findIndex((item) => item.route.page === page);
+  const go = (next: RouteState) =>
+    startTransition(() => {
+      setPage(next.page);
+      onNavigate(next);
+    });
 
   return (
     <>
@@ -117,7 +124,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <RouteLink
             to={{ page: 'overview' }}
-            onNavigate={onNavigate}
+            onNavigate={go}
             className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight"
           >
             <Logo />
@@ -131,17 +138,20 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="absolute right-[8.333%] bottom-4 left-[8.333%] h-1 rounded-full bg-strong opacity-60"
             />
             {activeIdx >= 0 && (
+              // Moved with a transform, so it stays smooth while the page changes
               <span
                 aria-hidden="true"
-                className={`line-${NAV[activeIdx].line} absolute bottom-3 z-10 h-3 w-9 -translate-x-1/2 rounded-full border-2 border-ground bg-line transition-[left,background-color] duration-500 ease-[cubic-bezier(0.5,0,0.1,1)]`}
-                style={{ left: `${((activeIdx + 0.5) / NAV.length) * 100}%` }}
-              />
+                className="pointer-events-none absolute bottom-3 left-0 z-10 flex w-1/6 justify-center transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)]"
+                style={{ transform: `translateX(${activeIdx * 100}%)` }}
+              >
+                <span className={`line-${NAV[activeIdx].line} h-3 w-9 rounded-full border-2 border-ground bg-line transition-colors duration-300`} />
+              </span>
             )}
             {NAV.map((item, idx) => (
               <RouteLink
                 key={item.label}
                 to={item.route}
-                onNavigate={onNavigate}
+                onNavigate={go}
                 aria-current={idx === activeIdx ? 'page' : undefined}
                 className={`line-${item.line} group relative flex w-24 flex-col whitespace-nowrap xl:w-28 items-center pt-4 text-[0.95rem] font-bold transition-colors ${
                   idx === activeIdx ? 'text-primary' : 'text-secondary hover:text-primary'
@@ -150,7 +160,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {item.label}
                 <span
                   aria-hidden="true"
-                  className={`stop absolute bottom-[0.6rem] transition-[transform,opacity] group-hover:scale-125 ${idx === activeIdx ? 'opacity-0' : ''}`}
+                  className={`stop absolute bottom-[0.6rem] transition-transform duration-300 ${idx === activeIdx ? 'scale-0' : 'group-hover:scale-125'}`}
                 />
               </RouteLink>
             ))}
@@ -201,7 +211,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             <RouteLink
               key={item.label}
               to={item.route}
-              onNavigate={onNavigate}
+              onNavigate={go}
               aria-current={active ? 'page' : undefined}
               className={`line-${item.line} flex flex-col items-center gap-0.5 py-2 text-xs font-bold ${
                 active ? 'accent-text' : 'text-secondary'

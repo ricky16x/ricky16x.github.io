@@ -14,7 +14,7 @@ export const ContactFooter: React.FC<{ line: LineColor; credits?: boolean; onCop
   const root = useRef<HTMLElement>(null);
   useReveal(root);
   return (
-    <footer ref={root} className={`line-${line} sleek relative mt-16 h-[35rem] overflow-clip`}>
+    <footer ref={root} className={`line-${line} sleek relative mt-16 h-[35rem] overflow-clip [content-visibility:auto]`}>
       <Horizon className="top-[24rem]" />
       <div className="relative mx-auto max-w-6xl px-4 pt-12 sm:px-6">
         <h2 data-in="up" className="text-[clamp(3.5rem,7vw,6.25rem)] leading-none">
