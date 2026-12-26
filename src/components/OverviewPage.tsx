@@ -62,8 +62,8 @@ const SYSTEMS: { id: string; line: LineColor; name: string; head: string; text: 
 const NUMBERS: [value: string, label: string][] = [
   ['104K+', 'Android app runs on real phones, Network Security Lab, IIIT Delhi'],
   ['96%', 'accuracy at spotting malware, on a 72K-app benchmark'],
-  ['20%', 'faster queries on average, as an intern at Vibrant Biosolutions'],
-  ['12+', 'API endpoints in Java and Spring Boot, May to August 2026'],
+  ['17%', 'faster API responses, as an intern at Vibrant Biosolutions'],
+  ['40 ms', 'off database queries in the same internship, May to August 2026'],
   ['2003', 'highest LeetCode rating, Knight tier, with 350+ problems solved'],
   ['Top 1%', 'in JEE Main 2023, All India Rank 11,214'],
 ];

@@ -556,18 +556,17 @@ export const EXPERIENCES: ExperienceItem[] = [
     period: 'May 2026 – Aug 2026',
     badge: 'Backend & APIs',
     summary:
-      'Engineered Java & Spring Boot backend services and optimized PostgreSQL schemas for inventory, order, supplier, and catalog workflows.',
+      'Built Java and Spring Boot backend components for a B2B chemical supply platform, with PostgreSQL, MySQL, Redis and Kafka/RabbitMQ behind them.',
     highlights: [
-      'Developed 12+ RESTful API endpoints using Java and Spring Boot across 4 business modules, supporting inventory tracking, order processing, supplier management, and chemical product catalogs.',
-      'Designed and optimized 8+ PostgreSQL tables and 15+ SQL queries, reducing average query execution time by 20% through indexing and query optimization.',
-      'Implemented CRUD operations, 10+ request validation rules, and centralized exception handling, improving data integrity across inventory, product, and order management workflows.',
+      'Developed backend components and RESTful APIs with request validation and centralized exception handling using Java and Spring Boot for a B2B chemical supply platform, improving response time by 17%.',
+      'Designed database schemas, CRUD operations, indexing, and transaction management using PostgreSQL and MySQL, reducing query latency by 40 ms.',
+      'Implemented Redis caching and Kafka/RabbitMQ messaging for order, inventory, and notification workflows, reducing message processing latency by 20 ms.',
     ],
-    stack: ['Java', 'Spring Boot', 'PostgreSQL', 'SQL', 'Git', 'Postman'],
+    stack: ['Java', 'Spring Boot', 'PostgreSQL', 'MySQL', 'Redis', 'Kafka', 'RabbitMQ'],
     metrics: [
-      { label: 'REST Endpoints', value: '12+', detail: '4 business modules' },
-      { label: 'Query Speedup', value: '20%', detail: '15+ SQL queries tuned' },
-      { label: 'DB Schema', value: '8+ Tables', detail: 'PostgreSQL indexed' },
-      { label: 'Validation', value: '10+ Rules', detail: 'Centralized exceptions' },
+      { label: 'Response Time', value: '17%', detail: 'Faster responses' },
+      { label: 'Query Latency', value: '40 ms', detail: 'Cut in PostgreSQL and MySQL' },
+      { label: 'Message Latency', value: '20 ms', detail: 'Cut with Kafka/RabbitMQ' },
     ],
   },
   {
@@ -621,7 +620,7 @@ export interface SkillGroup {
 export const SKILL_GROUPS: SkillGroup[] = [
   { category: 'Languages', items: ['Go', 'C++', 'TypeScript', 'Java', 'Python', 'C', 'SQL'] },
   { category: 'Backend', items: ['gRPC', 'REST APIs', 'WebSockets', 'Spring Boot', 'FastAPI'] },
-  { category: 'Data', items: ['PostgreSQL', 'Redis', 'MongoDB', 'Kafka', 'RabbitMQ'] },
+  { category: 'Data', items: ['PostgreSQL', 'MySQL', 'Redis', 'MongoDB', 'Kafka', 'RabbitMQ'] },
   { category: 'Systems', items: ['TCP sockets', 'Redis protocol', 'Pub/Sub', 'Replication', 'Persistence', 'OpenSSL', 'WebAssembly'] },
   { category: 'Frontend', items: ['React', 'Next.js', 'Tailwind CSS', 'Vite', 'Canvas'] },
   { category: 'Games', items: ['LibGDX', 'Box2D', 'Web Audio'] },
@@ -650,7 +649,7 @@ export const SKILL_USES: { name: string; line: LineColor; items: string[] }[] = 
   { name: 'Samosa Run', line: 'yellow', items: ['TypeScript', 'Go', 'Vite', 'Canvas', 'Web Audio', 'Git'] },
   { name: 'Pesky Birds', line: 'orange', items: ['Java', 'LibGDX', 'Box2D', 'Git'] },
   { name: 'This site', line: 'home', items: ['TypeScript', 'React', 'Tailwind CSS', 'Vite', 'Canvas', 'Web Audio', 'GitHub Actions', 'Git'] },
-  { name: 'Internship', line: 'green', items: ['Java', 'SQL', 'Spring Boot', 'REST APIs', 'PostgreSQL', 'Git'] },
+  { name: 'Internship', line: 'green', items: ['Java', 'SQL', 'REST APIs', 'Spring Boot', 'PostgreSQL', 'MySQL', 'Redis', 'Kafka', 'RabbitMQ'] },
   { name: 'Research', line: 'violet', items: ['Python', 'XGBoost', 'Linux'] },
 ];
 

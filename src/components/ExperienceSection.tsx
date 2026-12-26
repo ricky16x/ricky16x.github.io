@@ -139,8 +139,8 @@ const Detector: React.FC = () => {
   );
 };
 
-/** Two queries set off together. The tuned one needs a fifth less time. */
-const QueryRace: React.FC = () => {
+/** Two responses set off together. The second one needs 17% less time. */
+const ResponseRace: React.FC = () => {
   const box = useRef<HTMLDivElement>(null);
   const seen = useSeen(box);
   const reduced = useReducedMotion();
@@ -156,8 +156,8 @@ const QueryRace: React.FC = () => {
     <>
       <div ref={box} className="mt-14 grid gap-3.5">
         {[
-          { label: 'Average query, before', ms: 2000, width: '100%' },
-          { label: 'After indexing and tuning', ms: 1600, width: '80%' },
+          { label: 'Response time, before', ms: 2000, width: '100%' },
+          { label: 'After', ms: 1660, width: '83%' },
         ].map((lane) => (
           <div key={lane.label} className="relative h-[clamp(4rem,7.4vw,6.5rem)] overflow-hidden rounded-[1.6rem] bg-[#04200f]/13">
             <span data-ms={lane.ms} aria-hidden="true" className="absolute inset-y-0 left-0 rounded-[1.6rem] bg-[#04200f]" style={{ width: lane.width }} />
@@ -166,7 +166,7 @@ const QueryRace: React.FC = () => {
         ))}
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-between gap-5">
-        <p className="max-w-[27em] text-xl leading-snug">More than 15 SQL queries tuned, over 8+ PostgreSQL tables I designed or reworked.</p>
+        <p className="max-w-[27em] text-xl leading-snug">REST APIs in Java and Spring Boot, for a platform that sells chemicals to businesses.</p>
         {!reduced && (
           <button type="button" onClick={() => setRun((n) => n + 1)} className="panel-pill is-dark">
             Run it again
@@ -278,15 +278,15 @@ export const ExperienceSection: React.FC<{ onNavigate: (route: RouteState) => vo
         className="panel-green"
         org={`${internship.org}, remote`}
         role={`Software engineering intern, ${internship.period}`}
-        title="Same answers. 20% less waiting."
+        title="Same answers. 17% less waiting."
         panelRef={(el) => {
           panels.current[1] = el;
         }}
       >
-        <QueryRace />
-        <h3 className="mt-24 text-[clamp(2.1rem,4vw,3.5rem)] leading-[1.02]">Four modules, 12+ endpoints.</h3>
-        <ul className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {['Inventory', 'Orders', 'Suppliers', 'Catalogue'].map((name, i) => (
+        <ResponseRace />
+        <h3 className="mt-24 text-[clamp(2.1rem,4vw,3.5rem)] leading-[1.02]">Three workflows, cached and queued.</h3>
+        <ul className="mt-8 grid gap-3.5 sm:grid-cols-3">
+          {['Orders', 'Inventory', 'Notifications'].map((name, i) => (
             <li key={name} className="flex min-h-38 flex-col justify-between gap-5 rounded-[1.75rem] bg-[#04200f]/10 p-6 text-[1.6rem] font-semibold tracking-tight">
               {name}
               <span aria-hidden="true" className="request-line">
@@ -298,9 +298,9 @@ export const ExperienceSection: React.FC<{ onNavigate: (route: RouteState) => vo
         <Notes
           stack={internship.stack}
           items={[
-            ['Java and Spring Boot', 'REST endpoints for stock, orders, suppliers and a catalogue of chemical products.'],
-            ['10+ validation rules', 'Bad requests are turned away before they reach the data.'],
-            ['One place for errors', 'Centralized exception handling across inventory, product and order workflows.'],
+            ['40 ms off queries', 'Designed the schemas, indexes and transactions in PostgreSQL and MySQL.'],
+            ['20 ms off messages', 'Redis caching, with Kafka and RabbitMQ carrying the messages.'],
+            ['One place for errors', 'Requests are validated first, and every exception is handled centrally.'],
           ]}
         />
       </Panel>

@@ -14,7 +14,7 @@ const WORK: { when: string; title: string; line: LineColor; text: string }[] = [
     when: 'May – Aug 2026',
     title: 'Internship at Vibrant Biosolutions',
     line: 'green',
-    text: 'I worked remotely on their backend. I wrote 12+ API endpoints in Java and Spring Boot for stock, orders, suppliers and a chemical catalogue. Then I added indexes and rewrote slow queries, which cut the average query time by 20%.',
+    text: 'I worked remotely on the backend of a platform that sells chemicals to businesses. I built REST APIs in Java and Spring Boot, which made responses 17% faster. Better schemas and indexes in PostgreSQL and MySQL took 40 ms off queries. Redis caching with Kafka and RabbitMQ took another 20 ms off handling messages.',
   },
   {
     when: 'Aug 2025 – Oct 2026',
