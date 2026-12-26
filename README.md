@@ -4,7 +4,7 @@ Personal portfolio website for Rounak Dey (`ricky16x`), showcasing projects, exp
 
 Live at: [https://ricky16x.github.io](https://ricky16x.github.io)
 
-The home page opens on a cockpit display flying by moonlight from project to project (`src/components/ForwardView.tsx`). The cloud is volumetric, drawn in a WebGL shader (`src/lib/clouds.ts`), with a still picture where WebGL 2 is missing or slow. Each project has a route colour that carries through every page. The home page is set in [B612](https://b612-font.com/), made for Airbus cockpit screens, and the other pages in Archivo. Colours and themes live in `src/index.css`; content lives in `src/data/portfolio.ts`.
+The home page opens on a lit horizon with an A350 following it, then a card for each of the four main systems. Each project has a line colour that carries through every page. Everything is set in Archivo. The look of the pages lives in `src/after-dark.css`, colours and themes in `src/index.css`, and content in `src/data/portfolio.ts`. Reduced motion settings are respected.
 
 The Hangar (`/hangar/`) holds six small aviation games and a logbook of sourced stories that are each about both aircraft and software. Their rules are pure functions in `src/lib/aviation.ts`, `radar.ts` and `baggage.ts`, the stars they award are in `src/lib/stars.ts`, and the facts live in `src/data/aviation.ts`.
 

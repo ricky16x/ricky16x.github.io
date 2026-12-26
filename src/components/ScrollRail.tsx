@@ -28,7 +28,7 @@ export const ScrollRail: React.FC<{ line: LineColor }> = ({ line }) => {
 
   return (
     <div aria-hidden="true" className={`line-${line} pointer-events-none sticky top-18 z-40 h-0`}>
-      <div className="h-1 bg-subtle">
+      <div className="h-1">
         <div ref={fillRef} className="h-full origin-left scale-x-0 bg-line" />
       </div>
     </div>

@@ -12,7 +12,7 @@ export const PlaneIcon: React.FC<{ className?: string }> = ({ className = 'h-6 w
 
 /**
  * Airbus A350-1000 from the side, nose right. Roughly 480 units long, fuselage centred on
- * y = 0, wheels touching the ground at y = 50. Shared by the About page and Short Final.
+ * y = 0, wheels touching the ground at y = 50. Drawn by Short Final. The detailed drawing is in A350.tsx.
  */
 export const A350 = {
   body: 'M-240-8C-215-14-190-20-160-20H195C215-20 228-14 236-5 241 1 240 8 230 12 215 18 200 20 185 20H-110C-160 18-205 2-240-8Z',
@@ -25,24 +25,3 @@ export const A350 = {
   /** The -1000 has three wheels in a row on each main leg. The shorter -900 has two. */
   wheels: [[-42, 43.5, 6.5], [-27, 43.5, 6.5], [-12, 43.5, 6.5], [184, 45, 5]] as const,
 };
-
-export const A350Drawing: React.FC<{ className?: string }> = ({ className }) => (
-  <svg viewBox="-256 -92 506 146" className={className} role="img" aria-label="Side view of an Airbus A350-1000">
-    <path d="M-27 18V43M-42 43.5H-12M184 18V45" stroke="var(--border-strong)" strokeWidth="4" />
-    {A350.wheels.map(([x, y, r]) => (
-      <circle key={x} cx={x} cy={y} r={r} fill="#26305f" stroke="var(--border-strong)" strokeWidth="2" />
-    ))}
-    <path d={A350.fin} fill="var(--line)" />
-    <path d={A350.body} fill="#fff" stroke="var(--border-strong)" strokeWidth="1.5" />
-    <path d={A350.stabiliser} fill="#b9c2e6" />
-    {A350.windows.map((x) => (
-      <rect key={x} x={x} y="-8" width="3" height="4.5" rx="1.2" fill="#26305f" />
-    ))}
-    {[-96, 8, 112, 176].map((x) => (
-      <rect key={x} x={x - 3} y="-11" width="6" height="15" rx="1.5" fill="none" stroke="#8d97c4" strokeWidth="1" />
-    ))}
-    <path d={A350.mask} fill="#131b3a" />
-    <path d={A350.engine} fill="#dfe4f8" stroke="#8d97c4" strokeWidth="1.2" />
-    <path d={A350.wing} fill="#9aa5d3" />
-  </svg>
-);

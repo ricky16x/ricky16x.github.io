@@ -1,0 +1,113 @@
+/* The look of the pages: big light type, a lit horizon, and quiet panels. Colours come from the theme. */
+
+/* Headings and buttons on the pages. Games and demos sit in .as-is and keep their own. */
+.sleek :is(h1, h2, h3):not(.as-is *) { font-weight: 500; letter-spacing: -0.05em; word-spacing: 0.08em; }
+.sleek h1:not(.as-is *) { letter-spacing: -0.06em; }
+.sleek .btn:not(.as-is *) { min-height: 3rem; padding-inline: 1.5rem; border-radius: 99px; font-size: 1.06rem; font-weight: 500; }
+.sleek .btn-bright { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-base); }
+.sleek .btn-bright:hover { border-color: var(--text-primary); }
+.sleek .btn-quiet { background: color-mix(in oklab, var(--text-primary) 11%, var(--bg-base)); border-color: transparent; }
+.sleek .btn-quiet:hover { background: color-mix(in oklab, var(--text-primary) 20%, var(--bg-base)); border-color: transparent; }
+.sleek .btn-quiet[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
+
+/* A circle so wide that only its top edge shows. Position it with a top value. */
+.horizon { position: absolute; left: 50%; width: max(12000px, 834vw); aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
+.horizon-near { width: 2800px; }
+.horizon-flat { width: 26000px; }
+.limb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--bg-base);
+  box-shadow:
+    inset 0 2px 2px -1px #fff,
+    inset 0 12px 30px -14px var(--line),
+    0 -3px 20px color-mix(in srgb, var(--line) 80%, var(--bg-base)),
+    0 -14px 90px color-mix(in srgb, var(--line) 42%, var(--bg-base));
+  animation: dawn 2.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.horizon-near .limb {
+  box-shadow:
+    inset 0 3px 2px -1px #fff3dc,
+    inset 0 14px 34px -12px var(--line),
+    0 -4px 26px color-mix(in srgb, var(--line) 90%, var(--bg-base)),
+    0 -20px 110px color-mix(in srgb, var(--line) 62%, var(--bg-base));
+}
+@keyframes dawn { from { transform: translateY(70px); opacity: 0; } }
+
+/* The aircraft following the horizon on the home page */
+.orbit { position: absolute; inset: -52px; transform: rotate(12deg); animation: orbit 26s linear infinite; }
+.orbit svg { position: absolute; left: 50%; width: 168px; margin-left: -84px; }
+@keyframes orbit { from { transform: rotate(-34deg); } to { transform: rotate(34deg); } }
+.beacon { animation: beacon 1.6s linear infinite; }
+@keyframes beacon { 0%, 8% { opacity: 1; } 14%, 100% { opacity: 0.15; } }
+
+/* The aircraft parked on the About page */
+.parked-a350 { position: relative; display: block; width: min(940px, 94vw); margin-inline: auto; margin-bottom: -2px; }
+.airframe { transform-origin: 52.7% 99.3%; }
+.is-flying .airframe { animation: a350-flight 6.8s; }
+.is-flying .gear { animation: a350-gear 6.8s; }
+@keyframes a350-flight {
+  0% { transform: none; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
+  24% { transform: translateX(24vw); animation-timing-function: linear; }
+  31% { transform: translateX(38vw) rotate(-8deg); animation-timing-function: linear; }
+  50% { transform: translate(130vw, -420px) rotate(-13deg); }
+  50.1% { transform: translate(-130vw, -230px) rotate(1deg); animation-timing-function: cubic-bezier(0.3, 0.5, 0.5, 1); }
+  82% { transform: translate(-22vw, -6px) rotate(-3.5deg); animation-timing-function: ease-out; }
+  100% { transform: none; }
+}
+@keyframes a350-gear {
+  0%, 34% { transform: none; opacity: 1; }
+  43%, 50% { transform: translateY(-46px); opacity: 0; }
+  50.1%, 100% { transform: none; opacity: 1; }
+}
+
+/* Weather */
+.weather-drift { animation: weather-drift 7s ease-in-out infinite alternate; }
+@keyframes weather-drift { from { transform: translateX(-4px); } to { transform: translateX(4px); } }
+.wind-sway { transform-origin: 12px 12px; animation: wind-sway 3.4s ease-in-out infinite alternate; }
+@keyframes wind-sway { from { transform: rotate(-12deg); } to { transform: rotate(9deg); } }
+
+/* Home: the four systems */
+.system-card { top: 92px; transform-origin: 50% 0; }
+.fig-step { animation: fig-step 1.15s cubic-bezier(0.65, 0, 0.2, 1) infinite; }
+@keyframes fig-step { to { transform: translateX(52px); } }
+.fig-pulse { transform-origin: 280px 180px; animation: fig-pulse 1.15s ease-out infinite; }
+@keyframes fig-pulse { 70% { transform: scale(1); } 85% { transform: scale(1.35); } }
+.fig-balance { transform-origin: 0 180px; animation: fig-balance 2.6s ease-in-out infinite alternate; }
+@keyframes fig-balance { from { transform: scaleY(0.3); } }
+.fig-hit { animation: fig-hit 4s ease-out infinite; }
+@keyframes fig-hit { 0% { opacity: 1; } 22%, 100% { opacity: 0; } }
+.fig-seal { animation: fig-seal 5s cubic-bezier(0.6, 0, 0.2, 1) infinite; }
+@keyframes fig-seal { 0% { clip-path: inset(0 100% 0 0); } 45%, 90% { clip-path: inset(0); } 100% { clip-path: inset(0 0 0 100%); } }
+.terminal-cursor { display: inline-block; width: 0.6em; height: 1.15em; vertical-align: -0.2em; background: var(--accent); animation: cursor-blink 1.1s steps(1) infinite; }
+@keyframes cursor-blink { 50% { opacity: 0; } }
+
+/* Experience: two full panels that keep their colours in every theme */
+.panel-violet { background: #b28cff; color: #160d2b; --ink: #160d2b; }
+.panel-green { background: #43cf86; color: #04200f; --ink: #04200f; }
+:is(.panel-violet, .panel-green) :focus-visible { outline-color: var(--ink); }
+.panel-pill { min-height: 3rem; padding-inline: 1.25rem; border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); font-size: 1.06rem; font-weight: 600; transition: background-color 0.2s ease; }
+.panel-pill:hover { background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.panel-pill:is([aria-pressed="true"], .is-dark) { background: var(--ink); color: #fff; }
+
+.lab-phone { aspect-ratio: 9 / 19; padding: 5px; border-radius: clamp(12px, 1.5vw, 20px); background: #160d2b; overflow: hidden; transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+.lab-phone:hover { transform: translateY(-8px); }
+.lab-phone > span { display: block; height: 100%; border-radius: inherit; overflow: hidden; background: #e4d6ff; }
+.lab-phone i { display: block; margin: 6px 5px; border-radius: 7px; animation: phone-scroll 6s linear infinite; }
+@keyframes phone-scroll { to { transform: translateY(-190px); } }
+.lab-phone[aria-pressed="true"] { transform: rotate(-5deg) translateY(6px); }
+.lab-phone[aria-pressed="true"] > span { background: #8b7bb0; }
+.lab-phone[aria-pressed="true"] i { animation-play-state: paused; opacity: 0.35; }
+
+.app-dot { aspect-ratio: 1; border-radius: 50%; background: #160d2b; box-shadow: inset 0 0 0 2px #160d2b; transition: background-color 0.5s, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.app-dot.is-missed { background: transparent; transform: scale(0.78); }
+
+.request-line { position: relative; display: block; height: 14px; background: linear-gradient(rgb(4 32 15 / 0.35), rgb(4 32 15 / 0.35)) center / 100% 2px no-repeat; overflow: hidden; }
+.request-line i { position: absolute; inset: 0; animation: request 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+.request-line i::after { content: ""; position: absolute; right: 0; width: 14px; height: 14px; border-radius: 50%; background: #04200f; }
+@keyframes request { 0% { transform: translateX(-85%); } 70%, 100% { transform: none; } }
+
+/* Hangar */
+.logbook { display: flex; gap: 1.1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; --edge: max(1rem, calc((100% - 72rem) / 2 + 1.5rem)); padding-inline: var(--edge); scroll-padding-inline: var(--edge); }
+.logbook > li { flex: 0 0 min(500px, 84vw); scroll-snap-align: start; }

@@ -4,12 +4,9 @@ import '@fontsource-variable/archivo/wght.css';
 import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/600.css';
-import '@fontsource/b612/400.css';
-import '@fontsource/b612/700.css';
-import '@fontsource/b612-mono/400.css';
-import '@fontsource/b612-mono/700.css';
 import App from './App';
 import './index.css';
+import './after-dark.css';
 
 // A tab left open across a deploy asks for files that are gone. Reload once to get the new ones.
 window.addEventListener('vite:preloadError', (event) => {

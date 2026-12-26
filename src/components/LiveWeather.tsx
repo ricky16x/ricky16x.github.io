@@ -1,50 +1,89 @@
-import React, { useEffect, useState } from 'react';
-import { Droplets, Eye, Gauge, Navigation, Thermometer, Umbrella } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
 import { RouteState } from '../lib/browser';
-import { compassPoint, describeSky, fetchWeather, CAPITAL_SOURCE, Source, VisitorPlace, visitorPlace, Weather, WEATHER_SOURCE } from '../lib/weather';
+import { compassPoint, describeSky, fetchWeather, VisitorPlace, visitorPlace, Weather } from '../lib/weather';
+import { clamp01 } from '../lib/reveal';
 import { RouteLink } from './RouteLink';
 import { WeatherIcon } from './WeatherIcon';
 
-/** One reading: a symbol, the figure, and its name for screen readers and on hover. */
-const Reading: React.FC<{ name: string; value: string; children: React.ReactNode }> = ({ name, value, children }) => (
+/** One reading: a symbol that shows the value too, then the figure. Its name is for screen readers and on hover. */
+const Reading: React.FC<{ name: string; value: string; unit?: string; children: React.ReactNode }> = ({ name, value, unit, children }) => (
   <li className="flex items-center gap-1.5" title={name}>
-    <span aria-hidden="true" className="accent-text">
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       {children}
-    </span>
+    </svg>
     <span className="sr-only">{name}: </span>
-    <span className="font-bold">{value}</span>
+    <span className="font-semibold">{value}</span>
+    {unit && <span className="-ml-0.5 text-[0.8rem] text-secondary">{unit}</span>}
   </li>
 );
 
-const Credit: React.FC<{ source: Source }> = ({ source }) => (
-  <a href={source.url} target="_blank" rel="noreferrer" className="underline hover:text-primary">
-    {source.label}
-  </a>
-);
+const DROP = 'M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0Z';
+const LIT = { fill: 'var(--accent)', stroke: 'none' };
 
-/** How this city was chosen. */
-const Origin: React.FC<{ place: VisitorPlace }> = ({ place }) => {
-  if (!place.source) return <>I couldn’t tell your city, so this is where I live.</>;
-  if (!place.standsFor) {
-    return (
-      <>
-        City guessed from your IP by <Credit source={place.source} />.
-      </>
-    );
-  }
+const Readings: React.FC<{ weather: Weather }> = ({ weather }) => {
+  const clip = useId();
+  const { feelsLike, humidity, rain, visibility } = weather;
   return (
-    <>
-      Your IP only gives {place.standsFor.country}, so this is its {place.standsFor.as} (<Credit source={place.source} />, <Credit source={CAPITAL_SOURCE} />).
-    </>
+    <ul className="flex flex-wrap gap-x-4.5 gap-y-1.5 tabular-nums">
+      <Reading name={`Wind from the ${compassPoint(weather.windFrom)}`} value={`${Math.round(weather.windSpeed)}`} unit="kt">
+        {/* Points the way the wind is blowing */}
+        <g style={{ transform: `rotate(${weather.windFrom + 180 - 45}deg)`, transformOrigin: '12px 12px' }}>
+          <path d="M3 11 22 2l-9 19-2-8Z" className="wind-sway" {...LIT} />
+        </g>
+      </Reading>
+      {feelsLike !== undefined && (
+        <Reading name="Feels like" value={`${Math.round(feelsLike)}°`}>
+          <path d="M14 14.8V4.5a2.5 2.5 0 0 0-5 0v10.3a4.5 4.5 0 1 0 5 0Z" />
+          <path d={`M11.5 ${15.5 - 10 * clamp01((feelsLike + 5) / 50)}V18`} stroke="var(--accent)" strokeWidth="2.6" />
+          <circle cx="11.5" cy="18.3" r="1.7" {...LIT} />
+        </Reading>
+      )}
+      {humidity !== undefined && (
+        <Reading name="Humidity" value={`${Math.round(humidity)}%`}>
+          <clipPath id={clip}>
+            <rect y={22 - 19.3 * clamp01(humidity / 100)} width="24" height="24" />
+          </clipPath>
+          <path d={DROP} clipPath={`url(#${clip})`} {...LIT} />
+          <path d={DROP} />
+        </Reading>
+      )}
+      {rain !== undefined && (
+        <Reading name="Rain or snow in the last 15 minutes" value={rain.toFixed(rain > 0 ? 1 : 0)} unit="mm">
+          <path d="M22 12a10 10 0 0 0-20 0Z" fill={rain > 0 ? 'var(--accent)' : 'none'} />
+          <path d="M12 12v7a2.2 2.2 0 0 0 4.4 0M12 2v1" />
+        </Reading>
+      )}
+      {visibility !== undefined && (
+        <Reading name="Visibility" value={visibility >= 9950 ? '10+' : (visibility / 1000).toFixed(1)} unit="km">
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+          <circle cx="12" cy="12" r={1.5 + 2.6 * clamp01(visibility / 10_000)} {...LIT} />
+        </Reading>
+      )}
+      <Reading name="Pressure" value={`${Math.round(weather.pressure)}`} unit="hPa">
+        <path d="M4 19a10 10 0 1 1 16 0" />
+        <path
+          d="M12 14V8.3"
+          stroke="var(--accent)"
+          strokeWidth="2.4"
+          style={{ transform: `rotate(${-110 + 220 * clamp01((weather.pressure - 970) / 80)}deg)`, transformOrigin: '12px 14px' }}
+        />
+      </Reading>
+    </ul>
   );
 };
 
-const distance = (metres: number) => (metres >= 9950 ? '10+ km' : `${(metres / 1000).toFixed(1)} km`);
-
-/** The weather near the visitor, right now. Its space is kept while it loads, and given up if it can't. */
-export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void; className?: string }> = ({ onNavigate, className = 'mt-7' }) => {
+/** The weather near the visitor, right now. It leaves no gap while it loads, or if the service doesn't answer. */
+export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void }> = ({ onNavigate }) => {
   const [weather, setWeather] = useState<(Weather & { place: VisitorPlace }) | null>(null);
-  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,13 +91,9 @@ export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void; cl
       visitorPlace()
         .then(async (place) => {
           const [now] = await fetchWeather([place]);
-          if (cancelled) return;
-          setWeather({ ...now, place });
-          setFailed(false);
+          if (!cancelled) setWeather({ ...now, place });
         })
-        .catch(() => {
-          if (!cancelled) setFailed(true);
-        });
+        .catch(() => {});
     };
     load();
     // Coming back to the tab or the network is when a VPN has most likely been switched
@@ -74,57 +109,25 @@ export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void; cl
     };
   }, []);
 
-  if (failed && !weather) return <p className={`${className} text-secondary`}>The weather service didn’t answer. Try again in a minute.</p>;
-
+  if (!weather) return null;
+  const sky = `${weather.place.name}, ${describeSky(weather.code, weather.isDay)}`;
   return (
-    <div className={`${className} min-h-42 text-sm leading-snug sm:min-h-36`}>
-      {weather && (
-        <section aria-label={`Weather in ${weather.place.name}`} className="animate-line-in border-t border-subtle pt-4">
-          <div className="flex items-center gap-3">
-            <WeatherIcon code={weather.code} isDay={weather.isDay} className="h-10 w-10" />
-            <span className="text-4xl font-black tracking-tight">{Math.round(weather.temperature)}°</span>
-            <p className="text-base leading-tight">
-              <span className="block font-extrabold">{weather.place.name}</span>
-              <span className="text-secondary">{describeSky(weather.code, weather.isDay)}, right now</span>
-            </p>
-          </div>
-          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-            <Reading name={`Wind from the ${compassPoint(weather.windFrom)}`} value={`${Math.round(weather.windSpeed)} kt`}>
-              {/* Points the way the wind is blowing */}
-              <Navigation className="h-4 w-4 fill-current" style={{ transform: `rotate(${weather.windFrom + 180 - 45}deg)` }} />
-            </Reading>
-            {weather.feelsLike !== undefined && (
-              <Reading name="Feels like" value={`${Math.round(weather.feelsLike)}°`}>
-                <Thermometer className="h-4 w-4" />
-              </Reading>
-            )}
-            {weather.humidity !== undefined && (
-              <Reading name="Humidity" value={`${Math.round(weather.humidity)}%`}>
-                <Droplets className="h-4 w-4" />
-              </Reading>
-            )}
-            {weather.rain !== undefined && (
-              <Reading name="Rain or snow in the last 15 minutes" value={`${weather.rain.toFixed(weather.rain > 0 ? 1 : 0)} mm`}>
-                <Umbrella className="h-4 w-4" />
-              </Reading>
-            )}
-            {weather.visibility !== undefined && (
-              <Reading name="Visibility" value={distance(weather.visibility)}>
-                <Eye className="h-4 w-4" />
-              </Reading>
-            )}
-            <Reading name="Pressure" value={`${Math.round(weather.pressure)} hPa`}>
-              <Gauge className="h-4 w-4" />
-            </Reading>
-          </ul>
-          <p className="mt-3 text-secondary">
-            <RouteLink to={{ page: 'hangar', game: 'wind-check', live: true }} onNavigate={onNavigate} className="font-bold text-primary underline hover:text-accent">
-              Land in this wind
-            </RouteLink>
-            . <Origin place={weather.place} /> Weather from <Credit source={WEATHER_SOURCE} />.
-          </p>
-        </section>
-      )}
-    </div>
+    <section aria-label={`Weather in ${weather.place.name}`} className="animate-pop-in flex items-center gap-3.5">
+      <span title={sky} className="weather-drift">
+        <WeatherIcon code={weather.code} isDay={weather.isDay} className="h-11 w-11 stroke-[1.6]" />
+        <span className="sr-only">{sky}</span>
+      </span>
+      <span className="text-5xl leading-none font-semibold tracking-tight">{Math.round(weather.temperature)}°</span>
+      <div>
+        <Readings weather={weather} />
+        <RouteLink
+          to={{ page: 'hangar', game: 'wind-check', live: true }}
+          onNavigate={onNavigate}
+          className="inline-flex min-h-8 items-center text-[0.95rem] font-semibold underline underline-offset-4 hover:text-accent"
+        >
+          Land in this wind
+        </RouteLink>
+      </div>
+    </section>
   );
 };

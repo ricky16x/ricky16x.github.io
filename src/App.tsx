@@ -5,12 +5,11 @@ import { OverviewPage } from './components/OverviewPage';
 import { ProjectsSection } from './components/ProjectsSection';
 import { OpenSourcePage } from './components/OpenSourcePage';
 import { ExperienceSection } from './components/ExperienceSection';
-import { SkillsAndAchievements } from './components/SkillsAndAchievements';
+import { AboutMe } from './components/AboutMe';
 import { NotFoundPage } from './components/NotFoundPage';
 import { ContactFooter } from './components/ContactFooter';
 import type { TerminalRequest } from './components/TerminalModal';
 import { Captain } from './components/Captain';
-import { Sky } from './components/Sky';
 import { ScrollRail } from './components/ScrollRail';
 import { DEFAULT_THEME, isThemeId, LineColor, PROJECTS, ThemeId, THEMES } from './data/portfolio';
 import {
@@ -178,7 +177,6 @@ export function App() {
         Skip to content
       </a>
 
-      {route.page === 'overview' && <Sky />}
       <Navbar
         route={route}
         onNavigate={handleNavigate}
@@ -192,7 +190,7 @@ export function App() {
       <main ref={mainRef} id="main" tabIndex={-1} className="flex-1 outline-none">
         <div key={screenKey} className="animate-page-enter">
           {route.page === 'overview' && (
-            <OverviewPage onNavigate={handleNavigate} onOpenTerminal={handleOpenTerminal} onCopy={handleCopy} />
+            <OverviewPage onNavigate={handleNavigate} onOpenTerminal={handleOpenTerminal} />
           )}
           {route.page === 'projects' && (
             <ProjectsSection
@@ -203,8 +201,8 @@ export function App() {
             />
           )}
           {route.page === 'open-source' && <OpenSourcePage />}
-          {route.page === 'experience' && <ExperienceSection />}
-          {route.page === 'about' && <SkillsAndAchievements onNavigate={handleNavigate} />}
+          {route.page === 'experience' && <ExperienceSection onNavigate={handleNavigate} />}
+          {route.page === 'about' && <AboutMe onNavigate={handleNavigate} />}
           {route.page === 'hangar' && (
             <Suspense fallback={<div className="min-h-screen" />}>
               <Hangar game={route.game} live={route.live} onNavigate={handleNavigate} />
@@ -216,7 +214,7 @@ export function App() {
         </div>
       </main>
 
-      <ContactFooter onCopy={handleCopy} />
+      <ContactFooter key={screenKey} line={getLineForRoute(route)} credits={route.page === 'overview'} onCopy={handleCopy} />
 
       <Suspense fallback={null}>
         {terminalRequest && (

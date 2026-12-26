@@ -7,6 +7,7 @@ import { Avatar } from './Avatar';
 import { ContributionTimeline } from './ContributionTimeline';
 import { FixFigure } from './FixFigure';
 import { GitHubIcon } from './Icons';
+import { Horizon } from './Horizon';
 
 const SAVED = saved.items as Contribution[];
 
@@ -111,7 +112,7 @@ const Row: React.FC<{ item: Contribution }> = ({ item }) => (
 export const OpenSourcePage: React.FC = () => {
   const [items, setItems] = useState(SAVED);
   const [source, setSource] = useState<'checking' | 'live' | 'saved'>('checking');
-  const [kind, setKind] = useState<Kind | null>(null);
+  const [kind, setKind] = useState<Kind | null>('pull request');
   const [status, setStatus] = useState<Status | null>(null);
   const [owner, setOwner] = useState<string | null>(null);
 
@@ -150,12 +151,15 @@ export const OpenSourcePage: React.FC = () => {
   };
 
   return (
-    <section className="line-violet">
-      <div className="project-band">
-        <div className="mx-auto max-w-6xl px-4 pt-10 pb-7 sm:px-6">
+    <section className="line-violet sleek overflow-clip">
+      <div className="project-band relative pb-12 lg:pb-16">
+        <div className="absolute inset-x-0 bottom-16 h-0 lg:bottom-20">
+          <Horizon className="top-0" />
+        </div>
+        <div className="relative mx-auto max-w-6xl px-4 pt-10 pb-7 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
             <div>
-              <h1 className="text-5xl font-black! sm:text-7xl">Open source</h1>
+              <h1 className="text-[clamp(3.4rem,7vw,5.6rem)] leading-[0.95]">Open source</h1>
               <p className="mt-3 max-w-2xl text-lg text-secondary">
                 Bugs I’ve reported and fixes I’ve sent to other people’s projects. {count('merged')} pull requests merged, and {count('open')} issues and
                 pull requests still open.
@@ -169,7 +173,7 @@ export const OpenSourcePage: React.FC = () => {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6">
+      <div className="relative mx-auto max-w-6xl px-4 pt-4 pb-8 sm:px-6">
         {fixes.length > 0 && (
           <>
             <h2 className="text-3xl">Fixes worth a look</h2>

@@ -2,6 +2,7 @@ import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, ExternalLink, Gamepad2, Terminal } from 'lucide-react';
 import { GitHubIcon } from './Icons';
 import { COURSEWORK, OPEN_SOURCE, Project, ProjectArchitectureStep, PROJECTS, SmallWork } from '../data/portfolio';
+import { Horizon } from './Horizon';
 import { Schematic } from './Schematic';
 import { RouteLink } from './RouteLink';
 import { RouteState } from '../lib/browser';
@@ -58,17 +59,17 @@ const FeaturedProject: React.FC<{ project: Project; mirrored: boolean; onNavigat
   mirrored,
   onNavigate,
 }) => (
-  <article className={`line-${project.line} tint grid items-center gap-x-10 gap-y-6 rounded-[2rem] p-5 sm:p-8 lg:grid-cols-12 lg:p-11`}>
+  <article className={`line-${project.line} tint grid items-center gap-x-10 gap-y-6 rounded-[2.5rem] p-6 sm:p-9 lg:grid-cols-12 lg:p-11`}>
     <div className={`lg:col-span-5 ${mirrored ? 'lg:order-2' : ''}`}>
-      <h2 className="text-5xl font-black! sm:text-6xl">
+      <h2 className="text-5xl sm:text-6xl">
         <RouteLink to={{ page: 'projects', projectId: project.id }} onNavigate={onNavigate} className="hover:text-accent">
           {project.name}
         </RouteLink>
       </h2>
-      <p className="mt-3 text-lg leading-snug font-bold accent-text">{project.tagline}</p>
+      <p className="mt-3 text-lg leading-snug font-medium accent-text">{project.tagline}</p>
       <p className="mt-3 leading-relaxed text-secondary">{project.summary}</p>
       <p className="mt-6 flex flex-wrap items-baseline gap-x-3">
-        <span className="text-4xl font-black tracking-tight">{project.metrics[HEADLINE[project.id]].value}</span>
+        <span className="text-4xl font-medium tracking-tighter">{project.metrics[HEADLINE[project.id]].value}</span>
         <span className="text-secondary">{project.metrics[HEADLINE[project.id]].label}</span>
       </p>
       <div className="mt-6 flex flex-wrap gap-3">
@@ -98,14 +99,14 @@ const ProjectCard: React.FC<{ project: Project; onNavigate: (r: RouteState) => v
   <RouteLink
     to={{ page: 'projects', projectId: project.id }}
     onNavigate={onNavigate}
-    className={`line-${project.line} tint lift group flex flex-col rounded-[2rem] p-5 sm:p-8`}
+    className={`line-${project.line} tint lift group flex flex-col rounded-[2.5rem] p-6 sm:p-8`}
   >
     <Schematic projectId={project.id} />
     <span className="mt-5 flex items-baseline justify-between gap-3">
-      <span className="text-3xl font-black tracking-tight">{project.name}</span>
+      <span className="text-3xl font-medium tracking-tighter">{project.name}</span>
       <span className="text-sm text-secondary">{years(project)}</span>
     </span>
-    <span className="mt-1 font-bold accent-text">{project.tagline}</span>
+    <span className="mt-1 font-medium accent-text">{project.tagline}</span>
     <span className="mt-2 leading-relaxed text-secondary">{project.summary}</span>
     <span className="mt-auto flex items-center justify-between gap-3 pt-5 text-sm font-bold">
       <span className="inline-flex items-center gap-1.5">
@@ -211,9 +212,12 @@ const ProjectDetail: React.FC<{ project: Project } & Pick<ProjectsSectionProps, 
   const next = PROJECTS[(at + 1) % PROJECTS.length];
 
   return (
-    <article className={`line-${project.line}`}>
-      <header className="project-band">
-        <div className="mx-auto grid max-w-6xl items-center gap-x-10 gap-y-8 px-4 pt-8 pb-10 sm:px-6 lg:grid-cols-12 lg:pb-14">
+    <article className={`line-${project.line} sleek relative overflow-clip`}>
+      <header className="project-band relative pb-12 lg:pb-16">
+        <div className="absolute inset-x-0 bottom-16 h-0 lg:bottom-20">
+          <Horizon className="top-0" />
+        </div>
+        <div className="relative mx-auto grid max-w-6xl items-center gap-x-10 gap-y-8 px-4 pt-8 pb-10 sm:px-6 lg:grid-cols-12 lg:pb-14">
           <div className="lg:col-span-5">
             <RouteLink
               to={{ page: 'projects' }}
@@ -222,8 +226,8 @@ const ProjectDetail: React.FC<{ project: Project } & Pick<ProjectsSectionProps, 
             >
               <ArrowLeft className="h-4 w-4" /> All projects
             </RouteLink>
-            <h1 className="mt-4 text-6xl leading-[0.95] font-black! sm:text-7xl">{project.name}</h1>
-            <p className="mt-4 text-xl leading-snug font-bold accent-text sm:text-2xl">{project.tagline}</p>
+            <h1 className="mt-4 text-[clamp(3.2rem,7vw,5.6rem)] leading-[0.95]">{project.name}</h1>
+            <p className="mt-4 text-xl leading-snug font-medium accent-text sm:text-2xl">{project.tagline}</p>
             <p className="mt-3 leading-relaxed text-secondary">{project.description}</p>
             <div className="mt-6 flex flex-wrap gap-2">
               {project.demo && (
@@ -251,13 +255,13 @@ const ProjectDetail: React.FC<{ project: Project } & Pick<ProjectsSectionProps, 
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 pb-8 sm:px-6">
+      <div className="relative mx-auto max-w-6xl px-4 pb-8 sm:px-6">
         {/* Read like the strip of minimums across an approach chart */}
         <dl className="data-strip grid grid-cols-2 lg:grid-cols-4">
           {project.metrics.map((m) => (
             <div key={m.label} className="flex flex-col">
               <dt className="order-2 mt-0.5 text-sm font-bold">{m.label}</dt>
-              <dd className="text-2xl font-extrabold sm:text-3xl">{m.value}</dd>
+              <dd className="text-3xl font-medium tracking-tighter sm:text-4xl">{m.value}</dd>
               {m.detail && <dd className="order-3 text-sm text-secondary">{m.detail}</dd>}
             </div>
           ))}
@@ -273,7 +277,9 @@ const ProjectDetail: React.FC<{ project: Project } & Pick<ProjectsSectionProps, 
             <h2 className="text-3xl">{playground.title}</h2>
             <p className="mt-1 mb-5 text-secondary">{playground.hint}</p>
             <Suspense fallback={<div className="surface-card h-96 rounded-2xl border" />}>
-              <playground.Component />
+              <div className="as-is">
+                <playground.Component />
+              </div>
             </Suspense>
           </section>
         )}
@@ -336,45 +342,48 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
   const others = visible.filter((p) => !FEATURED.includes(p.id));
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <h1 className="text-5xl font-black! sm:text-6xl">Projects</h1>
-      <p className="mt-3 max-w-2xl text-lg text-secondary">
-        Four of these have an interactive demo of the core idea, right on the page. Four by Six and Samosa Run are live.
-      </p>
-      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter projects by category">
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={category === c}
-            onClick={() => onNavigate({ page: 'projects', category: c === 'All' ? undefined : c })}
-            className="chip"
-          >
-            {c}
-          </button>
-        ))}
+    <section className="line-blue sleek relative overflow-clip">
+      <Horizon className="top-[24rem]" />
+      <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <h1 className="text-[clamp(3.4rem,7vw,5.6rem)] leading-[0.95]">Projects</h1>
+        <p className="mt-3 max-w-2xl text-lg text-secondary">
+          Four of these have an interactive demo of the core idea, right on the page. Four by Six and Samosa Run are live.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label="Filter projects by category">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={category === c}
+              onClick={() => onNavigate({ page: 'projects', category: c === 'All' ? undefined : c })}
+              className="chip"
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="mt-8 space-y-5">
+          {featured.map((project, i) => (
+            <FeaturedProject key={project.id} project={project} mirrored={i % 2 === 1} onNavigate={onNavigate} />
+          ))}
+        </div>
+        {others.length > 0 && (
+          <section className={featured.length > 0 ? 'mt-14' : 'mt-8'}>
+            {featured.length > 0 && <h2 className="mb-5 text-3xl">And two games</h2>}
+            <div className="grid gap-5 md:grid-cols-2">
+              {others.map((project) => (
+                <ProjectCard key={project.id} project={project} onNavigate={onNavigate} />
+              ))}
+            </div>
+          </section>
+        )}
+        {category === 'All' && (
+          <>
+            <OpenSourceList onNavigate={onNavigate} />
+            <SmallWorkList title="Systems coursework" intro="Operating Systems assignments at IIIT Delhi." items={COURSEWORK} line="violet" />
+          </>
+        )}
       </div>
-      <div className="mt-8 space-y-5">
-        {featured.map((project, i) => (
-          <FeaturedProject key={project.id} project={project} mirrored={i % 2 === 1} onNavigate={onNavigate} />
-        ))}
-      </div>
-      {others.length > 0 && (
-        <section className={featured.length > 0 ? 'mt-14' : 'mt-8'}>
-          {featured.length > 0 && <h2 className="mb-5 text-3xl">And two games</h2>}
-          <div className="grid gap-5 md:grid-cols-2">
-            {others.map((project) => (
-              <ProjectCard key={project.id} project={project} onNavigate={onNavigate} />
-            ))}
-          </div>
-        </section>
-      )}
-      {category === 'All' && (
-        <>
-          <OpenSourceList onNavigate={onNavigate} />
-          <SmallWorkList title="Systems coursework" intro="Operating Systems assignments at IIIT Delhi." items={COURSEWORK} line="violet" />
-        </>
-      )}
     </section>
   );
 };

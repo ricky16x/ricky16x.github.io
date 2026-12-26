@@ -379,8 +379,8 @@ export const PROJECTS: Project[] = [
     tagline: 'Pixel-Art Delivery Game Set in Delhi',
     summary: 'Dodge autos, cows and baraats from Uttam Nagar to India Gate, and deliver while the samosas are hot.',
     description:
-      'An endless three-lane runner through Delhi. Your heat bar is your life: it cools all the time, drops when you crash, and warms up with chai and deliveries. Written in plain JavaScript with no framework and no build step.',
-    stack: ['JavaScript', 'HTML5 Canvas', 'CSS', 'Web Audio', 'Go', 'Vercel'],
+      'An endless three-lane runner through Delhi. Your heat bar is your life: it cools all the time, drops when you crash, and warms up with chai and deliveries. Written in TypeScript with no game engine and no framework.',
+    stack: ['TypeScript', 'HTML5 Canvas', 'CSS', 'Web Audio', 'Vite', 'Go', 'Vercel'],
     features: [
       'Six Delhi stops and ten kinds of traffic, from DTC buses to wrong-side e-rickshaws',
       'Traffic is checked before it appears, so there is always a way through',
@@ -393,7 +393,7 @@ export const PROJECTS: Project[] = [
       { label: 'Route', value: '6 Stops', detail: 'Uttam Nagar to India Gate' },
       { label: 'Hazards', value: '10', detail: 'Cows and baraats included' },
       { label: 'Audio Files', value: '0', detail: 'All sound is generated' },
-      { label: 'Frameworks', value: '0', detail: 'Plain JavaScript' },
+      { label: 'Frameworks', value: '0', detail: 'Plain TypeScript' },
     ],
     architecture: [
       {
@@ -540,8 +540,8 @@ export interface ExperienceItem {
   highlights: string[];
   stack: string[];
   metrics: ProjectMetric[];
-  /** Results worth setting side by side. F1 runs from 0 to 1, accuracy is a percentage. */
-  comparison?: { title: string; note: string; rows: { name: string; f1: number; accuracy: number; best?: boolean }[] };
+  /** How often the detector is right with each signal, as a percentage. */
+  comparison?: { name: string; accuracy: number }[];
 }
 
 export const EXPERIENCES: ExperienceItem[] = [
@@ -594,16 +594,12 @@ export const EXPERIENCES: ExperienceItem[] = [
       { label: 'Malware Detection', value: '96%', detail: 'Accuracy, 72K-app benchmark' },
       { label: 'Family Accuracy', value: '84%', detail: 'Across 30 malware families' },
     ],
-    comparison: {
-      title: 'Three signals beat any one of them',
-      note: 'F1 score for telling malware from safe apps on the 72K-app benchmark. It drops when a detector raises false alarms or misses things, so it separates them better than accuracy does.',
-      rows: [
-        { name: 'System calls', f1: 0.66, accuracy: 89 },
-        { name: 'Network', f1: 0.76, accuracy: 92 },
-        { name: 'Binder', f1: 0.77, accuracy: 92 },
-        { name: 'All three', f1: 0.91, accuracy: 96, best: true },
-      ],
-    },
+    comparison: [
+      { name: 'System calls', accuracy: 89 },
+      { name: 'Network traffic', accuracy: 92 },
+      { name: 'Calls between apps', accuracy: 92 },
+      { name: 'All three', accuracy: 96 },
+    ],
   },
 ];
 
@@ -621,45 +617,41 @@ export interface SkillGroup {
   items: string[];
 }
 
+/** Only what shows up in my repositories, the internship or the research. */
 export const SKILL_GROUPS: SkillGroup[] = [
-  {
-    category: 'Languages',
-    items: ['Java', 'C/C++', 'Go', 'SQL'],
-  },
-  {
-    category: 'Backend Development',
-    items: ['RESTful APIs', 'Spring Boot', 'Microservices', 'System Design'],
-  },
-  {
-    category: 'Databases',
-    items: ['PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'DynamoDB'],
-  },
-  {
-    category: 'Developer & Infra Tools',
-    items: ['Git', 'Docker', 'Linux', 'Kafka', 'Kubernetes', 'RabbitMQ', 'Elasticsearch'],
-  },
-  {
-    category: 'AI Development Tools',
-    items: ['Google Antigravity', 'GitHub Copilot', 'Claude Code'],
-  },
-  {
-    category: 'Core CS',
-    items: [
-      'Data Structures & Algorithms',
-      'Object-Oriented Programming',
-      'Operating Systems',
-      'DBMS',
-      'Computer Networks',
-    ],
-  },
+  { category: 'Languages', items: ['Go', 'C++', 'TypeScript', 'Java', 'Python', 'C', 'SQL'] },
+  { category: 'Backend', items: ['gRPC', 'REST APIs', 'WebSockets', 'Spring Boot', 'FastAPI'] },
+  { category: 'Data', items: ['PostgreSQL', 'Redis', 'MongoDB', 'Kafka', 'RabbitMQ'] },
+  { category: 'Systems', items: ['TCP sockets', 'Redis protocol', 'Pub/Sub', 'Replication', 'Persistence', 'OpenSSL', 'WebAssembly'] },
+  { category: 'Frontend', items: ['React', 'Next.js', 'Tailwind CSS', 'Vite', 'Canvas'] },
+  { category: 'Games', items: ['LibGDX', 'Box2D', 'Web Audio'] },
+  { category: 'Running it', items: ['Docker', 'Kubernetes', 'GitHub Actions', 'Prometheus', 'Grafana', 'OpenTelemetry', 'Linux', 'Git'] },
+  { category: 'Machine learning', items: ['PyTorch', 'scikit-learn', 'XGBoost'] },
 ];
 
-export const CORE_STRENGTHS = [
-  'Microservices, RESTful APIs, and Spring Boot / Go backend architecture',
-  'Distributed ledgers, idempotency, transactional outbox, and SKIP LOCKED workers',
-  'Database indexing, SQL query optimization, and in-memory storage internals',
-  'Concurrency, TCP/RESP binary protocols, and crash-safe persistence',
-  'Dynamic systems security analysis and fault-tolerant engineering',
+/** What each piece of work used. Every item is one of the skills above. */
+export const SKILL_USES: { name: string; line: LineColor; items: string[] }[] = [
+  {
+    name: 'TICKR',
+    line: 'red',
+    items: [
+      'Go', 'C++', 'TypeScript', 'Python', 'SQL', 'gRPC', 'REST APIs', 'WebSockets', 'PostgreSQL', 'Redis', 'MongoDB', 'Kafka', 'RabbitMQ',
+      'React', 'Next.js', 'Docker', 'Kubernetes', 'GitHub Actions', 'Prometheus', 'Grafana', 'OpenTelemetry', 'Git',
+    ],
+  },
+  {
+    name: 'Deferra',
+    line: 'blue',
+    items: ['Go', 'TypeScript', 'SQL', 'REST APIs', 'WebSockets', 'PostgreSQL', 'Redis', 'Kafka', 'Docker', 'GitHub Actions', 'Git'],
+  },
+  { name: 'Verdis-Go', line: 'green', items: ['Go', 'TCP sockets', 'Redis protocol', 'Pub/Sub', 'Replication', 'Persistence', 'Linux', 'Git'] },
+  { name: 'CipherChat', line: 'violet', items: ['C++', 'TCP sockets', 'OpenSSL', 'Linux', 'Git'] },
+  { name: 'Four by Six', line: 'teal', items: ['TypeScript', 'WebAssembly', 'Vite', 'Canvas', 'GitHub Actions', 'Git'] },
+  { name: 'Samosa Run', line: 'yellow', items: ['TypeScript', 'Go', 'Vite', 'Canvas', 'Web Audio', 'Git'] },
+  { name: 'Pesky Birds', line: 'orange', items: ['Java', 'LibGDX', 'Box2D', 'Git'] },
+  { name: 'This site', line: 'home', items: ['TypeScript', 'React', 'Tailwind CSS', 'Vite', 'Canvas', 'Web Audio', 'GitHub Actions', 'Git'] },
+  { name: 'Internship', line: 'green', items: ['Java', 'SQL', 'Spring Boot', 'REST APIs', 'PostgreSQL', 'Git'] },
+  { name: 'Research', line: 'violet', items: ['Python', 'XGBoost', 'Linux'] },
 ];
 
 export interface Achievement {
