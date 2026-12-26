@@ -60,19 +60,28 @@ export function useEasterEggs(say: (text: string) => void): void {
     return () => window.removeEventListener('scroll', onScroll);
   }, [say]);
 
-  // The tab waits its turn while you're elsewhere
+  // The tab waits its turn for a moment after you leave. It gets its own name back while still hidden,
+  // because a browser can take a while to wake a tab you return to.
   useEffect(() => {
+    const joke = 'Holding at FL350…';
     let title = document.title;
+    let timer = 0;
+    const restore = () => {
+      window.clearTimeout(timer);
+      if (document.title === joke) document.title = title;
+    };
     const onChange = () => {
-      if (document.hidden) {
-        title = document.title;
-        document.title = 'Holding at FL350…';
-      } else {
-        document.title = title;
-      }
+      restore();
+      if (!document.hidden) return;
+      title = document.title;
+      document.title = joke;
+      timer = window.setTimeout(restore, 2500);
     };
     document.addEventListener('visibilitychange', onChange);
-    return () => document.removeEventListener('visibilitychange', onChange);
+    return () => {
+      document.removeEventListener('visibilitychange', onChange);
+      restore();
+    };
   }, []);
 
   useEffect(() => {

@@ -5,3 +5,6 @@ dist/
 
 # Build copy of public/assets/og. The live site uses dist, not this
 /assets/og/
+
+# Resume sources. The published one is public/assets/RounakDeyResume.pdf
+/resume/
