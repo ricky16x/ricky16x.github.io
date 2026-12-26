@@ -36,6 +36,17 @@ export function useOnScreen(ref: RefObject<Element | null>): boolean {
   return on;
 }
 
+/** Pauses every animation inside the element while it is off screen, so nothing out of sight uses the processor. */
+export function useRest(ref: RefObject<Element | null>): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => el.toggleAttribute('data-resting', !entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+}
+
 // Counted, so overlapping dialogs can close in any order without leaving the page stuck.
 let scrollLocks = 0;
 

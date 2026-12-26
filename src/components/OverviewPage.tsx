@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { ArrowRight, Route } from 'lucide-react';
 import { getNeofetchLines, LineColor, PROFILE } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
+import { useRest } from '../lib/hooks';
 import { clamp01, useReveal, useScrub } from '../lib/reveal';
 import { A350Drawing } from './A350';
 import { CountUp } from './CountUp';
@@ -16,7 +17,7 @@ interface OverviewPageProps {
   onOpenTerminal: (cmd?: string) => void;
 }
 
-const SYSTEMS: { id: string; line: LineColor; name: string; head: string; text: string; figure: string; caption: string; Figure: React.FC }[] = [
+const SYSTEMS: { id: string; line: LineColor; name: string; head: string; text: string; figure: string; caption: string; Drawing: React.FC }[] = [
   {
     id: 'tickr',
     line: 'red',
@@ -25,7 +26,7 @@ const SYSTEMS: { id: string; line: LineColor; name: string; head: string; text: 
     text: 'A 12-service trading platform in Go, C++20 and Next.js. One worker per instrument takes orders strictly in turn, and a command log brings everything back.',
     figure: '3.8 µs',
     caption: 'per order in memory, before the database commit',
-    Figure: QueueFigure,
+    Drawing: QueueFigure,
   },
   {
     id: 'deferra',
@@ -35,7 +36,7 @@ const SYSTEMS: { id: string; line: LineColor; name: string; head: string; text: 
     text: 'A pay-later platform with 8 services and 5 databases. Every debit is written with its credit, and a 16-check verifier reconciles the lot.',
     figure: '94.7 ms',
     caption: 'p99 on the application call, 460-order local run',
-    Figure: BalanceFigure,
+    Drawing: BalanceFigure,
   },
   {
     id: 'verdis-go',
@@ -45,7 +46,7 @@ const SYSTEMS: { id: string; line: LineColor; name: string; head: string; text: 
     text: 'A Redis-compatible store written from scratch in Go, with 40+ commands and nothing but the standard library.',
     figure: '84.7K',
     caption: 'GET requests a second, with 50 clients',
-    Figure: ShardFigure,
+    Drawing: ShardFigure,
   },
   {
     id: 'cipherchat',
@@ -55,7 +56,7 @@ const SYSTEMS: { id: string; line: LineColor; name: string; head: string; text: 
     text: 'Multi-room chat in C++17 over raw TCP. Messages are sealed with AES-256-GCM on the wire.',
     figure: '256-bit',
     caption: 'random key for each room',
-    Figure: CipherFigure,
+    Drawing: CipherFigure,
   },
 ];
 
@@ -83,45 +84,60 @@ const COMMANDS = ['neofetch', 'squawk 7600', 'ping', 'whois 1.1.1.1', 'sudo hire
 const STICK = 92;
 const TRAVEL = 660;
 
-const Hero: React.FC<Pick<OverviewPageProps, 'onNavigate'> & { sky: React.Ref<HTMLDivElement> }> = ({ onNavigate, sky }) => (
-  <section className="line-home relative flex min-h-[51.75rem] flex-col overflow-clip">
-    <div ref={sky} className="absolute inset-x-0 top-[36.9rem] h-0">
-      <Horizon className="horizon-near">
-        <div className="orbit">
-          <A350Drawing gear={false} />
-        </div>
-      </Horizon>
+/** Holds a card's drawing, which stops while it is off screen. */
+const Figure: React.FC<{ Drawing: React.FC }> = ({ Drawing }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useRest(ref);
+  return (
+    <div ref={ref}>
+      <Drawing />
     </div>
-    <div className="relative mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 lg:pt-24">
-      <h1 className="text-[clamp(4rem,12.2vw,11.5rem)] leading-[0.94]">
-        {PROFILE.name.split(' ').map((word, i) => (
-          <React.Fragment key={word}>
-            {i > 0 && ' '}
-            <span className="-mb-[0.2em] inline-block overflow-hidden pr-[0.06em] pb-[0.2em] align-top">
-              <span data-in="rise" data-wait={i * 110} className="inline-block">
-                {word}
-              </span>
-            </span>
-          </React.Fragment>
-        ))}
-      </h1>
-      <p data-in="up" data-wait="350" className="mt-6 max-w-[17em] text-[clamp(1.3rem,2vw,1.8rem)] leading-[1.3] tracking-tight text-secondary">
-        I build backend systems that stay correct under load.
-      </p>
-      <div data-in="up" data-wait="450" className="mt-7 flex flex-wrap gap-3">
-        <RouteLink to={{ page: 'projects' }} onNavigate={onNavigate} className="btn btn-bright">
-          See the projects
-        </RouteLink>
-        <a href={PROFILE.resumeUrl} target="_blank" rel="noreferrer" className="btn btn-quiet">
-          Open my resume
-        </a>
+  );
+};
+
+const Hero: React.FC<Pick<OverviewPageProps, 'onNavigate'> & { sky: React.Ref<HTMLDivElement> }> = ({ onNavigate, sky }) => {
+  const hero = useRef<HTMLElement>(null);
+  useRest(hero);
+  return (
+    <section ref={hero} className="line-home relative flex min-h-[51.75rem] flex-col overflow-clip">
+      <div ref={sky} className="absolute inset-x-0 top-[36.9rem] h-0">
+        <Horizon className="horizon-near">
+          <div className="orbit">
+            <A350Drawing gear={false} />
+          </div>
+        </Horizon>
       </div>
-    </div>
-    <div className="relative mx-auto mt-auto flex w-full max-w-6xl px-4 pt-40 pb-28 sm:px-6 lg:justify-end lg:pb-6">
-      <LiveWeather onNavigate={onNavigate} />
-    </div>
-  </section>
-);
+      <div className="relative mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 lg:pt-24">
+        <h1 className="text-[clamp(4rem,12.2vw,11.5rem)] leading-[0.94]">
+          {PROFILE.name.split(' ').map((word, i) => (
+            <React.Fragment key={word}>
+              {i > 0 && ' '}
+              <span className="-mb-[0.2em] inline-block overflow-hidden pr-[0.06em] pb-[0.2em] align-top">
+                <span data-in="rise" data-wait={i * 110} className="inline-block">
+                  {word}
+                </span>
+              </span>
+            </React.Fragment>
+          ))}
+        </h1>
+        <p data-in="up" data-wait="350" className="mt-6 max-w-[17em] text-[clamp(1.3rem,2vw,1.8rem)] leading-[1.3] tracking-tight text-secondary">
+          I build backend systems that stay correct under load.
+        </p>
+        <div data-in="up" data-wait="450" className="mt-7 flex flex-wrap gap-3">
+          <RouteLink to={{ page: 'projects' }} onNavigate={onNavigate} className="btn btn-bright">
+            See the projects
+          </RouteLink>
+          <a href={PROFILE.resumeUrl} target="_blank" rel="noreferrer" className="btn btn-quiet">
+            Open my resume
+          </a>
+        </div>
+      </div>
+      <div className="relative mx-auto mt-auto flex w-full max-w-6xl px-4 pt-40 pb-28 sm:px-6 lg:justify-end lg:pb-6">
+        <LiveWeather onNavigate={onNavigate} />
+      </div>
+    </section>
+  );
+};
 
 export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTerminal }) => {
   const root = useRef<HTMLDivElement>(null);
@@ -139,7 +155,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
       if (!card) return;
       const covered = wide && i < tops.length - 1 ? clamp01(1 - (tops[i + 1] - STICK) / TRAVEL) : 0;
       card.style.transform = covered ? `scale(${1 - covered * 0.07})` : '';
-      card.style.filter = covered ? `brightness(${1 - covered * 0.3})` : '';
+      card.style.setProperty('--shade', `${covered * 0.3}`);
     });
   }, []);
   const reset = useCallback(() => {
@@ -156,7 +172,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
         <h2 data-in="up" className="mx-auto max-w-6xl px-1 pb-14 text-[clamp(2.4rem,5vw,4.6rem)] leading-[1.04] sm:px-6">
           Four systems, built to learn how they fail.
         </h2>
-        {SYSTEMS.map(({ id, line, name, head, text, figure, caption, Figure }, i) => (
+        {SYSTEMS.map(({ id, line, name, head, text, figure, caption, Drawing }, i) => (
           <article
             key={id}
             ref={(el) => {
@@ -178,7 +194,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ onNavigate, onOpenTe
               </RouteLink>
             </div>
             <div className="flex min-w-0 flex-col justify-between">
-              <Figure />
+              <Figure Drawing={Drawing} />
               <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-secondary">
                 <CountUp value={figure} className="text-[clamp(2.9rem,4.8vw,4.4rem)] leading-none font-medium tracking-tighter whitespace-nowrap text-primary tabular-nums" />
                 {caption}

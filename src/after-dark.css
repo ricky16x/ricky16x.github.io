@@ -10,28 +10,75 @@
 .sleek .btn-quiet:hover { background: color-mix(in oklab, var(--text-primary) 20%, var(--bg-base)); border-color: transparent; }
 .sleek .btn-quiet[aria-pressed="true"] { background: var(--accent); color: var(--accent-contrast); }
 
+/* Animations rest while they are out of sight (see useRest), except the opening of a chart, which only plays once. */
+[data-resting] :not(.map-track, .map-late), [data-resting] ::after { animation-play-state: paused !important; }
+
 /* A circle so wide that only its top edge shows. Position it with a top value. */
-.horizon { position: absolute; left: 50%; width: max(12000px, 834vw); aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
-.horizon-near { width: 2800px; }
-.horizon-flat { width: 26000px; }
+.horizon { --r: max(6000px, 417vw); position: absolute; left: 50%; width: calc(2 * var(--r)); aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
+.horizon-near { --r: 1400px; }
+.horizon-flat { --r: 13000px; }
+/* The edge and its glow. One gradient over the part that can be seen, because blurred shadows on a circle this big are slow to paint. */
 .limb {
+  --edge: transparent calc(var(--r) - 2.8px), rgb(255 255 255 / 0.28) calc(var(--r) - 1.6px), rgb(255 255 255 / 0.8) calc(var(--r) - 0.7px), transparent calc(var(--r) + 0.3px);
+  --glow: color-mix(in srgb, var(--line) 0%, transparent) calc(var(--r) - 46px),
+    color-mix(in srgb, var(--line) 0.6%, transparent) calc(var(--r) - 36px),
+    color-mix(in srgb, var(--line) 2.3%, transparent) calc(var(--r) - 28px),
+    color-mix(in srgb, var(--line) 5.5%, transparent) calc(var(--r) - 22px),
+    color-mix(in srgb, var(--line) 11.5%, transparent) calc(var(--r) - 16px),
+    color-mix(in srgb, var(--line) 19.3%, transparent) calc(var(--r) - 11px),
+    color-mix(in srgb, var(--line) 27.4%, transparent) calc(var(--r) - 7px),
+    color-mix(in srgb, var(--line) 36.9%, transparent) calc(var(--r) - 3px),
+    color-mix(in srgb, var(--line) 43.4%, transparent) calc(var(--r) - 0.5px),
+    color-mix(in srgb, var(--line) 59.4%, transparent) calc(var(--r) + 0px),
+    color-mix(in srgb, var(--line) 52.5%, transparent) calc(var(--r) + 3px),
+    color-mix(in srgb, var(--line) 43%, transparent) calc(var(--r) + 7px),
+    color-mix(in srgb, var(--line) 34.4%, transparent) calc(var(--r) + 11px),
+    color-mix(in srgb, var(--line) 26%, transparent) calc(var(--r) + 16px),
+    color-mix(in srgb, var(--line) 19.8%, transparent) calc(var(--r) + 22px),
+    color-mix(in srgb, var(--line) 15.4%, transparent) calc(var(--r) + 30px),
+    color-mix(in srgb, var(--line) 11.8%, transparent) calc(var(--r) + 40px),
+    color-mix(in srgb, var(--line) 8.4%, transparent) calc(var(--r) + 52px),
+    color-mix(in srgb, var(--line) 5.2%, transparent) calc(var(--r) + 66px),
+    color-mix(in srgb, var(--line) 2.7%, transparent) calc(var(--r) + 82px),
+    color-mix(in srgb, var(--line) 1.2%, transparent) calc(var(--r) + 100px),
+    color-mix(in srgb, var(--line) 0.3%, transparent) calc(var(--r) + 125px),
+    color-mix(in srgb, var(--line) 0%, transparent) calc(var(--r) + 150px);
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--bg-base);
-  box-shadow:
-    inset 0 2px 2px -1px #fff,
-    inset 0 12px 30px -14px var(--line),
-    0 -3px 20px color-mix(in srgb, var(--line) 80%, var(--bg-base)),
-    0 -14px 90px color-mix(in srgb, var(--line) 42%, var(--bg-base));
+  top: -160px;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  height: calc(400px + 4vw);
+  background:
+    radial-gradient(circle at 50% calc(160px + var(--r)), var(--edge)),
+    radial-gradient(circle at 50% calc(160px + var(--r)), var(--glow));
   animation: dawn 2.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .horizon-near .limb {
-  box-shadow:
-    inset 0 3px 2px -1px #fff3dc,
-    inset 0 14px 34px -12px var(--line),
-    0 -4px 26px color-mix(in srgb, var(--line) 90%, var(--bg-base)),
-    0 -20px 110px color-mix(in srgb, var(--line) 62%, var(--bg-base));
+  --edge: transparent calc(var(--r) - 2.8px), rgb(255 243 220 / 0.28) calc(var(--r) - 1.6px), rgb(255 243 220 / 0.8) calc(var(--r) - 0.7px), transparent calc(var(--r) + 0.3px);
+  --glow: color-mix(in srgb, var(--line) 0%, transparent) calc(var(--r) - 46px),
+    color-mix(in srgb, var(--line) 2.3%, transparent) calc(var(--r) - 36px),
+    color-mix(in srgb, var(--line) 6.3%, transparent) calc(var(--r) - 28px),
+    color-mix(in srgb, var(--line) 12%, transparent) calc(var(--r) - 22px),
+    color-mix(in srgb, var(--line) 20.5%, transparent) calc(var(--r) - 16px),
+    color-mix(in srgb, var(--line) 29.8%, transparent) calc(var(--r) - 11px),
+    color-mix(in srgb, var(--line) 38.4%, transparent) calc(var(--r) - 7px),
+    color-mix(in srgb, var(--line) 47.7%, transparent) calc(var(--r) - 3px),
+    color-mix(in srgb, var(--line) 53.5%, transparent) calc(var(--r) - 0.5px),
+    color-mix(in srgb, var(--line) 71%, transparent) calc(var(--r) + 0px),
+    color-mix(in srgb, var(--line) 65.8%, transparent) calc(var(--r) + 3px),
+    color-mix(in srgb, var(--line) 58.5%, transparent) calc(var(--r) + 7px),
+    color-mix(in srgb, var(--line) 51.3%, transparent) calc(var(--r) + 11px),
+    color-mix(in srgb, var(--line) 43%, transparent) calc(var(--r) + 16px),
+    color-mix(in srgb, var(--line) 35.1%, transparent) calc(var(--r) + 22px),
+    color-mix(in srgb, var(--line) 28%, transparent) calc(var(--r) + 30px),
+    color-mix(in srgb, var(--line) 22.4%, transparent) calc(var(--r) + 40px),
+    color-mix(in srgb, var(--line) 17.4%, transparent) calc(var(--r) + 52px),
+    color-mix(in srgb, var(--line) 12.5%, transparent) calc(var(--r) + 66px),
+    color-mix(in srgb, var(--line) 8%, transparent) calc(var(--r) + 82px),
+    color-mix(in srgb, var(--line) 4.5%, transparent) calc(var(--r) + 100px),
+    color-mix(in srgb, var(--line) 1.7%, transparent) calc(var(--r) + 125px),
+    color-mix(in srgb, var(--line) 0%, transparent) calc(var(--r) + 150px);
+  height: 1100px;
 }
 @keyframes dawn { from { transform: translateY(70px); opacity: 0; } }
 
@@ -70,6 +117,10 @@
 
 /* Home: the four systems */
 .system-card { top: 92px; transform-origin: 50% 0; }
+/* Darkens a card as the next one covers it */
+@media (min-width: 64rem) {
+  .system-card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: var(--shade, 0); pointer-events: none; }
+}
 .fig-step { animation: fig-step 1.15s cubic-bezier(0.65, 0, 0.2, 1) infinite; }
 @keyframes fig-step { to { transform: translateX(52px); } }
 .fig-pulse { transform-origin: 280px 180px; animation: fig-pulse 1.15s ease-out infinite; }

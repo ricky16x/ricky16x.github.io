@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { EXPERIENCES } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
-import { useReducedMotion, useSeen } from '../lib/hooks';
+import { useReducedMotion, useRest, useSeen } from '../lib/hooks';
 import { clamp01, useReveal, useScrub } from '../lib/reveal';
 import { CountUp } from './CountUp';
 import { RouteLink } from './RouteLink';
@@ -62,6 +62,8 @@ const TILE_HEIGHTS = [34, 18, 52, 26, 40];
 /** The lab's phones. Freezing one used to stop them all. */
 const PhoneWall: React.FC = () => {
   const [frozen, setFrozen] = useState<number[]>([]);
+  const wall = useRef<HTMLDivElement>(null);
+  useRest(wall);
   return (
     <>
       <div className="mt-16 flex flex-wrap items-end justify-between gap-x-14 gap-y-5">
@@ -73,7 +75,7 @@ const PhoneWall: React.FC = () => {
           {PHONES.length - frozen.length} of {PHONES.length} running
         </p>
       </div>
-      <div className="mt-7 grid grid-cols-6 gap-3 md:grid-cols-11">
+      <div ref={wall} className="mt-7 grid grid-cols-6 gap-3 md:grid-cols-11">
         {PHONES.map((i) => {
           const off = frozen.includes(i);
           return (

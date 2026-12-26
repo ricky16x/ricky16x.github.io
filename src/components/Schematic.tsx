@@ -1,17 +1,28 @@
-import React, { useRef } from 'react';
-import { useReducedMotion, useSeen } from '../lib/hooks';
+import React, { createContext, useContext, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useReducedMotion, useRest, useSeen } from '../lib/hooks';
+import { pacedPoints } from '../lib/motionPath';
 
-// One chart per project and per job, in the same language as the home map: a ring is where a request enters,
-// triangles are the stops, and a dot follows the route. The lines draw first, then the names appear.
+// One chart per project: a ring is where a request enters, triangles are the stops, and a dot follows the route.
+// The lines draw first, then the names appear.
+//
+// A chart is a stack: the lines, what moves behind the stops, the stops and names, then what moves in front.
+// The moving parts are plain elements between two still drawings, so the drawings are never painted again.
 
-type Point = [x: number, y: number];
+type Layer = { part: 'lines' | 'stops'; behind: HTMLElement | null; front: HTMLElement | null };
+const LayerContext = createContext<Layer>({ part: 'lines', behind: null, front: null });
 
 const INK = 'var(--text-primary)';
 const SOFT = 'var(--text-secondary)';
 const PAPER = 'var(--bg-surface)';
 
+/** What is there from the start, under everything else. */
+const Early: React.FC<{ children: React.ReactNode }> = ({ children }) => (useContext(LayerContext).part === 'lines' ? children : null);
+
 const Track: React.FC<{ d: string }> = ({ d }) => (
-  <path d={d} pathLength={1} className="map-track" fill="none" stroke="var(--line)" strokeWidth="6" strokeLinejoin="round" />
+  <Early>
+    <path d={d} pathLength={1} className="map-track" fill="none" stroke="var(--line)" strokeWidth="6" strokeLinejoin="round" />
+  </Early>
 );
 
 const Dashes: React.FC<{ d: string }> = ({ d }) => (
@@ -19,14 +30,40 @@ const Dashes: React.FC<{ d: string }> = ({ d }) => (
 );
 
 /** Everything that waits for the lines to finish. */
-const Late: React.FC<{ children: React.ReactNode }> = ({ children }) => <g className="map-late">{children}</g>;
+const Late: React.FC<{ children: React.ReactNode }> = ({ children }) =>
+  useContext(LayerContext).part === 'stops' ? <g className="map-late">{children}</g> : null;
 
-const Traveller: React.FC<{ path: string; seconds: number; begin?: number }> = ({ path, seconds, begin = 0 }) =>
-  useReducedMotion() ? null : (
-    <circle r="4.5" fill={INK} stroke={PAPER} strokeWidth="2">
-      <animateMotion dur={`${seconds}s`} begin={`${begin}s`} repeatCount="indefinite" path={path} />
-    </circle>
+/** A place in the drawing, for an element laid over it. --u is one unit of the drawing. */
+const place = (x: number, y: number) => `translate(calc(${+(x - 10).toFixed(2)} * var(--u)), calc(${+(y - 10).toFixed(2)} * var(--u)))`;
+
+/** Follows a path at a steady speed, for ever. It is a transform, which the browser can run without painting. */
+const Moving: React.FC<{ path: string; seconds: number; begin?: number; front?: boolean; className: string; children?: React.ReactNode }> = ({
+  path,
+  seconds,
+  begin = 0,
+  front,
+  className,
+  children,
+}) => {
+  const layer = useContext(LayerContext);
+  const name = `route-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const frames = useMemo(
+    () => pacedPoints(path).map(({ at, point }) => `${+(at * 100).toFixed(3)}% { transform: ${place(...point)}; }`).join(' '),
+    [path]
   );
+  const host = front ? layer.front : layer.behind;
+  if (!host) return null;
+  return createPortal(
+    <span className={className} style={{ animation: `${name} ${seconds}s linear ${begin}s infinite` }}>
+      <style>{`@keyframes ${name} { ${frames} }`}</style>
+      {children}
+    </span>,
+    host
+  );
+};
+
+const Traveller: React.FC<{ path: string; seconds: number; begin?: number; front?: boolean }> = (props) =>
+  useReducedMotion() ? null : <Moving {...props} className="map-dot" />;
 
 const Label: React.FC<{ x: number; y: number; text: string; note?: string; anchor?: 'start' | 'middle' | 'end' }> = ({
   x,
@@ -53,7 +90,7 @@ const Origin: React.FC<{ x: number; y: number }> = ({ x, y }) => (
 );
 
 const Fix: React.FC<{ x: number; y: number }> = ({ x, y }) => (
-  <path d="M0-10L9 6.500H-9Z" transform={`translate(${x} ${y})`} fill={PAPER} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
+  <path d="M0-10L9 6.5H-9Z" transform={`translate(${x} ${y})`} fill={PAPER} stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
 );
 
 const Tickr: React.FC = () => {
@@ -123,8 +160,23 @@ const Deferra: React.FC = () => {
   );
 };
 
+/** The sixteen shards, lighting up as they are used. */
+const Shards: React.FC = () => {
+  const { front } = useContext(LayerContext);
+  return (
+    front &&
+    createPortal(
+      Array.from({ length: 16 }, (_, i) => (
+        <span key={i} className="map-shard" style={{ transform: place(212 + (i % 4) * 32, 89 + Math.floor(i / 4) * 32) }}>
+          <span className="shard" style={{ animationDelay: `${-((i * 7) % 16) * 0.45}s` }} />
+        </span>
+      )),
+      front
+    )
+  );
+};
+
 const Verdis: React.FC = () => {
-  const cell = (i: number) => ({ x: 212 + (i % 4) * 32, y: 89 + Math.floor(i / 4) * 32 });
   const ins = ['M40 60H48L138 150H206', 'M40 150H206', 'M40 240H48L138 150H206'];
   const outs = ['M340 150H348L376 122V88L404 60H440', 'M340 150H440', 'M340 150H348L376 178V212L404 240H440'];
   return (
@@ -140,18 +192,7 @@ const Verdis: React.FC = () => {
           <Traveller key={d} path={d} seconds={3.6} begin={-i * 1.2 - 0.6} />
         ))}
         <rect x="204" y="81" width="138" height="138" rx="12" fill={PAPER} stroke={INK} strokeWidth="2.6" />
-        {Array.from({ length: 16 }, (_, i) => (
-          <rect
-            key={i}
-            {...cell(i)}
-            width="26"
-            height="26"
-            rx="5"
-            fill="var(--line)"
-            className="shard"
-            style={{ animationDelay: `${-((i * 7) % 16) * 0.45}s` }}
-          />
-        ))}
+        <Shards />
         {[60, 150, 240].map((y) => (
           <React.Fragment key={y}>
             <Origin x={40} y={y} />
@@ -191,7 +232,7 @@ const CipherChat: React.FC = () => {
             <rect x="271" y={y} width="100" height="26" rx="6" fill="var(--line)" opacity={i === 1 ? 0.75 : 0.28} />
             <g transform={`translate(284 ${y + 13})`} fill="none" stroke={INK} strokeWidth="2.2" strokeLinecap="round">
               <circle r="4.5" />
-              <path d="M4.500 0H17M13 0V4.500" />
+              <path d="M4.5 0H17M13 0V4.5" />
             </g>
           </g>
         ))}
@@ -276,7 +317,9 @@ const PeskyBirds: React.FC = () => {
   return (
     <>
       <Track d={flight} />
-      <path d="M24 246H456" stroke="var(--border-strong)" strokeWidth="3" strokeLinecap="round" />
+      <Early>
+        <path d="M24 246H456" stroke="var(--border-strong)" strokeWidth="3" strokeLinecap="round" />
+      </Early>
       <Late>
         <path d="M78 246V204M78 206L62 168M78 206L94 168" fill="none" stroke={INK} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
         {block(348, 190, 14, 56, 'wood')}
@@ -293,7 +336,7 @@ const PeskyBirds: React.FC = () => {
           </g>
         ))}
         <circle cx="78" cy="168" r="11" fill="var(--l-red)" stroke={INK} strokeWidth="2.6" />
-        <Traveller path={flight} seconds={2.6} />
+        <Traveller path={flight} seconds={2.6} front />
         <Label x={78} y={272} text="Slingshot" />
         <Label x={196} y={44} text="Predicted path" />
         <Label x={390} y={104} text="Wood, ice and rock" />
@@ -331,97 +374,17 @@ const SamosaRun: React.FC = () => {
 /** The delivery itself, steaming along the route. */
 const Samosa: React.FC<{ path: string }> = ({ path }) => {
   const reduced = useReducedMotion();
-  return (
-    <g transform={reduced ? 'translate(270 92)' : undefined}>
+  const samosa = (
+    <>
       <path d="M0-15L15 9Q0 14-15 9Z" fill="var(--l-orange)" stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
       <path d="M-5-21q-3-4 0-8M5-21q-3-4 0-8" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" />
-      {!reduced && <animateMotion dur="10s" repeatCount="indefinite" path={path} />}
-    </g>
-  );
-};
-
-const Internship: React.FC = () => {
-  const modules: [string, number, string][] = [
-    ['Inventory', 52, 'M40 52H122L210 140'],
-    ['Orders', 110, 'M40 110H180L210 140'],
-    ['Suppliers', 170, 'M40 170H180L210 140'],
-    ['Catalogue', 228, 'M40 228H122L210 140'],
-  ];
-  const on = 'H410';
-  return (
-    <>
-      {modules.map(([name, , d]) => (
-        <Track key={name} d={d} />
-      ))}
-      <Track d={`M210 140${on}`} />
-      <Late>
-        {modules.map(([name, , d], i) => (
-          <Traveller key={name} path={`${d}${on}`} seconds={5} begin={-i * 1.25} />
-        ))}
-        {modules.map(([name, y]) => (
-          <React.Fragment key={name}>
-            <Origin x={40} y={y} />
-            <Label x={58} y={y > 200 ? y + 24 : y - 12} text={name} anchor="start" />
-          </React.Fragment>
-        ))}
-        <Fix x={210} y={140} />
-        <rect x="250" y="88" width="96" height="104" rx="12" fill={PAPER} stroke={INK} strokeWidth="2.6" />
-        {[100, 130, 160].map((y, i) => (
-          <rect key={y} x="261" y={y} width="74" height="20" rx="5" fill="var(--line)" opacity={i === 1 ? 0.75 : 0.28} />
-        ))}
-        <path d="M398 104V178A32 11 0 0 0 462 178V104" fill={PAPER} stroke={INK} strokeWidth="2.6" />
-        <path d="M398 129A32 11 0 0 0 462 129M398 154A32 11 0 0 0 462 154" fill="none" stroke="var(--line)" strokeWidth="2.6" />
-        <ellipse cx="430" cy="104" rx="32" ry="11" fill="var(--line)" stroke={INK} strokeWidth="2.6" />
-        <Label x={298} y={218} text="Spring Boot" note="REST APIs" />
-        <Label x={464} y={218} text="PostgreSQL" note="indexed" anchor="end" />
-      </Late>
     </>
   );
-};
-
-const Research: React.FC = () => {
-  const layers: Point[][] = [
-    [[332, 104], [332, 140], [332, 176]],
-    [[372, 86], [372, 122], [372, 158], [372, 194]],
-  ];
+  if (reduced) return <g transform="translate(270 92)">{samosa}</g>;
   return (
-    <>
-      <Track d="M126 140H318" />
-      <Track d="M126 140H140L196 72H262L318 140" />
-      <Track d="M126 140H140L196 208H262L318 140" />
-      <Track d="M386 140H398L422 98H440" />
-      <Track d="M386 140H398L422 182H440" />
-      <Late>
-        <Traveller path="M126 140H318" seconds={3} />
-        <Traveller path="M126 140H140L196 72H262L318 140" seconds={3} begin={-1} />
-        <Traveller path="M126 140H140L196 208H262L318 140" seconds={3} begin={-2} />
-        {/* Eleven phones */}
-        {Array.from({ length: 11 }, (_, i) => (
-          <g key={i} transform={`translate(${28 + (i % 4) * 25} ${88 + Math.floor(i / 4) * 36})`}>
-            <rect width="18" height="30" rx="4" fill={PAPER} stroke={INK} strokeWidth="2.2" />
-            <rect x="4" y="5" width="10" height="16" rx="1" fill="var(--line)" opacity={i % 3 === 0 ? 0.9 : 0.4} />
-          </g>
-        ))}
-        {[72, 140, 208].map((y) => (
-          <Fix key={y} x={228} y={y} />
-        ))}
-        {layers[0].flatMap(([x1, y1]) =>
-          layers[1].map(([x2, y2]) => <path key={`${y1}-${y2}`} d={`M${x1} ${y1}L${x2} ${y2}`} stroke={SOFT} strokeWidth="1.2" opacity="0.6" />)
-        )}
-        {layers.flat().map(([x, y]) => (
-          <circle key={`${x}-${y}`} cx={x} cy={y} r="8" fill="var(--line)" stroke={INK} strokeWidth="2.2" />
-        ))}
-        <Origin x={446} y={98} />
-        <Origin x={446} y={182} />
-        <Label x={28} y={68} text="11 phones" anchor="start" />
-        <Label x={228} y={50} text="Network" />
-        <Label x={228} y={118} text="Syscalls" />
-        <Label x={228} y={240} text="Binder" />
-        <Label x={356} y={240} text="Classifier" />
-        <Label x={462} y={76} text="Malware" anchor="end" />
-        <Label x={462} y={218} text="Safe" anchor="end" />
-      </Late>
-    </>
+    <Moving path={path} seconds={10} front className="map-samosa">
+      <svg viewBox="-20 -32 40 48">{samosa}</svg>
+    </Moving>
   );
 };
 
@@ -459,30 +422,28 @@ const SCHEMATICS: Record<string, { Drawing: React.FC; label: string }> = {
     Drawing: SamosaRun,
     label: 'The delivery route: Uttam Nagar, Janakpuri, Rajouri Garden, Karol Bagh, Connaught Place and India Gate.',
   },
-  'vibrant-biosolutions': {
-    Drawing: Internship,
-    label: 'Inventory, orders, suppliers and the product catalogue are served by Spring Boot REST APIs, backed by PostgreSQL.',
-  },
-  'nsl-iiitd': {
-    Drawing: Research,
-    label:
-      'Eleven phones run each app while its network, system call and Binder activity is recorded. A classifier combines all three to separate malware from safe apps.',
-  },
 };
 
-export const Schematic: React.FC<{ projectId: string; className?: string }> = ({ projectId, className = '' }) => {
-  const ref = useRef<SVGSVGElement>(null);
+export const Schematic: React.FC<{ projectId: string }> = ({ projectId }) => {
+  const ref = useRef<HTMLDivElement>(null);
   const seen = useSeen(ref);
+  useRest(ref);
+  const [behind, setBehind] = useState<HTMLElement | null>(null);
+  const [front, setFront] = useState<HTMLElement | null>(null);
   const { Drawing, label } = SCHEMATICS[projectId];
-  return (
-    <svg
-      ref={ref}
-      viewBox="10 10 460 274"
-      role="img"
-      aria-label={label}
-      className={`block w-full select-none ${seen ? '' : 'chart-wait'} ${className}`}
-    >
-      <Drawing />
+  const drawing = (part: Layer['part'], className: string) => (
+    <svg viewBox="10 10 460 274" aria-hidden="true" className={`block w-full ${className}`}>
+      <LayerContext value={{ part, behind, front }}>
+        <Drawing />
+      </LayerContext>
     </svg>
+  );
+  return (
+    <div ref={ref} role="img" aria-label={label} className={`map relative select-none ${seen ? '' : 'chart-wait'}`}>
+      {drawing('lines', '')}
+      <div ref={setBehind} className="map-late absolute inset-0" />
+      {drawing('stops', 'absolute inset-0')}
+      <div ref={setFront} className="map-late absolute inset-0" />
+    </div>
   );
 };
