@@ -9,12 +9,17 @@ function staticPages(): Plugin {
   let building = false;
   let root = '';
   let outDir = '';
+  let hangar = '';
   return {
     name: 'static-pages',
     configResolved(config) {
       building = config.command === 'build';
       root = config.root;
       outDir = resolve(config.root, config.build.outDir);
+    },
+    generateBundle(_, bundle) {
+      hangar = Object.keys(bundle).find((f) => /\/Hangar-.*\.js$/.test(f)) ?? '';
+      if (!hangar) throw new Error('static-pages: the Hangar script has been renamed');
     },
     // The dev server has no built files, so it renders the plain page when asked
     configureServer(server) {
@@ -31,8 +36,16 @@ function staticPages(): Plugin {
       for (const route of pages.STATIC_ROUTES) {
         const file = resolve(outDir, `.${pages.buildUrl(route)}`, 'index.html');
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, pages.renderPage(html, route));
+        // Each page starts early on what only it needs
+        const early =
+          route.page === 'hangar'
+            ? `<link rel="modulepreload" crossorigin href="/${hangar}">`
+            : '';
+        writeFileSync(file, pages.renderPage(html, route).replace('</head>', `${early}</head>`));
       }
+      // The home page asks for the weather as soon as it opens
+      const weather = ['https://get.geojs.io', 'https://api.open-meteo.com'].map((host) => `<link rel="preconnect" crossorigin href="${host}">`).join('');
+      writeFileSync(resolve(outDir, 'index.html'), html.replace('</head>', `${weather}</head>`));
       const { module: plain } = await runnerImport<typeof import('./src/lib/plain')>(resolve(root, 'lib/plain.ts'));
       const plainFile = resolve(outDir, `.${pages.PLAIN_URL}`, 'index.html');
       mkdirSync(dirname(plainFile), { recursive: true });

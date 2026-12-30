@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, RadioTower, RotateCcw } from 'lucide-react';
 import { safeGetStorage, safeSetStorage } from '../../lib/browser';
 import {
-  Airport, AIRPORT_SOURCE, airportPlace, Approach, approachName, fitField, kilometres, loadAirports, makePracticeRound, makeRound, MAP_SOURCE,
+  Airport, AIRPORT_SOURCE, airportPlace, Approach, approachName, fitField, kilometres, loadAirports, loadMainAirports, makePracticeRound, makeRound, MAP_SOURCE,
   nearestAirports, pickAirports, WindRound,
 } from '../../lib/airfield';
 import { windComponents, windDifficulty } from '../../lib/aviation';
@@ -154,9 +154,9 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
 
   // Nearest the visitor first, then round the world
   const fetchLive = useCallback(
-    async (all: Airport[], level: number) => {
+    async (level: number) => {
       try {
-        const place = await visitorPlace();
+        const [all, place] = await Promise.all([loadAirports(), visitorPlace()]);
         const nearby = nearestAirports(all, place, NEARBY);
         const [[here], around, abroad] = await Promise.all([fetchWeather([place]), fetchWeather(nearby), fetchAbroad(all)]);
         const now = new Date();
@@ -183,10 +183,10 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
 
   const begin = useCallback(async () => {
     try {
-      const all = await loadAirports();
-      setAirports(all);
+      const main = await loadMainAirports();
+      setAirports(main);
       setFailed(false);
-      if (!startLive || !(await fetchLive(all, 0))) setRound(makePracticeRound(all, new Date(), Math.random));
+      if (!startLive || !(await fetchLive(0))) setRound(makePracticeRound(main, new Date(), Math.random));
     } catch {
       setFailed(true);
     } finally {
@@ -211,7 +211,7 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
     if (!airports) return;
     setLoading(true);
     setNotice('');
-    await fetchLive(airports, streak);
+    await fetchLive(streak);
     setLoading(false);
   };
 

@@ -1,11 +1,12 @@
 /* global fetch, console, URL, URLSearchParams */
-// Builds src/data/airports.json from OurAirports (https://ourairports.com/data/), which is in the public domain.
+// Builds src/data/airports.json and airports-more.json from OurAirports (https://ourairports.com/data/), which is in the public domain.
 // Where that has no usable runways for an Indian airport, they come from OpenStreetMap (ODbL, so the game credits it).
 // Run it with "npm run airports" to pick up changes. Nothing else needs the network or the raw files.
 import { writeFileSync } from 'node:fs';
 
 const SOURCE = 'https://davidmegginson.github.io/ourairports-data';
 const OUT = new URL('../src/data/airports.json', import.meta.url);
+const OUT_MORE = new URL('../src/data/airports-more.json', import.meta.url);
 const EARTH = 6371000;
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -169,5 +170,9 @@ const out = airports.flatMap((a) => {
 });
 
 out.sort((a, b) => (a[0] < b[0] ? -1 : 1));
-writeFileSync(OUT, `[\n${out.map((row) => JSON.stringify(row)).join(',\n')}\n]\n`);
+// Practice only needs the large ones and India, so the rest load when someone asks for live wind
+const save = (file, rows) => writeFileSync(file, `[\n${rows.map((row) => JSON.stringify(row)).join(',\n')}\n]\n`);
+const first = (row) => row[6] === 1 || row[3] === 'IN';
+save(OUT, out.filter(first));
+save(OUT_MORE, out.filter((row) => !first(row)));
 console.log(`${out.length} airports, ${out.reduce((n, a) => n + a[7].length, 0)} runways. ${fromMap} laid out from OpenStreetMap. Left out ${incomplete} airports with missing or contradictory runways.`);

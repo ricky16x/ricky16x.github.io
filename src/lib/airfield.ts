@@ -64,18 +64,26 @@ export function readAirport([icao, name, city, country, lat, lon, size, runways]
   };
 }
 
-let loading: Promise<Airport[]> | null = null;
+const once = (load: () => Promise<{ default: unknown }>) => {
+  let loading: Promise<Airport[]> | null = null;
+  return () => {
+    loading ??= load()
+      .then((m) => (m.default as Row[]).map(readAirport))
+      .catch((error) => {
+        // A failed download can be tried again
+        loading = null;
+        throw error;
+      });
+    return loading;
+  };
+};
 
-/** Loaded the first time Wind Check opens. A failed download can be tried again. */
-export function loadAirports(): Promise<Airport[]> {
-  loading ??= import('../data/airports.json')
-    .then((m) => (m.default as unknown as Row[]).map(readAirport))
-    .catch((error) => {
-      loading = null;
-      throw error;
-    });
-  return loading;
-}
+/** The large airports and all of India's: enough to practise with. */
+export const loadMainAirports = once(() => import('../data/airports.json'));
+const loadMoreAirports = once(() => import('../data/airports-more.json'));
+
+/** Every airport, for finding the nearest one. */
+export const loadAirports = async (): Promise<Airport[]> => (await Promise.all([loadMainAirports(), loadMoreAirports()])).flat();
 
 const turn = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
