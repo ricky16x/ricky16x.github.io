@@ -1,6 +1,6 @@
 /* The look of the pages: big light type, a lit horizon, and quiet panels. Colours come from the theme. */
 
-/* Headings and buttons on the pages. Games and demos sit in .as-is and keep their own. */
+/* Headings and buttons on the pages. Demos sit in .as-is and keep their own. */
 .sleek :is(h1, h2, h3):not(.as-is *) { font-weight: 500; letter-spacing: -0.05em; word-spacing: 0.08em; }
 .sleek h1:not(.as-is *) { letter-spacing: -0.06em; }
 .sleek .btn:not(.as-is *) { min-height: 3rem; padding-inline: 1.5rem; border-radius: 99px; font-size: 1.06rem; font-weight: 500; }
@@ -158,6 +158,24 @@
 .request-line i { position: absolute; inset: 0; animation: request 2.4s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
 .request-line i::after { content: ""; position: absolute; right: 0; width: 14px; height: 14px; border-radius: 50%; background: #04200f; }
 @keyframes request { 0% { transform: translateX(-85%); } 70%, 100% { transform: none; } }
+
+/* Games. A scene is flat ground in the page's own colour, and everything on it is a mix of the theme's ink and the game's line. */
+.game { border-radius: 2rem; }
+/* On the yellow page colours would turn muddy, so the games are played on cream */
+[data-theme="marigold"] .game { --bg-base: #fffdf4; }
+.scene {
+  --tarmac: color-mix(in oklab, var(--text-primary) 14%, var(--bg-base));
+  --taxiway: color-mix(in oklab, var(--text-primary) 7%, var(--bg-base));
+  --mark: color-mix(in oklab, var(--text-primary) 70%, var(--bg-base));
+  border-radius: 1.5rem;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--line) 3%, var(--bg-base));
+}
+/* What covers a scene before and after a game */
+.scene-cover { background: color-mix(in srgb, var(--bg-base) 45%, transparent); }
+.scene-cover.is-over { background: color-mix(in srgb, var(--bg-base) 84%, transparent); }
+.flight-strip { --strip: color-mix(in oklab, var(--line) 15%, var(--bg-base)); background: var(--strip); }
+.flight-strip.is-next { --strip: color-mix(in oklab, var(--line) 38%, var(--bg-base)); }
 
 /* Hangar */
 .logbook { display: flex; gap: 1.1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; --edge: max(1rem, calc((100% - 72rem) / 2 + 1.5rem)); padding-inline: var(--edge); scroll-padding-inline: var(--edge); }

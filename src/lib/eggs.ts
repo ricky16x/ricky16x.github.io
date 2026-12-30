@@ -6,7 +6,7 @@ export const EGGS = {
   squawk: 'Squawked 7700',
   pullUp: 'Ignored the terrain warning',
   gearUp: 'Launched the A350',
-  glider: 'Landed Gimli 143 without fuel',
+  glider: 'Landed Air Canada 143 without fuel',
   cat: 'Landed in front of the tower cat',
   butter: 'Landed below 120 ft/min',
   dog: 'Found the dog in the hydraulics',

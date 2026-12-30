@@ -10,7 +10,8 @@ import { usePlaying, useReducedMotion } from '../../lib/hooks';
 import { preloadVoice, sounds, speak, startEngines, stopSpeaking, VoiceClip } from '../../lib/sound';
 import { A350 } from '../Plane';
 import { awardStars } from '../../lib/stars';
-import { GameLayout, StarGoal } from './Layout';
+import { fade, mix, Palette, usePalette } from '../../lib/scene';
+import { Cover, GameLayout, StarGoal } from './Layout';
 
 const W = 800;
 const H = 400;
@@ -53,6 +54,7 @@ interface Scene {
   cat: boolean;
   /** Lightning is left out for anyone who asked for less motion. */
   calm?: boolean;
+  colours: Palette;
 }
 
 /** The cat from the 404 page, sitting on the grass with its tail going. */
@@ -85,18 +87,18 @@ function drawCat(ctx: CanvasRenderingContext2D, x: number, time: number) {
 }
 
 /** Cloud base, and one bolt every few seconds with a soft glow rather than a flash. */
-function drawStorm(ctx: CanvasRenderingContext2D, time: number, calm = false) {
+function drawStorm(ctx: CanvasRenderingContext2D, time: number, { base, ink }: Palette, calm = false) {
   const bolt = Math.floor(time / 4.2);
   const since = time - bolt * 4.2 - 1.4;
   if (!calm && since > 0 && since < 0.7) {
-    const fade = 1 - since / 0.7;
+    const glowing = 1 - since / 0.7;
     const x = 300 + scatter(bolt + 3) * 430;
     const glow = ctx.createRadialGradient(x, 70, 10, x, 70, 320);
-    glow.addColorStop(0, `rgb(190 205 255 / ${0.3 * fade})`);
-    glow.addColorStop(1, 'rgb(190 205 255 / 0)');
+    glow.addColorStop(0, fade(ink, 0.16 * glowing));
+    glow.addColorStop(1, fade(ink, 0));
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, GROUND);
-    ctx.strokeStyle = `rgb(235 240 255 / ${fade})`;
+    ctx.strokeStyle = fade(ink, glowing);
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(x, 60);
@@ -105,7 +107,7 @@ function drawStorm(ctx: CanvasRenderingContext2D, time: number, calm = false) {
   }
   for (let i = 0; i < 16; i++) {
     const x = ((((scatter(i + 20) * 1100 - time * 16) % 1100) + 1100) % 1100) - 150;
-    ctx.fillStyle = i % 2 ? '#2a3150' : '#222944';
+    ctx.fillStyle = mix(ink, base, i % 2 ? 0.17 : 0.12);
     ctx.beginPath();
     ctx.ellipse(x, 26 + scatter(i + 60) * 32, 120, 30, 0, 0, 7);
     ctx.fill();
@@ -119,7 +121,7 @@ const Debrief: React.FC<{ track: [number, number][] }> = ({ track }) => {
   const ideal = (distance: number) => Math.max(0, (distance + AIM_POINT) * Math.tan((3 * Math.PI) / 180));
   return (
     <figure className="animate-line-in">
-      <svg viewBox="0 0 260 100" className="block w-full rounded-xl bg-elevated" role="img" aria-label="Your descent compared with the ideal glide path">
+      <svg viewBox="0 0 260 100" className="block w-full scene" role="img" aria-label="Your descent compared with the ideal glide path">
         <path d="M0 92H260" stroke="var(--border-strong)" strokeWidth="2" />
         <path d={`M${x(START_DISTANCE)} ${y(ideal(START_DISTANCE))}L${x(-AIM_POINT)} 92`} stroke="var(--text-secondary)" strokeWidth="2" strokeDasharray="3 6" strokeLinecap="round" />
         <polyline points={track.map(([d, h]) => `${x(d).toFixed(1)},${y(h).toFixed(1)}`).join(' ')} fill="none" stroke="var(--line)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
@@ -129,27 +131,25 @@ const Debrief: React.FC<{ track: [number, number][] }> = ({ track }) => {
   );
 };
 
-function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, calm }: Scene) {
+function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, calm, colours }: Scene) {
   // Sharp on dense screens: draw in 800 by 400 units at whatever size the canvas really is
   const scale = ctx.canvas.width / W;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   const toX = (metresPastThreshold: number) => PLANE_X + (metresPastThreshold + s.distance) * PX_PER_M;
   const toY = (height: number) => GROUND - height * PX_PER_M_UP;
 
-  const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-  sky.addColorStop(0, level.storm ? '#090c1c' : '#0c1030');
-  sky.addColorStop(0.7, level.storm ? '#1d2340' : '#2b2a66');
-  sky.addColorStop(1, level.storm ? '#3c4663' : '#8a3f7d');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, GROUND);
-
-  ctx.fillStyle = '#fff';
-  for (let i = 0; i < (level.storm ? 0 : 60); i++) {
-    ctx.globalAlpha = 0.25 + scatter(i + 9) * 0.6;
-    ctx.fillRect(scatter(i) * W, scatter(i + 200) * 210, 1.6, 1.6);
+  const { base, ink, line, green, red, dark } = colours;
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, W, H);
+  if (dark && !level.storm) {
+    ctx.fillStyle = ink;
+    for (let i = 0; i < 34; i++) {
+      ctx.globalAlpha = 0.12 + scatter(i + 9) * 0.4;
+      ctx.fillRect(scatter(i) * W, scatter(i + 200) * 210, 1.5, 1.5);
+    }
+    ctx.globalAlpha = 1;
   }
-  ctx.globalAlpha = 1;
-  if (level.storm) drawStorm(ctx, s.time, calm);
+  if (level.storm) drawStorm(ctx, s.time, colours, calm);
 
   // The camera leans in over the last few metres
   const near = Math.max(0, Math.min(1, (30 - s.height) / 30));
@@ -159,40 +159,43 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
   ctx.scale(zoom, zoom);
   ctx.translate(-(PLANE_X - 60), -(GROUND + 18));
 
-  // Skyline, drifting slower than the ground
+  // Glow over a lit horizon, the same one as on the pages
+  const glow = ctx.createLinearGradient(0, GROUND - 120, 0, GROUND);
+  for (const [at, alpha] of [[0, 0], [0.45, 0.05], [0.75, 0.16], [0.92, 0.36], [1, 0.6]]) glow.addColorStop(at, fade(line, alpha * (level.storm ? 0.5 : 1)));
+  ctx.fillStyle = glow;
+  ctx.fillRect(-W, GROUND - 120, W * 3, 120);
+
+  // A quiet skyline, drifting slower than the ground
   const drift = -(s.distance * 0.1);
-  for (let i = 0; i < 42; i++) {
-    const x = ((((i * 34 - drift) % 1428) + 1428) % 1428) - 60;
-    const h = 18 + scatter(i + 50) * 52;
-    ctx.fillStyle = '#171a44';
-    ctx.fillRect(x, GROUND - h, 30, h);
-    ctx.fillStyle = '#ffd640';
-    for (let k = 0; k < 4; k++) {
-      if (scatter(i * 7 + k) > 0.55) ctx.fillRect(x + 5 + (k % 2) * 12, GROUND - h + 7 + Math.floor(k / 2) * 11, 3, 4);
-    }
+  ctx.fillStyle = mix(line, base, 0.13);
+  for (let i = 0; i < 34; i++) {
+    const x = ((((i * 42 - drift) % 1428) + 1428) % 1428) - 60;
+    const h = 8 + scatter(i + 50) ** 2 * 46;
+    ctx.fillRect(x, GROUND - h, 22 + scatter(i + 80) * 14, h);
   }
 
-  ctx.fillStyle = '#122a2b';
-  ctx.fillRect(0, GROUND, W, H - GROUND);
-  ctx.fillStyle = '#3a3f55';
+  ctx.fillStyle = mix(line, base, 0.04);
+  ctx.fillRect(-W, GROUND, W * 3, H);
+  ctx.fillStyle = mix(ink, line, dark ? 0.75 : 0.2);
+  ctx.fillRect(-W, GROUND - 0.8, W * 3, 1.6);
+  ctx.fillStyle = mix(ink, base, 0.2);
   ctx.fillRect(toX(0), GROUND, RUNWAY_END * PX_PER_M, 13);
-  ctx.fillStyle = '#f5f6ff';
-  for (let m = 30; m < RUNWAY_END; m += 60) ctx.fillRect(toX(m), GROUND + 5, 18, 2.5);
-  ctx.fillStyle = '#4be393';
-  ctx.fillRect(toX(0) - 2, GROUND - 5, 4, 5);
+  ctx.fillStyle = mix(ink, base, 0.85);
+  for (let m = 30; m < RUNWAY_END; m += 60) ctx.fillRect(toX(m), GROUND + 5.5, 18, 2);
+  ctx.fillStyle = green;
+  ctx.fillRect(toX(0) - 2, GROUND - 6, 4, 6);
   // Touchdown zone
-  ctx.fillStyle = 'rgb(75 227 147 / 0.55)';
-  ctx.fillRect(toX(150), GROUND + 15, 450 * PX_PER_M, 4);
+  ctx.fillRect(toX(150), GROUND + 17, 450 * PX_PER_M, 3);
   // Approach lights, with a rabbit running to the threshold
   for (let i = 1; i <= 9; i++) {
-    ctx.fillStyle = Math.floor(s.time * 12) % 10 === 9 - i ? '#fff' : '#ffb05c';
-    ctx.fillRect(toX(-i * 45), GROUND - 3, 4, 4);
+    ctx.fillStyle = Math.floor(s.time * 12) % 10 === 9 - i ? ink : mix(line, base, 0.7);
+    ctx.fillRect(toX(-i * 45), GROUND - 4, 4, 4);
   }
 
   if (cat) drawCat(ctx, toX(250), s.time);
 
   if (level.showPath) {
-    ctx.strokeStyle = 'rgb(255 255 255 / 0.4)';
+    ctx.strokeStyle = fade(ink, 0.4);
     ctx.lineWidth = 2;
     ctx.setLineDash([4, 10]);
     ctx.beginPath();
@@ -206,15 +209,15 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
     // Clears as the runway gets close
     ctx.globalAlpha = Math.max(0, Math.min(0.97, s.distance / 380 + 0.1));
     const fog = ctx.createLinearGradient(PLANE_X + 50, 0, PLANE_X + 190, 0);
-    fog.addColorStop(0, 'rgb(139 143 180 / 0)');
-    fog.addColorStop(1, 'rgb(139 143 180 / 1)');
+    fog.addColorStop(0, fade(mix(ink, base, 0.22), 0));
+    fog.addColorStop(1, mix(ink, base, 0.22));
     ctx.fillStyle = fog;
     ctx.fillRect(PLANE_X + 50, 0, W, H);
     ctx.globalAlpha = 1;
   }
 
   if (level.storm) {
-    ctx.strokeStyle = 'rgb(205 220 255 / 0.3)';
+    ctx.strokeStyle = fade(ink, 0.22);
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     for (let i = 0; i < 90; i++) {
@@ -231,7 +234,7 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
     const back = GROUND_SPEED * PX_PER_M * (rolled - rolled ** 2 / (2 * ROLLOUT_SECONDS));
     for (let i = 0; i < 7; i++) {
       ctx.globalAlpha = Math.max(0, 0.6 - rolled * 0.4);
-      ctx.fillStyle = '#c9cff5';
+      ctx.fillStyle = mix(ink, base, 0.6);
       ctx.beginPath();
       ctx.arc(PLANE_X - 14 - back - scatter(i) * 26, GROUND - 3 - scatter(i + 5) * 10 * (1 + rolled), 5 + rolled * 12 * scatter(i + 3), 0, 7);
       ctx.fill();
@@ -247,7 +250,7 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
   ctx.translate(-27, 0);
   ctx.rotate((-pitch * Math.PI) / 180);
   ctx.translate(27, -50);
-  ctx.strokeStyle = '#9aa2d4';
+  ctx.strokeStyle = mix(ink, base, 0.5);
   ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.moveTo(-27, 16);
@@ -256,7 +259,7 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
   ctx.lineTo(184, 45);
   ctx.stroke();
   for (const [x, y, radius] of A350.wheels) {
-    ctx.fillStyle = '#0b0e24';
+    ctx.fillStyle = dark ? '#000000' : ink;
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, 7);
     ctx.fill();
@@ -265,27 +268,33 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
     ctx.fillStyle = fill;
     ctx.fill(path);
   };
-  part(PATHS.fin, '#ff62b8');
-  part(PATHS.body, '#f5f6ff');
-  part(PATHS.stabiliser, '#b7bfea');
-  part(PATHS.mask, '#10132e');
-  ctx.fillStyle = '#ffd640';
+  part(PATHS.fin, line);
+  part(PATHS.body, '#f4f0ea');
+  if (!dark) {
+    // White on a pale sky needs an edge
+    ctx.strokeStyle = fade(ink, 0.45);
+    ctx.lineWidth = 2.5;
+    ctx.stroke(PATHS.body);
+  }
+  part(PATHS.stabiliser, '#b5aea6');
+  part(PATHS.mask, '#17120e');
+  ctx.fillStyle = '#5b4a40';
   for (const x of A350.windows) ctx.fillRect(x, -8, 3.4, 5);
-  part(PATHS.engine, '#d5dbf5');
-  part(PATHS.wing, '#8f99cc');
+  part(PATHS.engine, '#cfc9c1');
+  part(PATHS.wing, '#8f8780');
   ctx.restore();
   ctx.restore();
 
   const callout = rolled === null ? heightCallout(s.height) : null;
   if (callout && s.distance < 400) {
-    ctx.font = '900 46px "Archivo Variable", sans-serif';
+    ctx.font = '500 60px "Archivo Variable", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillStyle = callout === 'RETARD' ? '#ffd640' : '#fff';
+    ctx.fillStyle = callout === 'RETARD' ? line : ink;
     ctx.fillText(callout, W / 2, 130);
   }
 
   // The four guidance lights, drawn large
-  ctx.fillStyle = 'rgb(12 14 29 / 0.85)';
+  ctx.fillStyle = 'rgb(16 13 10 / 0.88)';
   ctx.beginPath();
   ctx.roundRect(W - 232, 18, 214, 60, 30);
   ctx.fill();
@@ -293,7 +302,7 @@ function draw(ctx: CanvasRenderingContext2D, { state: s, level, rolled, cat, cal
   for (let i = 0; i < 4; i++) {
     const white = i < whites;
     const x = W - 200 + i * 50;
-    const colour = lightsBehind(s) ? '#3a3f55' : white ? '#ffffff' : '#ff2f45';
+    const colour = lightsBehind(s) ? '#4a4139' : white ? '#ffffff' : dark ? red : '#ff4f6a';
     ctx.fillStyle = colour;
     if (!lightsBehind(s)) {
       // Layered discs glow for a fraction of the cost of a canvas shadow
@@ -362,7 +371,10 @@ export const ShortFinal: React.FC = () => {
   const readoutRef = useRef<HTMLDListElement>(null);
   const inputRef = useRef<-1 | 0 | 1>(0);
   const level = APPROACH_LEVELS[levelIdx];
+  const paletteRef = useRef<Palette | null>(null);
+  const repaintRef = useRef<(() => void) | null>(null);
   usePlaying(flying);
+  usePalette(canvasRef, paletteRef, repaintRef);
 
   useEffect(preloadVoice, []);
 
@@ -374,9 +386,10 @@ export const ShortFinal: React.FC = () => {
     const state = startApproach(() => 0.4);
     const paint = () => {
       fitCanvas(canvas);
-      draw(ctx, { state, level, rolled: null, cat: false, calm });
+      if (paletteRef.current) draw(ctx, { state, level, rolled: null, cat: false, calm, colours: paletteRef.current });
     };
     paint();
+    repaintRef.current = paint;
     fillReadouts(readoutRef.current, state);
     const observer = new ResizeObserver(paint);
     observer.observe(canvas);
@@ -411,6 +424,14 @@ export const ShortFinal: React.FC = () => {
       else if (landing.score >= PASS_SCORE) sounds.fanfare();
       if (landing.outcome === 'landed' && cat) foundEgg('cat');
       if (landing.outcome === 'landed' && landing.feetPerMinute < 120) foundEgg('butter');
+    };
+
+    const paint = (shown: ApproachState) => {
+      const scene = { state: shown, level, rolled: touched ? rolled : null, cat, calm };
+      repaintRef.current = () => {
+        if (paletteRef.current) draw(ctx, { ...scene, colours: paletteRef.current });
+      };
+      repaintRef.current();
     };
 
     const loop = (now: number) => {
@@ -448,12 +469,12 @@ export const ShortFinal: React.FC = () => {
           touched = landing;
           sounds.touchdown(landing.feetPerMinute > 450);
         } else if (landing) {
-          draw(ctx, { state: shown, level, rolled: null, cat, calm });
+          paint(shown);
           finish(landing);
           return;
         }
       }
-      draw(ctx, { state: shown, level, rolled: touched ? rolled : null, cat, calm });
+      paint(shown);
       if (now - readoutAt > READOUT_MS) {
         readoutAt = now;
         fillReadouts(readoutRef.current, shown);
@@ -521,17 +542,20 @@ export const ShortFinal: React.FC = () => {
     <GameLayout
       stage={
         <>
-          <div className="relative overflow-hidden rounded-2xl">
-            <canvas ref={canvasRef} width={W} height={H} role="img" aria-label="Side view of an A350-1000 approaching a runway at night, with four red or white guidance lights" className="block w-full" />
+          <div className="scene relative">
+            <canvas ref={canvasRef} width={W} height={H} role="img" aria-label="Side view of an A350-1000 approaching a runway, with four red or white guidance lights" className="block w-full" />
             {!flying && (
-              <div className={`absolute inset-0 flex flex-wrap content-center items-center justify-center gap-3 p-4 ${result ? 'bg-black/55' : 'bg-black/25'}`}>
-                {result && (
-                  <div className="animate-line-in basis-full text-center text-white" aria-live="polite">
-                    <p className="text-2xl font-black sm:text-4xl">{result.title}</p>
-                    <p className="mx-auto mt-1 max-w-md text-sm text-balance sm:text-base">{describe(result)}</p>
-                    {result.outcome === 'landed' && <p className="mt-1 text-lg font-extrabold">{result.score} out of 100</p>}
-                  </div>
-                )}
+              <Cover
+                title={result?.title}
+                note={
+                  result && (
+                    <>
+                      {describe(result)}
+                      {result.outcome === 'landed' && <span className="mt-2 block text-lg text-primary">{result.score} out of 100</span>}
+                    </>
+                  )
+                }
+              >
                 {passed && (
                   <button
                     type="button"
@@ -544,18 +568,18 @@ export const ShortFinal: React.FC = () => {
                     Try {APPROACH_LEVELS[levelIdx + 1].name.toLowerCase()} <ArrowRight className="arrow h-4 w-4" />
                   </button>
                 )}
-                <button type="button" onClick={start} className={`btn ${passed ? '' : 'btn-primary'}`}>
+                <button type="button" onClick={start} className={`btn ${passed ? 'btn-quiet' : 'btn-primary'}`}>
                   {result ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                   {result ? 'Fly it again' : 'Start the approach'}
                 </button>
-              </div>
+              </Cover>
             )}
           </div>
-          <dl ref={readoutRef} className="mt-3 grid grid-cols-4 gap-x-3">
+          <dl ref={readoutRef} className="mt-4 grid grid-cols-4 gap-x-3">
             {['Height', 'Sinking', 'Runway in', 'Lights say'].map((label) => (
               <div key={label}>
                 <dt className="text-xs text-secondary sm:text-sm">{label}</dt>
-                <dd className="font-mono text-xs font-semibold sm:text-base" />
+                <dd className="text-[clamp(0.95rem,2.3vw,1.7rem)] leading-tight font-medium tracking-[-0.04em] whitespace-nowrap tabular-nums" />
               </div>
             ))}
           </dl>
@@ -564,7 +588,7 @@ export const ShortFinal: React.FC = () => {
     >
       <div className="grid grid-cols-2 gap-2 lg:order-2">
         {([[1, 'Nose up', ArrowUp], [-1, 'Nose down', ArrowDown]] as const).map(([dir, label, Icon]) => (
-          <button key={label} type="button" {...hold(dir)} className="btn min-h-14! touch-none px-2! select-none">
+          <button key={label} type="button" {...hold(dir)} className="btn btn-quiet min-h-14! touch-none px-2! select-none">
             <Icon className="h-5 w-5" /> {label}
           </button>
         ))}
@@ -581,7 +605,7 @@ export const ShortFinal: React.FC = () => {
                 setLevelIdx(i);
                 setResult(null);
               }}
-              className="chip flex-col justify-center rounded-xl! py-1.5!"
+              className="chip flex-col justify-center rounded-2xl! py-1.5!"
             >
               {l.name}
               <span className="text-xs font-normal">{best[i] > 0 ? `best ${best[i]}` : 'not flown'}</span>

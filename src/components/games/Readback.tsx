@@ -16,7 +16,7 @@ const Meter: React.FC<{ live: boolean }> = ({ live }) => (
     {Array.from({ length: 44 }, (_, i) => (
       <span
         key={i}
-        className={`w-[3px] shrink-0 rounded-full bg-[#ffd640] ${live ? 'voice' : 'opacity-35'}`}
+        className={`w-[3px] shrink-0 rounded-full bg-line ${live ? 'voice' : 'opacity-35'}`}
         style={live ? { height: `${35 + ((i * 37) % 60)}%`, animationDelay: `${-((i * 53) % 17) * 0.07}s` } : { height: '3px' }}
       />
     ))}
@@ -32,8 +32,8 @@ const Transmission: React.FC<{ clearance: Clearance; level: number; starts: numb
     return () => window.clearInterval(id);
   }, [clearance, level]);
   return (
-    <p className="text-2xl leading-relaxed font-bold text-balance sm:text-3xl sm:leading-relaxed">
-      <span className="text-[#ffd640]">{clearance.callsign}</span>
+    <p className="text-[clamp(1.6rem,3.6vw,2.7rem)] leading-[1.25] font-medium tracking-[-0.035em] text-balance">
+      <span className="text-accent">{clearance.callsign}</span>
       {heard.map((phrase, i) => (
         <span key={clearance.items[i].label} className="animate-backdrop-in" style={{ animationDelay: `${starts[i]}s` }}>
           , {phrase}
@@ -126,12 +126,12 @@ export const Readback: React.FC = () => {
   return (
     <GameLayout
       stage={
-        <div className="board flex min-h-96 flex-col rounded-2xl p-5 sm:p-8">
-          <div className="mb-5 flex items-center gap-4 border-b border-white/15 pb-4">
-            <span className="font-mono text-3xl font-semibold text-[#ffd640]">118.10</span>
-            <span className="text-sm leading-tight font-bold">
+        <div className="scene flex min-h-104 flex-col p-5 sm:p-8">
+          <div className="mb-6 flex items-center gap-4">
+            <span className="text-[clamp(2.6rem,6vw,4.2rem)] leading-none font-medium tracking-[-0.06em] tabular-nums">118.10</span>
+            <span className="leading-tight font-medium">
               Tower
-              <span className="block font-normal text-white/70">
+              <span className="block font-normal text-secondary">
                 {phase === 'listen' ? 'receiving' : phase === 'reply' ? 'your turn' : 'standing by'}
                 {phase !== 'idle' && staticLevel(round) > 0 && `, ${Math.round(staticLevel(round) * 100)}% static`}
               </span>
@@ -141,7 +141,7 @@ export const Readback: React.FC = () => {
           <div className="flex flex-1 flex-col justify-center">
           {phase === 'idle' && (
             <div className="text-center">
-              <p className="text-xl font-bold text-balance">The tower says it once. You say it back.</p>
+              <p className="text-[clamp(1.5rem,3vw,2.3rem)] leading-tight font-medium tracking-tight text-balance">The tower says it once. You say it back.</p>
               <button type="button" onClick={restart} className="btn btn-primary mt-5">
                 <Play className="h-4 w-4" /> Ready to copy
               </button>
@@ -151,10 +151,10 @@ export const Readback: React.FC = () => {
           {phase === 'listen' && (
             <div key={round}>
               <Transmission clearance={clearance} level={staticLevel(round)} starts={message.starts} />
-              <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-white/15">
-                <div className="countdown h-full rounded-full bg-[#ffd640]" style={{ animationDuration: `${message.seconds}s` }} />
+              <div className="mt-7 h-1 overflow-hidden rounded-full bg-elevated">
+                <div className="countdown h-full rounded-full bg-line" style={{ animationDuration: `${message.seconds}s` }} />
               </div>
-              <button type="button" onClick={() => setPhase('reply')} className="btn btn-sm mt-5">
+              <button type="button" onClick={() => setPhase('reply')} className="btn btn-quiet mt-6">
                 Got it
               </button>
             </div>
@@ -162,14 +162,14 @@ export const Readback: React.FC = () => {
 
           {(phase === 'reply' || phase === 'graded') && (
             <form onSubmit={submit}>
-              <p className="text-lg font-bold">
-                Read it back, <span className="text-[#ffd640]">{clearance.callsign}</span>
+              <p className="text-2xl font-medium tracking-tight">
+                Read it back, <span className="text-accent">{clearance.callsign}</span>
               </p>
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
                 {clearance.items.map((item, i) => {
                   const ok = phase === 'graded' && readbackMatches(item, answers[i]);
                   return (
-                    <label key={item.label} className="text-sm font-bold">
+                    <label key={item.label} className="text-sm text-secondary">
                       {item.label}
                       <input
                         ref={i === 0 ? firstInput : undefined}
@@ -179,10 +179,10 @@ export const Readback: React.FC = () => {
                         inputMode="decimal"
                         autoComplete="off"
                         maxLength={7}
-                        className="field mt-1 min-h-12! text-xl!"
+                        className="field mt-1 min-h-13! rounded-2xl! text-xl!"
                       />
                       {phase === 'graded' && (
-                        <span className={`mt-1 flex items-center gap-1.5 font-mono ${ok ? 'text-[#4be393]' : 'text-[#ff8f9c]'}`}>
+                        <span className={`mt-1 flex items-center gap-1.5 font-mono ${ok ? 'text-good' : 'text-danger'}`}>
                           {ok ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />} {item.value}
                         </span>
                       )}
@@ -203,7 +203,7 @@ export const Readback: React.FC = () => {
                       setMessage(compose(clearance, staticLevel(round)));
                       setPhase('listen');
                     }}
-                    className="btn"
+                    className="btn btn-quiet"
                   >
                     <Radio className="h-4 w-4" /> Say again ({repeats} left)
                   </button>
@@ -218,7 +218,7 @@ export const Readback: React.FC = () => {
                 {over ? <RotateCcw className="h-4 w-4" /> : <ArrowRight className="h-4 w-4" />}
                 {over ? 'Start again' : 'Next clearance'}
               </button>
-              <p aria-live="polite" className="font-bold">
+              <p aria-live="polite" className="font-medium">
                 {over ? `Connection reset. You copied ${score} values.` : allRight ? 'Readback correct.' : 'Negative, that wasn’t it.'}
               </p>
             </div>

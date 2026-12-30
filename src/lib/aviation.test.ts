@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import VOICE from '../data/voice.json';
 import {
-  APPROACH_LEVELS, ApproachState, clearStrip, describeSquawk, glideAngle, heightCallout, isTowerOver, judgeLanding,
+  aircraftOf, APPROACH_LEVELS, ApproachState, clearStrip, describeSquawk, FLEET, glideAngle, GLIDER_CALLSIGN, heightCallout, isTowerOver, judgeLanding,
   makeClearance, makeTraffic, papiWhites, POLICIES, readbackMatches, requestRunway, runPolicy, runwayWait, spellOnRadio, staticLevel, throughStatic, wordsToSay,
   startApproach, startTower, stepApproach, stepTower, Strip, TowerState, wakeGap,
   windComponents, windDifficulty,
@@ -46,6 +46,15 @@ describe('One Runway', () => {
       expect(new Set(s.strips.map((x) => x.slot)).size).toBe(s.strips.length);
       if (i % 25 === 0 && s.strips[1]) s = clearStrip(s, s.strips[1].id);
       s = stepTower(s, 0.1);
+    }
+  });
+
+  it('gives every flight a real airline and an aircraft of the right size', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const { callsign, wake } of makeTraffic(seed)) {
+        expect(aircraftOf(callsign), callsign).not.toBe('');
+        if (callsign !== GLIDER_CALLSIGN) expect(FLEET[wake].map(([airline]) => airline)).toContain(callsign.replace(/ \d+$/, ''));
+      }
     }
   });
 

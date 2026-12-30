@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import { ArrowRight, Route } from 'lucide-react';
 import { getNeofetchLines, LineColor, PROFILE } from '../data/portfolio';
 import { RouteState } from '../lib/browser';
+import { PLAIN_URL } from '../lib/pages';
 import { useRest } from '../lib/hooks';
 import { clamp01, useReveal, useScrub } from '../lib/reveal';
 import { A350Drawing } from './A350';
@@ -131,6 +132,11 @@ const Hero: React.FC<Pick<OverviewPageProps, 'onNavigate'> & { sky: React.Ref<HT
             Open my resume
           </a>
         </div>
+        <p data-in="up" data-wait="550" className="mt-4">
+          <a href={PLAIN_URL} className="inline-flex min-h-11 items-center text-secondary underline underline-offset-4 hover:text-primary">
+            Prefer plain text?
+          </a>
+        </p>
       </div>
       <div className="relative mx-auto mt-auto flex w-full max-w-6xl px-4 pt-40 pb-28 sm:px-6 lg:justify-end lg:pb-6">
         <LiveWeather onNavigate={onNavigate} />

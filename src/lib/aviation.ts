@@ -6,9 +6,38 @@ export type Rng = () => number;
 
 const pick = <T,>(rng: Rng, items: readonly T[]): T => items[Math.floor(rng() * items.length)];
 
-/* ----------------------------------------------------------- One Runway */
-
 export type WakeCategory = 'Light' | 'Medium' | 'Heavy';
+
+/* ---------------------------------------------------------------- Fleet */
+
+/** Real airlines, each with an aircraft it really flies in that wake category. */
+export const FLEET: Record<WakeCategory, readonly (readonly [airline: string, aircraft: string])[]> = {
+  Heavy: [
+    ['Air India', 'Boeing 787'], ['Emirates', 'Boeing 777'], ['Qatar Airways', 'Airbus A350'],
+    ['Lufthansa', 'Boeing 747'], ['Qantas', 'Airbus A330'], ['Etihad', 'Boeing 787'],
+  ],
+  Medium: [
+    ['IndiGo', 'Airbus A320'], ['Akasa Air', 'Boeing 737'], ['SpiceJet', 'Boeing 737'],
+    ['KLM', 'Boeing 737'], ['Finnair', 'Airbus A321'], ['Air France', 'Airbus A220'],
+  ],
+  Light: [
+    ['IndiaOne Air', 'Cessna Caravan'], ['Loganair', 'BN Islander'], ['Harbour Air', 'DHC Beaver'], ['Cape Air', 'Cessna 402'],
+  ],
+};
+
+const flightNumber = (rng: Rng) => 10 + Math.floor(rng() * 90);
+
+/** An airline that flies something this big, and a flight number. */
+export const makeCallsign = (rng: Rng, wake: WakeCategory) => `${pick(rng, FLEET[wake])[0]} ${flightNumber(rng)}`;
+
+/** What a flight is flown with, from its call sign. */
+export function aircraftOf(callsign: string): string {
+  if (callsign === GLIDER_CALLSIGN) return 'Boeing 767';
+  const airline = callsign.replace(/ \d+$/, '');
+  return Object.values(FLEET).flat().find(([name]) => name === airline)?.[1] ?? '';
+}
+
+/* ----------------------------------------------------------- One Runway */
 
 export interface Strip {
   id: number;
@@ -35,7 +64,6 @@ export interface TowerState {
   missed: number;
 }
 
-const CALLSIGNS = ['Tickr', 'Deferra', 'Verdis', 'Cipher', 'Pesky', 'Samosa', 'Chai', 'Monsoon'];
 const TRAFFIC_SECONDS = 48;
 
 /** Small repeatable generator, so the same traffic can be replayed and fairly compared. */
@@ -69,10 +97,11 @@ export function makeTraffic(seed: number): Strip[] {
   while (at < TRAFFIC_SECONDS) {
     const roll = rng();
     const kind = rng() < 0.55 ? 'arrival' : 'departure';
+    const wake: WakeCategory = roll < 0.3 ? 'Heavy' : roll < 0.65 ? 'Medium' : 'Light';
     traffic.push({
       id: traffic.length + 1,
-      callsign: `${pick(rng, CALLSIGNS)} ${10 + Math.floor(rng() * 90)}`,
-      wake: roll < 0.3 ? 'Heavy' : roll < 0.65 ? 'Medium' : 'Light',
+      callsign: makeCallsign(rng, wake),
+      wake,
       kind,
       appears: at,
       deadline: at + (kind === 'arrival' ? 10 + rng() * 5 : 16 + rng() * 7),
@@ -80,13 +109,13 @@ export function makeTraffic(seed: number): Strip[] {
     });
     if (traffic.length >= 3) at += 2 - (at / TRAFFIC_SECONDS) * 0.6;
   }
-  // One call sign per shift nods to the 767 that ran dry in 1983
+  // One flight per shift is the 767 that ran dry in 1983 and glided to Gimli
   const glider = 8 + Math.floor(rng() * 12);
   traffic[glider] = { ...traffic[glider], callsign: GLIDER_CALLSIGN, wake: 'Heavy', kind: 'arrival', deadline: traffic[glider].appears + 8 };
   return traffic;
 }
 
-export const GLIDER_CALLSIGN = 'Gimli 143';
+export const GLIDER_CALLSIGN = 'Air Canada 143';
 
 /** Gives newcomers the first free places on the board. */
 function seat(strips: Strip[]): Strip[] {
@@ -315,7 +344,7 @@ export const READBACK_REPEATS = 3;
 const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'] as const;
 const RECORDED = [
   'turn left heading', 'turn right heading', 'climb to flight level', 'descend to flight level', 'contact approach on', 'squawk', 'speed', 'knots',
-  'tickr', 'deferra', 'verdis', 'cipher', 'pesky', 'samosa', 'chai', 'monsoon',
+  'air india', 'emirates', 'qatar airways', 'lufthansa', 'qantas', 'etihad', 'indigo', 'akasa air', 'spicejet', 'klm', 'finnair', 'air france',
 ] as const;
 
 /**
@@ -336,6 +365,9 @@ export function wordsToSay(phrase: string): VoiceClip[] {
   return words;
 }
 
+/** Airlines the tower has a recording of. */
+const SPOKEN = [...FLEET.Heavy, ...FLEET.Medium].map(([airline]) => airline);
+
 export function makeClearance(rng: Rng, round: number): Clearance {
   const heading = String(10 * (1 + Math.floor(rng() * 36))).padStart(3, '0');
   const level = String(10 * (18 + Math.floor(rng() * 23)));
@@ -352,7 +384,7 @@ export function makeClearance(rng: Rng, round: number): Clearance {
   const count = Math.min(pool.length, 2 + Math.floor(round / 2));
   while (pool.length > count) pool.splice(Math.floor(rng() * pool.length), 1);
   return {
-    callsign: `${pick(rng, CALLSIGNS)} ${10 + Math.floor(rng() * 90)}`,
+    callsign: `${pick(rng, SPOKEN)} ${flightNumber(rng)}`,
     items: pool,
     seconds: Math.max(1.2 * count, 1.5 + 1.6 * count - round * 0.15),
   };

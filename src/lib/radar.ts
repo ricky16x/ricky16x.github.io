@@ -1,4 +1,4 @@
-import type { Rng, WakeCategory } from './aviation';
+import { makeCallsign, type Rng, type WakeCategory } from './aviation';
 
 // Rules for Radar. The scope is 800 by 500, y pointing down. Components own the clock and the drawing.
 
@@ -38,7 +38,6 @@ export const CONFLICT = 20;
 export const WARNING = 62;
 const MARGIN = 26;
 const SPEED: Record<WakeCategory, number> = { Light: 40, Medium: 33, Heavy: 26 };
-const CALLSIGNS = ['Tickr', 'Deferra', 'Verdis', 'Cipher', 'Pesky', 'Samosa', 'Chai', 'Monsoon'];
 
 export const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -75,7 +74,7 @@ function spawn(state: RadarState, rng: Rng): Plane {
   const wake: WakeCategory = roll < 0.3 ? 'Heavy' : roll < 0.7 ? 'Medium' : 'Light';
   return {
     id: state.spawned + 1,
-    callsign: `${CALLSIGNS[Math.floor(rng() * CALLSIGNS.length)]} ${10 + Math.floor(rng() * 90)}`,
+    callsign: makeCallsign(rng, wake),
     wake,
     x,
     y,

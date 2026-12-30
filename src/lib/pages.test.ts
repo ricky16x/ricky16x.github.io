@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import html from '../index.html?raw';
 import { buildUrl, parseRoute, routeFromLocation } from './browser';
+import { PROJECTS } from '../data/portfolio';
+import { renderPlain } from './plain';
 import { renderPage, renderSitemap, SITE_URL, STATIC_ROUTES } from './pages';
 
 describe('static pages', () => {
@@ -12,7 +14,14 @@ describe('static pages', () => {
       return /<title>([^<]*)/.exec(page)![1];
     });
     expect(new Set(titles).size).toBe(STATIC_ROUTES.length);
-    expect(renderSitemap().match(/<loc>/g)).toHaveLength(STATIC_ROUTES.length + 1);
+    expect(renderSitemap().match(/<loc>/g)).toHaveLength(STATIC_ROUTES.length + 2);
+  });
+
+  it('writes a plain page with every project, and nothing but HTML', () => {
+    const page = renderPlain();
+    for (const p of PROJECTS) expect(page).toContain(`href="${p.github}"`);
+    expect(page).not.toMatch(/<script|<style|style=|class=|stylesheet/);
+    expect(page).not.toMatch(/undefined|\[object/);
   });
 
   it('reads back every address it writes', () => {

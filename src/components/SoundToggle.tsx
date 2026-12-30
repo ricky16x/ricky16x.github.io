@@ -14,7 +14,7 @@ export const SoundToggle: React.FC = () => {
       }}
       aria-label="Game sound"
       title={muted ? 'Turn sound on' : 'Turn sound off'}
-      className="btn btn-sm ml-auto max-sm:w-10 max-sm:px-0!"
+      className="btn ml-auto max-sm:w-12 max-sm:px-0!"
     >
       {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
       <span className="max-sm:hidden">{muted ? 'Sound off' : 'Sound on'}</span>

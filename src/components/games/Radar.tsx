@@ -8,77 +8,73 @@ import {
 import { sounds } from '../../lib/sound';
 import { awardStars, starsFor } from '../../lib/stars';
 import { PLANE_PATH } from '../Plane';
-import { GameLayout, Stat, StarGoal } from './Layout';
+import { aircraftOf } from '../../lib/aviation';
+import { fade, mix, Palette, usePalette } from '../../lib/scene';
+import { Cover, GameLayout, Stat, StarGoal } from './Layout';
 
 const { w: W, h: H } = SCOPE;
 const BEST_KEY = 'ricky16x-radar-best';
-const TONE = { Light: '#4ba3ff', Medium: '#4be393', Heavy: '#ff8592' };
+const TONE = { Light: 'blue', Medium: 'green', Heavy: 'red' } as const;
 const SIZE = { Light: 0.85, Medium: 1.1, Heavy: 1.45 };
 const SWEEP_SECONDS = 5;
 /** How near a press has to be to pick an aircraft up. Generous, for thumbs. */
 const REACH = 46;
 const shape = new Path2D(PLANE_PATH);
 
-function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | null, trails: Map<number, Point[]>, still: boolean, noses = new Map<number, number>()) {
+function draw(ctx: CanvasRenderingContext2D, colours: Palette, s: RadarState, picked: number | null, trails: Map<number, Point[]>, still: boolean, noses = new Map<number, number>()) {
   const scale = ctx.canvas.width / W;
   // Aircraft and labels grow on small screens, where the whole scope shrinks
   const zoom = ctx.canvas.clientWidth < 520 ? 1.5 : 1;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.fillStyle = '#0a1a24';
+  const { base, ink, line, red, yellow } = colours;
+  ctx.fillStyle = mix(line, base, 0.04);
   ctx.fillRect(0, 0, W, H);
 
-  // Range rings and bearings around the field
-  ctx.strokeStyle = 'rgb(98 190 190 / 0.16)';
-  ctx.lineWidth = 1.5;
+  // Range rings around the field
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = fade(ink, 0.1);
   for (const r of [90, 180, 270, 360, 450]) {
     ctx.beginPath();
     ctx.arc(W / 2, H / 2, r, 0, 7);
     ctx.stroke();
   }
-  for (let i = 0; i < 12; i++) {
-    const a = (i * Math.PI) / 6;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 + Math.cos(a) * 90, H / 2 + Math.sin(a) * 90);
-    ctx.lineTo(W / 2 + Math.cos(a) * 500, H / 2 + Math.sin(a) * 500);
-    ctx.stroke();
-  }
   if (!still) {
     const a = (s.time / SWEEP_SECONDS) * Math.PI * 2;
     const beam = ctx.createConicGradient(a, W / 2, H / 2);
-    beam.addColorStop(0, 'rgb(75 227 147 / 0)');
-    beam.addColorStop(0.84, 'rgb(75 227 147 / 0)');
-    beam.addColorStop(1, 'rgb(75 227 147 / 0.2)');
+    beam.addColorStop(0, fade(line, 0));
+    beam.addColorStop(0.8, fade(line, 0));
+    beam.addColorStop(1, fade(line, 0.2));
     ctx.fillStyle = beam;
     ctx.fillRect(0, 0, W, H);
   }
 
   // The gate and the runway behind it
-  ctx.setLineDash([3, 8]);
-  ctx.strokeStyle = 'rgb(255 214 64 / 0.75)';
+  ctx.setLineDash([2, 8]);
+  ctx.strokeStyle = yellow;
+  ctx.lineCap = 'round';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(GATE[0] + GATE_RADIUS, GATE[1]);
   ctx.lineTo(THRESHOLD[0], THRESHOLD[1]);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = 'rgb(255 214 64 / 0.1)';
+  ctx.fillStyle = fade(yellow, 0.14);
   ctx.beginPath();
   ctx.arc(GATE[0], GATE[1], GATE_RADIUS, 0, 7);
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#4a5068';
-  ctx.fillRect(THRESHOLD[0], THRESHOLD[1] - 10, 130, 20);
-  ctx.fillStyle = '#f5f6ff';
-  for (let x = 24; x < 124; x += 20) ctx.fillRect(THRESHOLD[0] + x, THRESHOLD[1] - 1, 11, 2);
-  for (let y = -7; y < 8; y += 4) ctx.fillRect(THRESHOLD[0] + 4, THRESHOLD[1] + y, 12, 2);
-  ctx.font = '700 13px "Archivo Variable", sans-serif';
+  ctx.fillStyle = mix(ink, base, 0.2);
+  ctx.fillRect(THRESHOLD[0], THRESHOLD[1] - 9, 130, 18);
+  ctx.fillStyle = mix(ink, base, 0.8);
+  for (let x = 14; x < 124; x += 20) ctx.fillRect(THRESHOLD[0] + x, THRESHOLD[1] - 0.8, 11, 1.6);
+  ctx.font = `500 ${14 * zoom}px "Archivo Variable", sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffd640';
-  ctx.fillText('GATE', GATE[0], GATE[1] + GATE_RADIUS + 17);
+  ctx.fillStyle = ink;
+  ctx.fillText('Gate', GATE[0], GATE[1] + GATE_RADIUS + 19 * zoom);
 
   for (const p of s.planes) {
     if (p.path.length === 0) continue;
-    ctx.strokeStyle = TONE[p.wake];
+    ctx.strokeStyle = colours[TONE[p.wake]];
     ctx.globalAlpha = p.established ? 0.85 : 0.5;
     ctx.lineWidth = 2.5;
     ctx.setLineDash(p.established ? [] : [5, 7]);
@@ -91,7 +87,7 @@ function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | nul
   ctx.globalAlpha = 1;
 
   for (const [a, b] of closePairs(s.planes)) {
-    ctx.strokeStyle = '#ff5b6c';
+    ctx.strokeStyle = red;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(a.x, a.y);
@@ -105,14 +101,14 @@ function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | nul
   }
 
   for (const p of s.planes) {
-    ctx.fillStyle = TONE[p.wake];
+    ctx.fillStyle = colours[TONE[p.wake]];
     (trails.get(p.id) ?? []).forEach(([x, y], i, all) => {
       ctx.globalAlpha = ((i + 1) / all.length) * 0.45;
       ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
     });
     ctx.globalAlpha = 1;
     if (p.id === picked) {
-      ctx.strokeStyle = '#fff';
+      ctx.strokeStyle = ink;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(p.x, p.y, 27, 0, 7);
@@ -125,16 +121,21 @@ function draw(ctx: CanvasRenderingContext2D, s: RadarState, picked: number | nul
     ctx.fill(shape);
     ctx.restore();
     // Labels sit inside the scope whichever edge the aircraft is near
-    const left = p.x > W - 120 * zoom;
+    const left = p.x > W - 150 * zoom;
     ctx.textAlign = left ? 'right' : 'left';
-    ctx.font = `600 ${12.5 * zoom * 1.1}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#dfe9ff';
-    ctx.fillText(p.callsign, p.x + (left ? -24 : 24), p.y - 13 < 14 ? p.y + 26 : p.y - 13);
+    ctx.font = `500 ${14 * zoom}px "Archivo Variable", sans-serif`;
+    ctx.fillStyle = ink;
+    const [labelX, labelY] = [p.x + (left ? -1 : 1) * (6 + 18 * zoom), p.y - 13 < 14 ? p.y + 26 : p.y - 13];
+    ctx.fillText(p.callsign, labelX, labelY);
+    if (p.id === picked) {
+      ctx.fillStyle = mix(ink, base, 0.65);
+      ctx.fillText(aircraftOf(p.callsign), labelX, labelY + 17 * zoom);
+    }
   }
 
   if (s.conflict) {
     const [a, b] = s.conflict;
-    ctx.strokeStyle = '#ff5b6c';
+    ctx.strokeStyle = red;
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.arc((a.x + b.x) / 2, (a.y + b.y) / 2, 44, 0, 7);
@@ -159,7 +160,10 @@ export const Radar: React.FC = () => {
   const pickedRef = useRef<number | null>(null);
   /** The last pointer position that counted, and whether the route has begun. */
   const strokeRef = useRef<{ at: Point; begun: boolean } | null>(null);
+  const paletteRef = useRef<Palette | null>(null);
+  const repaintRef = useRef<(() => void) | null>(null);
   usePlaying(playing);
+  usePalette(canvasRef, paletteRef, repaintRef);
 
   // Picture behind the start button
   useEffect(() => {
@@ -171,7 +175,7 @@ export const Radar: React.FC = () => {
     });
     let demo: RadarState = {
       time: 3, landed: 0, spawned: 3, nextAt: 99, conflict: null,
-      planes: [plane(1, 'Samosa 61', 'Heavy', 110, 130, 0.3), plane(2, 'Verdis 16', 'Light', 610, 110, 2.5), plane(3, 'Chai 89', 'Medium', 600, 400, 3.4)],
+      planes: [plane(1, 'Emirates 61', 'Heavy', 110, 130, 0.3), plane(2, 'Loganair 16', 'Light', 610, 110, 2.5), plane(3, 'IndiGo 89', 'Medium', 600, 400, 3.4)],
     };
     demo = setRoute(demo, 1, [[150, 145], [200, 180], [245, 225], GATE]);
     demo = setRoute(demo, 3, [[520, 390], [400, 400], [290, 370], [215, 320], [225, 270], GATE]);
@@ -181,9 +185,10 @@ export const Radar: React.FC = () => {
         canvas.width = width;
         canvas.height = Math.round((width * H) / W);
       }
-      draw(ctx, demo, null, new Map(), false);
+      if (paletteRef.current) draw(ctx, paletteRef.current, demo, null, new Map(), false);
     };
     paint();
+    repaintRef.current = paint;
     const observer = new ResizeObserver(paint);
     observer.observe(canvas);
     return () => observer.disconnect();
@@ -227,7 +232,10 @@ export const Radar: React.FC = () => {
         const turn = Math.atan2(Math.sin(p.heading - nose), Math.cos(p.heading - nose));
         noses.set(p.id, nose + turn * Math.min(1, dt * 9));
       }
-      draw(ctx, state, pickedRef.current, trails, reduced, noses);
+      repaintRef.current = () => {
+        if (paletteRef.current) draw(ctx, paletteRef.current, state, pickedRef.current, trails, reduced, noses);
+      };
+      repaintRef.current();
       if (state.conflict) {
         const total = state.landed;
         setResult({ landed: total, pair: state.conflict.map((p) => p.callsign).join(' and ') });
@@ -278,7 +286,7 @@ export const Radar: React.FC = () => {
   return (
     <GameLayout
       stage={
-        <div className="relative overflow-hidden rounded-2xl">
+        <div className="scene relative">
           <canvas
             ref={canvasRef}
             width={W}
@@ -314,15 +322,10 @@ export const Radar: React.FC = () => {
             onPointerCancel={release}
           />
           {!playing && (
-            <div className={`absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white ${result ? 'bg-black/65' : 'bg-black/30'}`}>
-              {result && (
-                <div className="animate-line-in" aria-live="polite">
-                  <p className="text-2xl font-black sm:text-4xl">{result.landed === 1 ? '1 aircraft landed' : `${result.landed} aircraft landed`}</p>
-                  <p className="mx-auto mt-1 max-w-md text-sm text-balance sm:text-base">
-                    Then {result.pair} wanted the same piece of sky. The collision alarm sent them apart, and you off shift.
-                  </p>
-                </div>
-              )}
+            <Cover
+              title={result ? (result.landed === 1 ? '1 aircraft landed' : `${result.landed} aircraft landed`) : undefined}
+              note={result && `Then ${result.pair} wanted the same piece of sky. The collision alarm sent them apart, and you off shift.`}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -335,7 +338,7 @@ export const Radar: React.FC = () => {
                 {result ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                 {result ? 'Another shift' : 'Take the scope'}
               </button>
-            </div>
+            </Cover>
           )}
         </div>
       }
@@ -346,7 +349,7 @@ export const Radar: React.FC = () => {
       </div>
       <div className="space-y-2 text-sm leading-relaxed text-secondary">
         <p>
-          <strong className="text-primary">Drag from an aircraft to the yellow gate.</strong> It follows the line you draw and lands by itself. Redraw any time.
+          <strong className="font-medium text-primary">Drag from an aircraft to the yellow gate.</strong> It follows the line you draw and lands by itself. Redraw any time.
         </p>
         <p>Two writers in one place is a race condition. Here it has wings, so keep them apart.</p>
         <p>Blue is light and quick, red is heavy and slow. They will catch each other up.</p>

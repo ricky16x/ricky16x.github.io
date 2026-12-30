@@ -8,24 +8,23 @@ import { usePlaying } from '../../lib/hooks';
 import { sounds } from '../../lib/sound';
 import { awardStars, starsFor } from '../../lib/stars';
 import { PLANE_PATH } from '../Plane';
-import { GameLayout, Stat, StarGoal } from './Layout';
+import { Cover, GameLayout, Stat, StarGoal } from './Layout';
 
 const BEST_KEY = 'ricky16x-baggage-best';
-const INK = '#14172b';
-/** Each destination has a shape as well as a colour, so colour alone never matters. */
+const INK = 'var(--on-line)';
+/** Each destination has a shape as well as a colour, so colour alone never matters. The airlines all fly there. */
 const CITIES = [
-  { code: 'BOM', colour: '#ff6b7a', shape: 'M0-8A8 8 0 1 1 0 8A8 8 0 1 1 0-8Z' },
-  { code: 'BLR', colour: '#5cb0ff', shape: 'M-7-7H7V7H-7Z' },
-  { code: 'GOI', colour: '#ffd640', shape: 'M0-9L9 7H-9Z' },
-  { code: 'CCU', colour: '#4fe097', shape: 'M0-10L10 0L0 10L-10 0Z' },
+  { code: 'BOM', airline: 'Air India', colour: 'var(--l-red)', shape: 'M0-8A8 8 0 1 1 0 8A8 8 0 1 1 0-8Z' },
+  { code: 'BLR', airline: 'IndiGo', colour: 'var(--l-blue)', shape: 'M-7-7H7V7H-7Z' },
+  { code: 'GOI', airline: 'SpiceJet', colour: 'var(--l-yellow)', shape: 'M0-9L9 7H-9Z' },
+  { code: 'CCU', airline: 'Akasa Air', colour: 'var(--l-green)', shape: 'M0-10L10 0L0 10L-10 0Z' },
 ];
-const SHADOW = 'rgb(20 23 43 / 0.45)';
 const path = (belt: number) => `M${BELTS[belt].map((p) => p.join(' ')).join('L')}`;
 
 const Suitcase: React.FC<{ to: number }> = ({ to }) => (
   <g>
-    <path d="M-7-14V-20H7V-14" fill="none" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
-    <rect x="-18" y="-14" width="36" height="28" rx="6" fill={CITIES[to].colour} stroke={INK} strokeWidth="2.5" />
+    <path d="M-7-14V-20H7V-14" fill="none" stroke={CITIES[to].colour} strokeWidth="3" strokeLinejoin="round" />
+    <rect x="-18" y="-14" width="36" height="28" rx="8" fill={CITIES[to].colour} />
     <path d={CITIES[to].shape} fill={INK} />
   </g>
 );
@@ -41,18 +40,19 @@ const Gate: React.FC<{ state: BaggageState; gate: number }> = ({ state, gate }) 
   return (
     <g transform={`translate(0 ${y})`}>
       <g transform={`translate(${640 + slide} 0)`}>
-        <path d={PLANE_PATH} transform="scale(3.1)" fill="#f5f6ff" />
-        <path d="M-27-7.500L-35-19H-42L-37-6ZM-27 7.500L-35 19H-42L-37 6Z" fill={city.colour} />
+        <path d={PLANE_PATH} transform="scale(2.9)" fill="var(--mark)" />
+        <path d="M-27-7.500L-35-19H-42L-37-6ZM-27 7.500L-35 19H-42L-37 6Z" transform="scale(0.94)" fill={city.colour} />
       </g>
-      <rect x="541" y="-21" width="48" height="42" rx="9" fill={missed ? '#ff2f45' : city.colour} stroke={changed ? '#fff' : INK} strokeWidth={changed ? 4 : 2} />
+      <rect x="541" y="-21" width="48" height="42" rx="14" fill={missed ? 'var(--danger-text)' : city.colour} stroke="var(--text-primary)" strokeWidth={changed ? 3 : 0} />
       {missed ? (
-        <path d="M557-8L573 8M573-8L557 8" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+        <path d="M557-8L573 8M573-8L557 8" stroke={INK} strokeWidth="4" strokeLinecap="round" />
       ) : (
         <path d={city.shape} transform="translate(565 0) scale(1.25)" fill={INK} />
       )}
-      <text x="565" y="37" textAnchor="middle" fontSize="14" fontWeight="800" fill="#f5f6ff">{city.code}</text>
+      <text x="565" y="37" textAnchor="middle" fontSize="14" fontWeight="500" fill="var(--text-primary)">{city.code}</text>
+      <text x="640" y="53" textAnchor="middle" fontSize="13" fontWeight="500" fill="var(--text-secondary)">{city.airline}</text>
       {Array.from({ length: PLANE_FULL }, (_, i) => (
-        <circle key={i} cx={545 + i * 10} cy="-31" r="4" fill={i < state.loads[gate] ? city.colour : 'rgb(255 255 255 / 0.2)'} />
+        <circle key={i} cx={545 + i * 10} cy="-31" r="4" fill={i < state.loads[gate] ? city.colour : 'var(--tarmac)'} />
       ))}
     </g>
   );
@@ -135,26 +135,22 @@ export const Baggage: React.FC = () => {
   return (
     <GameLayout
       stage={
-        <div className="relative overflow-hidden rounded-2xl select-none">
-          <svg viewBox={`0 0 ${FIELD.w} ${FIELD.h}`} className="block w-full bg-[#232a52]" role="img" aria-label="A conveyor belt that splits twice, leading to four planes">
-            <rect x="540" width="180" height={FIELD.h} fill="#2f3560" />
+        <div className="scene relative select-none">
+          <svg viewBox={`0 0 ${FIELD.w} ${FIELD.h}`} className="block w-full" role="img" aria-label="A conveyor belt that splits twice, leading to four planes">
             {BELTS.map((_, i) => (
-              <path key={i} d={path(i)} fill="none" stroke={INK} strokeWidth="44" strokeLinejoin="round" strokeLinecap={i < 3 ? 'round' : 'butt'} />
+              <path key={i} d={path(i)} fill="none" stroke={i === 0 || lit.includes(i) ? 'color-mix(in oklab, var(--line) 34%, var(--bg-base))' : 'var(--taxiway)'} strokeWidth="38" strokeLinejoin="round" strokeLinecap={i < 3 ? 'round' : 'butt'} />
             ))}
             {BELTS.map((_, i) => (
-              <path key={i} d={path(i)} fill="none" stroke={i === 0 || lit.includes(i) ? '#5a659f' : '#343c6b'} strokeWidth="36" strokeLinejoin="round" strokeLinecap={i < 3 ? 'round' : 'butt'} />
-            ))}
-            {BELTS.map((_, i) => (
-              <path key={i} d={path(i)} fill="none" stroke={SHADOW} strokeWidth="34" strokeDasharray="3 17" strokeDashoffset={-state.rolled % 20} />
+              <path key={i} d={path(i)} fill="none" stroke="var(--bg-base)" strokeOpacity="0.4" strokeWidth="38" strokeDasharray="1.5 18.5" strokeDashoffset={-state.rolled % 20} />
             ))}
             {[0, 1, 2, 3].map((gate) => (
               <Gate key={gate} state={state} gate={gate} />
             ))}
             {JUNCTIONS.map(([x, y], i) => (
               <g key={i} transform={`translate(${x} ${y})`}>
-                <circle r="30" fill="#f5f6ff" stroke={INK} strokeWidth="3" />
+                <circle r="29" fill="var(--text-primary)" />
                 <g className="junction" style={{ transform: `rotate(${state.up[i] ? -50 : 50}deg)` }}>
-                  <path d="M-13 0H11M2-10L13 0L2 10" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M-13 0H11M2-10L13 0L2 10" fill="none" stroke="var(--bg-base)" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
                 </g>
               </g>
             ))}
@@ -168,8 +164,8 @@ export const Baggage: React.FC = () => {
             })}
             {changing && (
               <g className="animate-backdrop-in">
-                <rect x="20" y="16" width="190" height="38" rx="19" fill="#ffd640" />
-                <text x="115" y="41" textAnchor="middle" fontSize="19" fontWeight="900" fill={INK}>Gate change!</text>
+                <rect x="20" y="16" width="190" height="38" rx="19" fill="var(--text-primary)" />
+                <text x="115" y="41" textAnchor="middle" fontSize="19" fontWeight="500" fill="var(--bg-base)">Gate change</text>
               </g>
             )}
           </svg>
@@ -192,20 +188,15 @@ export const Baggage: React.FC = () => {
               />
             ))}
           {!playing && (
-            <div className={`absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center text-white ${over ? 'bg-black/70' : 'bg-black/45'}`}>
-              {over ? (
-                <div className="animate-line-in" aria-live="polite">
-                  <p className="text-2xl font-black sm:text-4xl">{state.delivered === 1 ? '1 bag made its flight' : `${state.delivered} bags made their flights`}</p>
-                  <p className="mx-auto mt-1 max-w-md text-sm text-balance sm:text-base">Three others are having a lovely holiday without their owners.</p>
-                </div>
-              ) : (
-                <p className="text-lg font-bold text-balance sm:text-2xl">Tap the arrows. Send each bag to the plane with its colour.</p>
-              )}
+            <Cover
+              title={over ? (state.delivered === 1 ? '1 bag made its flight' : `${state.delivered} bags made their flights`) : undefined}
+              note="Three others are having a lovely holiday without their owners."
+            >
               <button type="button" onClick={start} className="btn btn-primary">
                 {over ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" />}
                 {over ? 'Another shift' : 'Start the belt'}
               </button>
-            </div>
+            </Cover>
           )}
         </div>
       }
@@ -217,7 +208,7 @@ export const Baggage: React.FC = () => {
       </div>
       <div className="space-y-2 text-sm leading-relaxed text-secondary">
         <p>
-          <strong className="text-primary">Tap an arrow to turn it.</strong> Bags go the way it points when they reach it. Match the colour and shape.
+          <strong className="font-medium text-primary">Tap an arrow to turn it.</strong> Bags go the way it points when they reach it. Match the colour and shape.
         </p>
         <p>Five bags fill a plane and off it goes. Later on, gates swap when one leaves.</p>
         <p>This is how a router works: read the address, pick the way out, and do it again at the next hop.</p>

@@ -11,59 +11,65 @@
     <title>Page not found | Rounak Dey</title>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <style>
-      :root {
-        color-scheme: dark;
-        --bg: #100d0a; --card: #1b1612; --ink: #f7efe4; --soft: #c4b5a2; --edge: #3b3229;
-        --accent: #ffbd4a; --on-accent: #140f0a;
-      }
+      @font-face { font-family: Archivo; src: url("/assets/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+      :root { color-scheme: dark; --bg: #100d0a; --ink: #f7efe4; --soft: #c4b5a2; --line: 255 173 31; }
       * { box-sizing: border-box; }
       body {
-        display: grid;
-        place-content: center;
-        justify-items: center;
+        position: relative;
         min-height: 100vh;
         margin: 0;
-        padding: 2rem 0;
+        padding: clamp(2rem, 6vw, 4rem) 0 4rem;
         overflow-x: hidden;
         background: var(--bg);
         color: var(--ink);
-        font-family: Overpass, system-ui, -apple-system, "Segoe UI", sans-serif;
-        text-align: center;
+        font-family: Archivo, system-ui, -apple-system, "Segoe UI", sans-serif;
       }
-      h1 { margin: 0; font-size: clamp(6rem, 24vw, 11rem); font-weight: 900; letter-spacing: -0.03em; line-height: 0.95; }
-      .lead { margin: 0.75rem 1rem 0; font-size: clamp(1.4rem, 5vw, 2rem); font-weight: 800; }
-      .note { margin: 0.5rem 1.25rem 0; max-width: 32rem; color: var(--soft); line-height: 1.6; }
-      .hold { display: block; width: min(26rem, 88vw); margin: 1.75rem 0; overflow: visible; }
+      /* The lit horizon from the rest of the site */
+      .horizon {
+        --r: max(6000px, 417vw);
+        position: absolute;
+        inset: clamp(2rem, 17.5vw - 2.2rem, 14rem) 0 auto;
+        height: calc(400px + 4vw);
+        pointer-events: none;
+        background:
+          radial-gradient(circle at 50% calc(160px + var(--r)), transparent calc(var(--r) - 2.8px), rgb(255 255 255 / 0.28) calc(var(--r) - 1.6px), rgb(255 255 255 / 0.8) calc(var(--r) - 0.7px), transparent calc(var(--r) + 0.3px)),
+          radial-gradient(circle at 50% calc(160px + var(--r)), transparent calc(var(--r) - 46px), rgb(var(--line) / 0.055) calc(var(--r) - 22px), rgb(var(--line) / 0.19) calc(var(--r) - 11px), rgb(var(--line) / 0.43) calc(var(--r) - 0.5px), rgb(var(--line) / 0.59) var(--r), rgb(var(--line) / 0.43) calc(var(--r) + 7px), rgb(var(--line) / 0.26) calc(var(--r) + 16px), rgb(var(--line) / 0.15) calc(var(--r) + 30px), rgb(var(--line) / 0.08) calc(var(--r) + 52px), rgb(var(--line) / 0.03) calc(var(--r) + 82px), transparent calc(var(--r) + 150px));
+      }
+      main { position: relative; max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+      h1, h2 { margin: 0; font-weight: 500; }
+      h1 { font-size: clamp(6rem, 21vw, 17rem); letter-spacing: -0.06em; line-height: 0.86; }
+      h2 { font-size: clamp(2.4rem, 4.4vw, 3.9rem); letter-spacing: -0.05em; line-height: 1.04; text-wrap: balance; }
+      .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); align-items: center; gap: 3rem 4rem; margin-top: 9rem; }
+      p { margin: 1.25rem 0 0; color: var(--soft); font-size: 1.25rem; line-height: 1.6; }
+      .hold { display: block; width: 100%; overflow: visible; }
       .hold .plane { offset-path: path('M120 30H360A70 70 0 0 1 360 170H120A70 70 0 0 1 120 30Z'); animation: hold 9s linear infinite; }
-      nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; padding: 0 1rem; }
-      nav a {
-        padding: 0.8rem 1.2rem;
-        border: 2px solid var(--edge);
-        border-radius: 0.7rem;
-        background: var(--card);
-        color: var(--ink);
-        font-weight: 700;
-        text-decoration: none;
-        transition: transform 0.18s ease;
-      }
+      nav { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.75rem; }
+      nav a { padding: 0.85rem 1.5rem; border-radius: 99px; background: #2a2521; color: var(--ink); font-size: 1.06rem; font-weight: 500; text-decoration: none; transition: transform 0.18s ease; }
       nav a:hover { transform: translateY(-2px); }
-      nav a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-      nav a.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+      nav a:focus-visible { outline: 3px solid rgb(var(--line)); outline-offset: 3px; }
+      nav a.primary { background: var(--ink); color: var(--bg); }
       @keyframes hold { to { offset-distance: 100%; } }
       @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
     </style>
   </head>
   <body>
-    <h1>404</h1>
-    <p class="lead">This page isn’t on the chart</p>
-    <p class="note">There’s no page at this address. All 16 shards were checked, so you’ve been put in a holding pattern.</p>
-    <svg class="hold" viewBox="30 10 420 180" aria-hidden="true">
-      <path d="M120 30H360A70 70 0 0 1 360 170H120A70 70 0 0 1 120 30Z" fill="none" stroke="#ffad1f" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round" />
-      <path class="plane" fill="#f7efe4" d="M15 0C15-1.7 12-2.4 8.5-2.4H4L-3-13H-6.4L-3.2-2.3-8.6-2-11.4-6.2H-13.6L-12 0-13.6 6.2H-11.4L-8.6 2-3.2 2.3-6.4 13H-3L4 2.4H8.5C12 2.4 15 1.7 15 0Z" />
-    </svg>
-    <nav aria-label="Ways back">
-      <a class="primary" href="/">Back to home</a>
-      <a href="/projects/">See the projects</a>
-    </nav>
+    <div class="horizon" aria-hidden="true"></div>
+    <main>
+      <h1>404</h1>
+      <div class="row">
+        <div>
+          <h2>This page isn’t on the chart.</h2>
+          <p>There’s no page at this address. All 16 shards were checked, so you’ve been put in a holding pattern.</p>
+          <nav aria-label="Ways back">
+            <a class="primary" href="/">Back to home</a>
+            <a href="/projects/">See the projects</a>
+          </nav>
+        </div>
+        <svg class="hold" viewBox="30 5 420 190" aria-hidden="true">
+          <path d="M120 30H360A70 70 0 0 1 360 170H120A70 70 0 0 1 120 30Z" fill="none" stroke="#ffad1f" stroke-width="2" stroke-dasharray="0.1 8" stroke-linecap="round" />
+          <path class="plane" fill="#f7efe4" d="M15 0C15-1.7 12-2.4 8.5-2.4H4L-3-13H-6.4L-3.2-2.3-8.6-2-11.4-6.2H-13.6L-12 0-13.6 6.2H-11.4L-8.6 2-3.2 2.3-6.4 13H-3L4 2.4H8.5C12 2.4 15 1.7 15 0Z" />
+        </svg>
+      </div>
+    </main>
   </body>
 </html>

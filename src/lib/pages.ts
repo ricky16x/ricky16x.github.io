@@ -4,6 +4,9 @@ import { buildUrl, RouteState } from './browser';
 
 export { buildUrl };
 
+/** The whole portfolio as one page of plain HTML (see plain.ts). */
+export const PLAIN_URL = '/plain/';
+
 export const SITE_URL = 'https://ricky16x.github.io';
 
 export interface PageInfo {
@@ -80,7 +83,7 @@ export const STATIC_ROUTES: RouteState[] = [
   ...GAMES.map((g) => ({ page: 'hangar' as const, game: g.id })),
 ];
 
-const escapeHtml = (s: string) =>
+export const escapeHtml = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The home page's HTML with one page's own title, address and link preview. */
@@ -110,6 +113,7 @@ export function renderPage(html: string, route: RouteState): string {
 }
 
 export function renderSitemap(): string {
-  const urls = [{ page: 'overview' } as RouteState, ...STATIC_ROUTES].map((r) => `  <url><loc>${SITE_URL}${buildUrl(r)}</loc></url>`);
+  const paths = [buildUrl({ page: 'overview' }), ...STATIC_ROUTES.map(buildUrl), PLAIN_URL];
+  const urls = paths.map((path) => `  <url><loc>${SITE_URL}${path}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`;
 }

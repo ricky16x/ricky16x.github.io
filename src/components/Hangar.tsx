@@ -48,16 +48,13 @@ export const Hangar: React.FC<{ game?: GameId; live?: boolean; onNavigate: (rout
 
   return (
     <div ref={root} className="sleek">
-      <section className="line-yellow relative overflow-clip pb-20 lg:pb-28">
-        <Horizon className="top-[28rem]" />
+      <section className={`line-${line} relative overflow-clip pb-20 lg:pb-28`}>
+        <Horizon className="top-[25rem]" />
         <div className="relative mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:pt-12">
           <h1 data-in="up" className="text-[clamp(3.75rem,10.4vw,9.4rem)] leading-[0.92]">
             Hangar<span className="sr-only">: {current.name}</span>
           </h1>
-          <p data-in="up" data-wait="80" className="mt-5 text-[clamp(1.3rem,2vw,1.8rem)] tracking-tight text-secondary">
-            Six small games and ten true stories.
-          </p>
-          <nav aria-label="Games" className="mt-8 mb-5 flex flex-wrap gap-2">
+          <nav aria-label="Games" className="mt-9 mb-6 flex flex-wrap gap-2">
             {GAMES.map((g) => {
               const { Icon, line: own } = GAME[g.id];
               const active = g.id === game;
@@ -76,11 +73,11 @@ export const Hangar: React.FC<{ game?: GameId; live?: boolean; onNavigate: (rout
               );
             })}
           </nav>
-          <section className={`line-${line} as-is surface-card rounded-3xl border p-3 sm:p-5`}>
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <p className="text-lg leading-tight font-extrabold sm:text-xl">{current.tagline}</p>
+          <section className={`line-${line} tint game p-4 sm:p-7`}>
+            <div className="mb-6 flex items-center justify-between gap-4">
+              <h2 className="text-[clamp(1.45rem,3vw,2.3rem)] leading-tight">{current.tagline}</h2>
               <div className="flex shrink-0 items-center gap-4">
-                <p className="hidden text-sm font-bold text-secondary sm:block">
+                <p className="hidden text-sm text-secondary lg:block">
                   {rankFor(total)}, {total} of {STARS_TOTAL} stars
                 </p>
                 <SoundToggle />

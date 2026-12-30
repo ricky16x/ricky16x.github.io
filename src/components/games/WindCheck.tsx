@@ -59,10 +59,10 @@ const Airfield: React.FC<{ round: WindRound; answer: number | null }> = ({ round
       <defs>
         <clipPath id="field"><circle r="104" /></clipPath>
       </defs>
-      <circle r="106" fill="#1d3b34" stroke="var(--border-strong)" strokeWidth="2" />
+      <circle r="106" fill="color-mix(in oklab, var(--line) 4%, var(--bg-base))" />
       <g clipPath="url(#field)">
         {answer !== null && (
-          <g transform={`rotate(${direction})`} stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.5">
+          <g transform={`rotate(${direction})`} stroke="var(--line)" strokeWidth="1.6" strokeLinecap="round" opacity="0.6">
             {Array.from({ length: 11 }, (_, i) => (
               <path key={i} d="M0-120V120" transform={`translate(${-90 + i * 18} 0)`} className="wind-streak" style={{ animationDuration: `${22 / speed}s`, animationDelay: `${-i * 0.37}s` }} />
             ))}
@@ -72,16 +72,15 @@ const Airfield: React.FC<{ round: WindRound; answer: number | null }> = ({ round
           const d = `M${toChart(ends[0]).join(' ')}L${toChart(ends[1]).join(' ')}`;
           return (
             <g key={names.join()}>
-              <path d={d} stroke="#aab2cf" strokeWidth="8.5" />
-              <path d={d} stroke="#3a3f55" strokeWidth="7" />
-              <path d={d} stroke="#f5f6ff" strokeWidth="1" strokeDasharray="5 4" />
+              <path d={d} stroke="color-mix(in oklab, var(--text-primary) 24%, var(--bg-base))" strokeWidth="8" />
+              <path d={d} stroke="var(--text-primary)" strokeWidth="0.8" strokeDasharray="5 4" />
             </g>
           );
         })}
         {placeNames(airport, toChart).map(({ name, x, y }) => (
           <g key={name} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-            {goodNames.has(name) && <rect x="-9.5" y="-6" width="19" height="12" rx="3" fill="#4be393" />}
-            <text textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="800" fill={goodNames.has(name) ? '#0d1130' : '#f5f6ff'}>
+            {goodNames.has(name) && <rect x="-9.5" y="-6" width="19" height="12" rx="6" fill="var(--good-text)" />}
+            <text textAnchor="middle" dominantBaseline="central" fontSize="9" fontWeight="600" fill={goodNames.has(name) ? 'var(--on-line)' : 'var(--text-primary)'}>
               {name}
             </text>
           </g>
@@ -89,19 +88,19 @@ const Airfield: React.FC<{ round: WindRound; answer: number | null }> = ({ round
         {flown && (
           <g transform={`translate(${from.join(' ')}) rotate(${flown.heading})`}>
             <g className={overrun ? 'land-long' : 'land-short'} style={{ '--stop': `${-length * (overrun ? 1 : 0.6)}px` } as React.CSSProperties}>
-              <path d={PLANE_PATH} transform="rotate(-90) scale(0.8)" fill={overrun ? '#ff8592' : '#fff'} stroke="#0d1130" strokeWidth="1" />
+              <path d={PLANE_PATH} transform="rotate(-90) scale(0.8)" fill={overrun ? 'var(--danger-text)' : 'var(--text-primary)'} stroke="var(--bg-base)" strokeWidth="1" />
             </g>
           </g>
         )}
       </g>
       {Array.from({ length: 36 }, (_, i) => (
-        <path key={i} d={i % 9 === 0 ? 'M0-106V-97' : 'M0-106V-102'} transform={`rotate(${i * 10})`} stroke="#f5f6ff" strokeOpacity="0.7" strokeWidth="1.5" />
+        <path key={i} d={i % 9 === 0 ? 'M0-106V-97' : 'M0-106V-102'} transform={`rotate(${i * 10})`} stroke="var(--text-primary)" strokeOpacity={i % 9 === 0 ? 0.9 : 0.35} strokeWidth="1.2" />
       ))}
-      <text y="-90" x="9" textAnchor="middle" fontSize="10" fontWeight="800" fill="#f5f6ff">N</text>
+      <text y="-90" x="9" textAnchor="middle" fontSize="10" fontWeight="600" fill="var(--text-primary)">N</text>
       {answer !== null && (
         <g transform={`rotate(${direction})`} className="animate-backdrop-in" fill="none" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M0-104V-82M-6-89L0-81L6-89" stroke="#0d1130" strokeWidth="8" />
-          <path d="M0-104V-82M-6-89L0-81L6-89" stroke="#ffd640" strokeWidth="3.5" />
+          <path d="M0-104V-82M-6-89L0-81L6-89" stroke="var(--bg-base)" strokeWidth="8" />
+          <path d="M0-104V-82M-6-89L0-81L6-89" stroke="var(--line)" strokeWidth="3.5" />
         </g>
       )}
     </svg>
@@ -257,7 +256,7 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
   if (!round) {
     return (
       <div className="flex min-h-96 flex-col items-center justify-center gap-4 text-center" aria-live="polite">
-        <p className="text-lg font-bold">{failed ? 'The airport list didn’t load.' : 'Getting the airports'}</p>
+        <p className="text-lg font-medium">{failed ? 'The airport list didn’t load.' : 'Getting the airports'}</p>
         {failed && (
           <button type="button" onClick={begin} className="btn btn-primary">
             <RotateCcw className="h-4 w-4" /> Try again
@@ -292,12 +291,12 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
             )}
           </div>
           <div className={`transition-opacity ${loading ? 'pointer-events-none opacity-40' : ''}`} aria-busy={loading}>
-            <p className="text-xl leading-tight font-extrabold">{round.airport.name}</p>
+            <p className="text-3xl leading-tight font-medium tracking-tight">{round.airport.name}</p>
             <p className="mb-3 text-sm text-secondary">
               {airportPlace(round.airport)}. {live === null ? 'Real runways, practice wind.' : 'Real runways, and the wind there right now.'}
             </p>
-            <p className="board rounded-xl px-4 py-3 font-mono font-semibold break-words text-[#ffd640] sm:text-lg">{round.report}</p>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-elevated">
+            <p className="font-mono text-[clamp(1.05rem,2.6vw,1.7rem)] leading-snug font-medium tracking-tight break-words text-accent">{round.report}</p>
+            <div className="mt-3 h-1 overflow-hidden rounded-full">
               {difficulty.seconds && answer === null && (
                 <div key={round.report} className="countdown h-full bg-line" style={{ animationDuration: `${difficulty.seconds}s` }} />
               )}
@@ -306,12 +305,12 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
               {difficulty.diagram || answer !== null ? (
                 <Airfield key={round.report} round={round} answer={answer} />
               ) : (
-                <p className="flex aspect-square w-full max-w-sm items-center justify-center rounded-full border border-dashed border-strong p-8 text-center font-bold text-balance text-secondary">
+                <p className="flex aspect-square w-full max-w-sm items-center justify-center rounded-full border border-dashed border-strong p-8 text-center text-balance text-secondary">
                   No chart from here on. Picture it.
                 </p>
               )}
               <div className="min-w-0">
-                <p className="font-bold">Which runway do you land on?</p>
+                <p className="text-lg font-medium">Which runway do you land on?</p>
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   {round.approaches.map((a, i) => (
                     <button
@@ -319,8 +318,8 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
                       type="button"
                       aria-disabled={answer !== null}
                       onClick={() => choose(i)}
-                      className={`btn min-h-14! px-2! font-mono leading-tight ${a.names.length > 2 ? 'text-base!' : a.names.length > 1 ? 'text-lg!' : 'text-2xl!'} ${
-                        answer === null ? '' : round.good.includes(i) ? 'line-green btn-primary' : i === answer ? 'line-red btn-primary' : 'opacity-50'
+                      className={`btn min-h-14! px-2! tabular-nums leading-tight ${a.names.length > 2 ? 'text-base!' : a.names.length > 1 ? 'text-lg!' : 'text-2xl!'} ${
+                        answer === null ? 'btn-quiet' : round.good.includes(i) ? 'line-green btn-primary' : i === answer ? 'line-red btn-primary' : 'btn-quiet opacity-50'
                       }`}
                     >
                       {approachName(a)}
@@ -330,10 +329,10 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
                 <div aria-live="polite">
                   {answer !== null && (
                     <div className="animate-line-in mt-3">
-                      <p className="text-lg font-extrabold">
+                      <p className="text-2xl leading-tight font-medium tracking-tight">
                         {right ? 'Cleared to land' : answer === TOO_SLOW ? `Timed out. It was ${goodNames}` : `Better on ${goodNames}`}
                       </p>
-                      <p>
+                      <p className="mt-1.5 text-secondary">
                         {approachName(round.approaches[shown])} gives you a {along(winds(shown))}.
                         {!right && answer !== TOO_SLOW && ` On ${approachName(round.approaches[answer])} it’s a ${along(winds(answer))}.`}
                         {right && round.good.length > 1 && ' Other directions were just as good.'}
@@ -367,7 +366,7 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
           {round.decoded.map(([code, meaning]) => (
             <React.Fragment key={code}>
-              <dt className="font-mono font-semibold accent-text">{code}</dt>
+              <dt className="font-mono font-medium accent-text">{code}</dt>
               <dd>{meaning}</dd>
             </React.Fragment>
           ))}

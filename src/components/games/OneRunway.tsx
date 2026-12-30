@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Play, RotateCcw, Shuffle } from 'lucide-react';
 import {
-  GLIDER_CALLSIGN, isTowerOver, makeTraffic, POLICIES, requestRunway, runPolicy, runwayWait, startTower, stepTower, Strip, TowerState,
+  aircraftOf, GLIDER_CALLSIGN, isTowerOver, makeTraffic, POLICIES, requestRunway, runPolicy, runwayWait, startTower, stepTower, Strip, TowerState,
 } from '../../lib/aviation';
 import { foundEgg } from '../../lib/eggs';
 import { usePlaying } from '../../lib/hooks';
@@ -13,17 +13,16 @@ import { GameLayout, Stat, StarGoal } from './Layout';
 const ROLL_SECONDS = 1.5;
 const SIZE: Record<Strip['wake'], number> = { Light: 0.75, Medium: 1.15, Heavy: 1.7 };
 const TONE: Record<Strip['wake'], string> = { Light: 'line-blue', Medium: 'line-green', Heavy: 'line-red' };
-const FILL: Record<Strip['wake'], string> = { Light: '#7dbdff', Medium: '#4fe097', Heavy: '#ff8592' };
 /** Enough places that the board rarely has to grow. */
 const PLACES = 9;
 const newSeed = () => Math.floor(Math.random() * 1e9);
 
 /** An aircraft waiting its turn, with the number that clears it. */
 const Waiting: React.FC<{ strip: Strip; x: number; y: number; turn?: number; linedUp: boolean; urgent: boolean }> = ({ strip, x, y, turn = 0, linedUp, urgent }) => (
-  <g className="waiting" style={{ transform: `translate(${x}px, ${y}px)` }}>
-    {(linedUp || urgent) && <circle r="21" fill="none" stroke={linedUp ? '#ffd640' : '#ff5b6c'} strokeWidth="2.5" />}
-    <path d={PLANE_PATH} transform={`rotate(${turn}) scale(${0.7 + SIZE[strip.wake] * 0.38})`} fill={FILL[strip.wake]} />
-    <text y="-23" textAnchor="middle" fontSize="13" fontWeight="800" fill="#f5f6ff">{strip.slot + 1}</text>
+  <g className={`waiting ${TONE[strip.wake]}`} style={{ transform: `translate(${x}px, ${y}px)` }}>
+    {(linedUp || urgent) && <circle r="21" fill="none" stroke={linedUp ? 'var(--text-primary)' : 'var(--danger-text)'} strokeWidth="2" />}
+    <path d={PLANE_PATH} transform={`rotate(${turn}) scale(${0.7 + SIZE[strip.wake] * 0.38})`} fill="var(--line)" />
+    <text y="-23" textAnchor="middle" fontSize="14" fontWeight="500" fill="var(--text-primary)">{strip.slot + 1}</text>
   </g>
 );
 
@@ -35,6 +34,7 @@ const Runway: React.FC<{ state: TowerState }> = ({ state }) => {
   const since = last ? state.time - last.at : 99;
   const t = since / ROLL_SECONDS;
   const locked = state.strips.length > 0 && state.strips.every((s) => runwayWait(state, s) > 0);
+  const signal = locked ? 'var(--danger-text)' : 'var(--good-text)';
   // Wake left behind by the last aircraft, fading as it settles
   const wake = last ? Math.max(0, 1 - since / { Light: 1.6, Medium: 4.5, Heavy: 6.5 }[last.strip.wake]) : 0;
   let plane = null;
@@ -46,48 +46,37 @@ const Runway: React.FC<{ state: TowerState }> = ({ state }) => {
     const lift = landing ? Math.max(0, 1 - t * 5) : Math.max(0, (t - 0.65) * 2.9);
     const size = SIZE[last.strip.wake];
     plane = (
-      <g opacity={landing ? Math.min(1, (1 - t) * 5) : 1}>
-        <path d={PLANE_PATH} transform={`translate(${x + 5 + lift * 10} ${52 + lift * 22}) scale(${size})`} fill="#000" opacity="0.35" />
-        <path d={PLANE_PATH} transform={`translate(${x} 50) scale(${size * (1 + lift * 0.35)})`} fill="#fff" />
+      <g className={TONE[last.strip.wake]} opacity={landing ? Math.min(1, (1 - t) * 5) : 1}>
+        <path d={PLANE_PATH} transform={`translate(${x + 5 + lift * 10} ${52 + lift * 22}) scale(${size})`} fill="var(--text-primary)" opacity="0.12" />
+        <path d={PLANE_PATH} transform={`translate(${x} 50) scale(${size * (1 + lift * 0.35)})`} fill="var(--line)" />
       </g>
     );
   }
   return (
     <svg viewBox="-200 -24 1000 206" className="block w-full" aria-hidden="true">
-      <rect x="-200" y="-24" width="1000" height="206" fill="#1d3b34" />
-      {/* Mown grass, the taxiway and the way onto the runway */}
-      {Array.from({ length: 10 }, (_, i) => (
-        <rect key={i} x={-200 + i * 100} y="-24" width="50" height="206" fill="#fff" opacity="0.025" />
+      {/* The taxiway, the stop line and the runway */}
+      <path d="M62 50V142H800" fill="none" stroke="var(--taxiway)" strokeWidth="36" strokeLinejoin="round" />
+      <path d="M43 90H81" stroke={signal} strokeWidth="3" strokeLinecap="round" />
+      <path d="M-200 50H30" stroke="var(--mark)" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="1 9" opacity="0.7" />
+      <rect x="40" y="22" width="720" height="56" rx="6" fill="var(--tarmac)" />
+      {Array.from({ length: 5 }, (_, i) => (
+        <rect key={i} x="52" y={29.5 + i * 9.2} width="24" height="3.5" rx="1" fill="var(--mark)" />
       ))}
-      <path d="M62 50V142H800" fill="none" stroke="#3a4052" strokeWidth="38" strokeLinejoin="round" />
-      <path d="M62 78V142H800" fill="none" stroke="#ffd640" strokeWidth="1.6" strokeDasharray="10 8" opacity="0.7" />
-      <path d="M43 88H81" stroke={locked ? '#ff5b6c' : '#4be393'} strokeWidth="4" />
-      <path d="M-200 50H30" stroke="#f5f6ff" strokeWidth="1.5" strokeDasharray="3 9" opacity="0.45" />
-      <rect x="40" y="22" width="720" height="56" rx="3" fill="#2b2f3f" />
-      {Array.from({ length: 6 }, (_, i) => (
-        <rect key={i} x="50" y={27 + i * 8.2} width="30" height="4.5" fill="#f5f6ff" />
-      ))}
-      <text x="104" y="50" transform="rotate(90 104 50)" textAnchor="middle" dominantBaseline="central" fill="#f5f6ff" fontSize="24" fontWeight="800">09</text>
-      <path d="M140 50H740" stroke="#f5f6ff" strokeWidth="3" strokeDasharray="30 22" />
+      <text x="103" y="50" transform="rotate(90 103 50)" textAnchor="middle" dominantBaseline="central" fill="var(--mark)" fontSize="24" fontWeight="500">09</text>
+      <path d="M140 50H740" stroke="var(--mark)" strokeWidth="2" strokeDasharray="30 22" />
       {wake > 0 && last && (
-        <g fill="none" stroke="#b7bfea" strokeWidth="3" opacity={wake * 0.75}>
+        <g className={TONE[last.strip.wake]} fill="none" stroke="var(--line)" strokeWidth="2.2" opacity={wake * 0.8}>
           {Array.from({ length: 9 }, (_, i) => {
             const r = 5 * SIZE[last.strip.wake] * (1.6 - wake * 0.6);
-            return (
-              <g key={i}>
-                <circle cx={170 + i * 66} cy={50 - 9 * SIZE[last.strip.wake]} r={r} strokeDasharray={`${r * 4.2} 9`} transform={`rotate(${state.time * 260} ${170 + i * 66} ${50 - 9 * SIZE[last.strip.wake]})`} />
-                <circle cx={170 + i * 66} cy={50 + 9 * SIZE[last.strip.wake]} r={r} strokeDasharray={`${r * 4.2} 9`} transform={`rotate(${-state.time * 260} ${170 + i * 66} ${50 + 9 * SIZE[last.strip.wake]})`} />
-              </g>
-            );
+            return [-1, 1].map((side) => {
+              const [x, y] = [170 + i * 66, 50 + side * 9 * SIZE[last.strip.wake]];
+              return <circle key={`${i}${side}`} cx={x} cy={y} r={r} strokeDasharray={`${r * 4.2} 9`} transform={`rotate(${-side * state.time * 260} ${x} ${y})`} />;
+            });
           })}
         </g>
       )}
-      {Array.from({ length: 19 }, (_, i) => (
-        <g key={i} fill={locked ? '#ff5b6c' : '#4be393'}>
-          <circle cx={44 + i * 39.5} cy="16" r="2.6" />
-          <circle cx={44 + i * 39.5} cy="84" r="2.6" />
-        </g>
-      ))}
+      {/* Edge lights: red while the lock is held */}
+      <path d="M44 16H756M44 84H756" stroke={signal} strokeWidth="4" strokeLinecap="round" strokeDasharray="0 39.5" />
       {queue('arrival').map((s, i) => (
         <Waiting key={s.id} strip={s} x={-2 - i * 47} y={50} {...marks(s)} />
       ))}
@@ -108,7 +97,7 @@ const Results: React.FC<{ seed: number; moved: number }> = ({ seed, moved }) => 
   const beaten = rows.filter((r) => !r.you && r.moved < moved).length;
   return (
     <div className="animate-line-in" aria-live="polite">
-      <p className="text-xl font-extrabold">
+      <p className="text-3xl leading-tight font-medium tracking-tight">
         {['No algorithm was harmed in that shift', 'You beat one algorithm', 'You beat two algorithms', 'You beat every algorithm'][beaten]}
       </p>
       <p className="text-secondary">The same {total} aircraft, handled by you and by three scheduling rules.</p>
@@ -116,14 +105,14 @@ const Results: React.FC<{ seed: number; moved: number }> = ({ seed, moved }) => 
         {rows.map((r) => (
           <li key={r.name} className={r.you ? '' : 'line-blue'}>
             <p className="flex items-baseline justify-between gap-3">
-              <span className="font-bold">
+              <span className="font-medium">
                 {r.name} {r.rule && <span className="text-sm font-normal text-secondary">{r.rule}</span>}
               </span>
-              <span className="font-mono font-semibold">
+              <span className="font-medium tabular-nums">
                 {r.moved}/{total}
               </span>
             </p>
-            <span className="mt-1 block h-3 rounded-full bg-elevated">
+            <span className="mt-1 scene block h-3 rounded-full!">
               <span className={`animate-grow-x block h-full rounded-full bg-line ${r.you ? '' : 'opacity-50'}`} style={{ width: `${(r.moved / total) * 100}%` }} />
             </span>
           </li>
@@ -204,7 +193,7 @@ export const OneRunway: React.FC = () => {
     <GameLayout
       stage={
         <>
-          <div className="overflow-hidden rounded-2xl">
+          <div className="scene">
             <Runway state={state} />
           </div>
           <div className="mt-3 lg:min-h-76">
@@ -214,7 +203,7 @@ export const OneRunway: React.FC = () => {
               <ul className="grid grid-cols-2 content-start gap-2 xl:grid-cols-3" aria-label="Waiting for the runway">
                 {Array.from({ length: Math.max(PLACES, ...state.strips.map((s) => s.slot + 1)) }, (_, slot) => {
                   const s = state.strips.find((x) => x.slot === slot);
-                  if (!s) return <li key={slot} aria-hidden="true" className="min-h-19 rounded-xl border border-dashed border-subtle opacity-50 lg:min-h-16" />;
+                  if (!s) return <li key={slot} aria-hidden="true" className="min-h-20 rounded-2xl bg-ground opacity-45" />;
                   const wait = runwayWait(state, s);
                   const left = s.deadline - state.time;
                   const urgent = left < 4;
@@ -232,27 +221,24 @@ export const OneRunway: React.FC = () => {
                         onClick={(e) => {
                           if (live && e.detail === 0) clear(s.id);
                         }}
-                        aria-label={`${s.callsign}, ${s.wake} ${s.kind}. ${linedUp ? 'Lined up' : 'Clear for the runway'}`}
-                        className={`strip-in relative flex min-h-19 w-full touch-manipulation items-center gap-x-2.5 max-sm:flex-wrap overflow-hidden rounded-xl border border-l-[10px] px-2 py-1.5 text-left select-none active:scale-[0.97] lg:min-h-16 ${
-                          linedUp ? 'accent-border accent-bg-soft' : live && wait === 0 ? 'accent-border bg-elevated' : 'border-subtle border-l-line! bg-elevated'
-                        }`}
+                        aria-label={`${s.callsign}, ${aircraftOf(s.callsign)}, ${s.wake} ${s.kind}. ${linedUp ? 'Lined up' : 'Clear for the runway'}`}
+                        className={`strip-in flight-strip relative flex min-h-20 w-full touch-manipulation items-start gap-x-2.5 overflow-hidden rounded-2xl px-3.5 py-2.5 text-left leading-tight select-none active:scale-[0.97] max-sm:flex-wrap ${linedUp ? 'is-next' : ''}`}
                       >
-                        <span className="hidden w-3 font-mono text-sm text-secondary lg:block">{slot + 1}</span>
+                        <span className="hidden text-accent tabular-nums lg:block">{slot + 1}</span>
                         <span className="min-w-0 flex-1 max-sm:basis-full">
-                          <span className="block truncate leading-tight font-extrabold">{s.callsign}</span>
-                          <span className="block text-xs leading-tight text-secondary sm:text-sm">
-                            {s.callsign === GLIDER_CALLSIGN ? 'Heavy, no fuel!' : `${s.wake} ${s.kind}`}
-                          </span>
+                          <span className="block truncate font-medium">{s.callsign}</span>
+                          <span className="block truncate text-sm text-secondary">{aircraftOf(s.callsign)}</span>
+                          <span className="block truncate text-sm text-accent">{s.callsign === GLIDER_CALLSIGN ? 'Heavy, no fuel!' : `${s.wake} ${s.kind}`}</span>
                         </span>
-                        <span className="text-right font-mono text-xs leading-snug max-sm:flex max-sm:w-full max-sm:justify-between sm:text-sm">
-                          <span className={`block font-semibold ${linedUp ? 'accent-text' : wait > 0 ? 'text-secondary' : 'text-good'}`}>
+                        <span className="text-right text-sm tabular-nums max-sm:flex max-sm:w-full max-sm:justify-between">
+                          <span className={`block font-medium ${linedUp ? 'text-primary' : wait > 0 ? 'text-secondary' : 'text-good'}`}>
                             {linedUp ? `next ${wait.toFixed(1)}` : wait > 0 ? `wait ${wait.toFixed(1)}` : 'clear'}
                           </span>
-                          <span className={urgent ? 'font-semibold text-danger' : 'text-secondary'}>{Math.ceil(left)}s left</span>
+                          <span className={urgent ? 'font-medium text-danger' : 'text-secondary'}>{Math.ceil(left)}s left</span>
                         </span>
                         <span
                           aria-hidden="true"
-                          className={`absolute bottom-0 left-0 h-1 w-full origin-left ${urgent ? 'bg-danger' : 'bg-line'}`}
+                          className={`absolute bottom-0 left-0 h-[3px] w-full origin-left ${urgent ? 'bg-danger' : 'bg-line'}`}
                           style={{ transform: `scaleX(${left / (s.deadline - s.appears)})` }}
                         />
                       </button>
@@ -277,7 +263,7 @@ export const OneRunway: React.FC = () => {
             {over ? 'New shift' : 'Open the tower'}
           </button>
           {over && (
-            <button type="button" onClick={() => start(seed)} className="btn flex-1">
+            <button type="button" onClick={() => start(seed)} className="btn btn-quiet flex-1">
               <RotateCcw className="h-4 w-4" /> Same traffic
             </button>
           )}
