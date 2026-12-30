@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowRight, RadioTower, RotateCcw } from 'lucide-react';
 import { safeGetStorage, safeSetStorage } from '../../lib/browser';
 import {
-  Airport, AIRPORT_SOURCE, airportPlace, Approach, approachName, fitField, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirports,
-  pickAirports, WindRound,
+  Airport, AIRPORT_SOURCE, airportPlace, Approach, approachName, fitField, kilometres, loadAirports, makePracticeRound, makeRound, MAP_SOURCE,
+  nearestAirports, pickAirports, WindRound,
 } from '../../lib/airfield';
 import { windComponents, windDifficulty } from '../../lib/aviation';
 import { sounds } from '../../lib/sound';
@@ -17,8 +17,8 @@ const BEST_KEY = 'ricky16x-wind-check-best';
 const TOO_SLOW = -1;
 /** Airports asked about at a time in live mode. */
 const BATCH = 14;
-/** Beyond this the visitor's city and its airport can have different wind. */
-const SAME_WIND_KM = 60;
+/** Beyond this an airport gets its own wind instead of the city's. The weather model's grid is about this fine. */
+const SAME_WIND_KM = 15;
 /** How many airports near the visitor to try before going round the world. */
 const NEARBY = 10;
 
@@ -376,8 +376,12 @@ export const WindCheck: React.FC<{ live?: boolean }> = ({ live: startLive = fals
         Runways from{' '}
         <a href={AIRPORT_SOURCE.url} target="_blank" rel="noreferrer" className="underline hover:text-primary">
           {AIRPORT_SOURCE.label}
-        </a>
-        , live wind from{' '}
+        </a>{' '}
+        and ©{' '}
+        <a href={MAP_SOURCE.url} target="_blank" rel="noreferrer" className="underline hover:text-primary">
+          {MAP_SOURCE.label}
+        </a>{' '}
+        contributors, live wind from{' '}
         <a href={WEATHER_SOURCE.url} target="_blank" rel="noreferrer" className="underline hover:text-primary">
           {WEATHER_SOURCE.label}
         </a>

@@ -138,7 +138,7 @@ const Hero: React.FC<Pick<OverviewPageProps, 'onNavigate'> & { sky: React.Ref<HT
           </a>
         </p>
       </div>
-      <div className="relative mx-auto mt-auto flex w-full max-w-6xl px-4 pt-40 pb-28 sm:px-6 lg:justify-end lg:pb-6">
+      <div className="relative mx-auto mt-auto flex w-full max-w-6xl px-4 pt-40 pb-28 sm:px-6 lg:justify-end lg:pt-28 lg:pb-6">
         <LiveWeather onNavigate={onNavigate} />
       </div>
     </section>

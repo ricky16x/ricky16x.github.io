@@ -2,9 +2,11 @@ import type { Rng } from './aviation';
 import { windComponents } from './aviation';
 import { describeSky, Place, Weather } from './weather';
 
-// Wind Check's airports. Layouts are real: OurAirports lists where both ends of every runway are.
+// Wind Check's airports. Layouts are real: OurAirports lists where both ends of every runway are, and
+// OpenStreetMap fills in Indian airports it doesn't cover.
 
 export const AIRPORT_SOURCE = { label: 'OurAirports', url: 'https://ourairports.com/data/' };
+export const MAP_SOURCE = { label: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright' };
 
 export interface Runway {
   /** Painted at each end: the low number first. */
@@ -14,10 +16,13 @@ export interface Runway {
 }
 
 export interface Airport extends Place {
+  /** Four letters, or OurAirports' own label for the small Indian fields that have none. */
   icao: string;
   city: string;
   country: string;
   large: boolean;
+  /** A small field without passenger flights. */
+  airstrip: boolean;
   runways: Runway[];
 }
 
@@ -43,9 +48,9 @@ export interface WindRound {
   decoded: [code: string, meaning: string][];
 }
 
-type Row = [icao: string, name: string, city: string, country: string, lat: number, lon: number, large: number, runways: [string, string, number, number, number, number][]];
+type Row = [icao: string, name: string, city: string, country: string, lat: number, lon: number, size: number, runways: [string, string, number, number, number, number][]];
 
-export function readAirport([icao, name, city, country, lat, lon, large, runways]: Row): Airport {
+export function readAirport([icao, name, city, country, lat, lon, size, runways]: Row): Airport {
   return {
     icao,
     name,
@@ -53,7 +58,8 @@ export function readAirport([icao, name, city, country, lat, lon, large, runways
     country,
     lat,
     lon,
-    large: large === 1,
+    large: size === 1,
+    airstrip: size === -1,
     runways: runways.map(([low, high, x1, y1, x2, y2]) => ({ names: [low, high], ends: [[x1, y1], [x2, y2]] })),
   };
 }
@@ -108,11 +114,13 @@ export function kilometres(a: Pick<Place, 'lat' | 'lon'>, b: Pick<Place, 'lat' |
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-/** Airports to try for a place, best first: a large one if it is close, then simply by distance. */
+/** Airports to try for a place, best first: a large one if it is close, then by distance, with airstrips after any proper airport within reach. */
 export function nearestAirports(airports: Airport[], place: Place, count: number): Airport[] {
   const near = airports.map((airport) => ({ airport, km: kilometres(airport, place) })).sort((a, b) => a.km - b.km);
   const main = near.find(({ airport, km }) => airport.large && km < 60);
-  return (main ? [main, ...near.filter((n) => n !== main)] : near).slice(0, count).map(({ airport }) => airport);
+  const proper = near.filter((n) => n !== main && !n.airport.airstrip && n.km < 150);
+  const rest = near.filter((n) => n !== main && !proper.includes(n));
+  return [...(main ? [main] : []), ...proper, ...rest].slice(0, count).map(({ airport }) => airport);
 }
 
 /**
@@ -134,6 +142,9 @@ export function makeRound(airport: Airport, weather: Weather, now: Date): WindRo
   const wind = `${String(direction).padStart(3, '0')}${two(speed)}${gust ? `G${gust}` : ''}KT`;
   const temperature = Math.round(weather.temperature);
   const pressure = Math.round(weather.pressure);
+  // ZZZZ is what pilots file for a field without a code
+  const coded = /^[A-Z][A-Z0-9]{3}$/.test(airport.icao);
+  const code = coded ? airport.icao : 'ZZZZ';
   return {
     airport,
     approaches,
@@ -141,9 +152,9 @@ export function makeRound(airport: Airport, weather: Weather, now: Date): WindRo
     direction,
     speed,
     gust,
-    report: `${airport.icao} ${time} ${wind} ${signed(temperature)} Q${pressure}`,
+    report: `${code} ${time} ${wind} ${signed(temperature)} Q${pressure}`,
     decoded: [
-      [airport.icao, `${airport.name}, ${airportPlace(airport)}`],
+      [code, `${airport.name}, ${airportPlace(airport)}${coded ? '' : '. It has no code of its own'}`],
       [time, `Day ${now.getUTCDate()}, ${two(now.getUTCHours())}:${two(now.getUTCMinutes())} UTC`],
       [wind, `Wind from ${String(direction).padStart(3, '0')}° at ${speed} knots${gust ? `, gusting ${gust}` : ''}`],
       [signed(temperature), `${temperature} °C, ${describeSky(weather.code, weather.isDay)}`],
@@ -158,10 +169,22 @@ export const isInteresting = (a: Airport) => {
   return a.large && ways.length >= 4 && ways.length <= 8 && ways.some((x) => turn(x.heading, ways[0].heading) > 25 && turn(x.heading, ways[0].heading) < 155);
 };
 
-/** A few different airports, picked at random. */
+/** Every airport in India, single runway or not, so new ones like Nashik, Shirdi and Navi Mumbai turn up too. */
+export const isHome = (a: Airport) => a.country === 'IN';
+const HOME_SHARE = 0.4;
+/** Of those, how many are big ones, since the small airstrips far outnumber them. */
+const HOME_LARGE_SHARE = 0.6;
+
+/** A few different airports, picked at random: some from India, the rest from anywhere the runways are tricky. */
 export function pickAirports(airports: Airport[], count: number, rng: Rng): Airport[] {
-  const pool = airports.filter(isInteresting);
-  return Array.from({ length: Math.min(count, pool.length) }, () => pool.splice(Math.floor(rng() * pool.length), 1)[0]);
+  const homeLarge = airports.filter((a) => isHome(a) && a.large);
+  const homeSmall = airports.filter((a) => isHome(a) && !a.large);
+  const abroad = airports.filter((a) => isInteresting(a) && !isHome(a));
+  return Array.from({ length: Math.min(count, homeLarge.length + homeSmall.length + abroad.length) }, () => {
+    const pools = rng() < HOME_SHARE ? (rng() < HOME_LARGE_SHARE ? [homeLarge, homeSmall, abroad] : [homeSmall, homeLarge, abroad]) : [abroad, homeLarge, homeSmall];
+    const pool = pools.find((p) => p.length > 0)!;
+    return pool.splice(Math.floor(rng() * pool.length), 1)[0];
+  });
 }
 
 /** A real airport in weather made up for practice, with one direction clearly best. */

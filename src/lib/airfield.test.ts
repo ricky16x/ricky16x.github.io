@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Airport, approachesOf, approachName, isInteresting, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirports, pickAirports } from './airfield';
+import { Airport, approachesOf, approachName, isHome, isInteresting, kilometres, loadAirports, makePracticeRound, makeRound, nearestAirports, pickAirports } from './airfield';
 import { seededRng, windComponents } from './aviation';
 import { NEW_DELHI, Weather } from './weather';
 
@@ -24,6 +24,23 @@ describe('real airports', () => {
     expect(approachesOf(find('KJFK')).map(approachName)).toEqual(['04L / 04R', '13L / 13R', '22L / 22R', '31L / 31R']);
   });
 
+  it('has India’s newer airports, and practises at them', () => {
+    const single: [string, string[]][] = [['VAOZ', ['09', '27']], ['VASD', ['09', '27']], ['VANM', ['08', '26']], ['VIND', ['10', '28']], ['VOGA', ['10', '28']], ['VEAY', ['11', '29']], ['VOKN', ['07', '25']], ['VAJL', ['09', '27']], ['VIMB', ['12', '30']], ['VEJR', ['06', '24']], ['VOSH', ['08', '26']], ['VAJJ', ['08', '16', '26', '34']], ['IN-0024', ['11', '29']]];
+    for (const [icao, ways] of single) expect(find(icao) && approachesOf(find(icao)).map(approachName), icao).toEqual(ways);
+    expect(approachesOf(find('VOMM')).map(approachName)).toEqual(['07', '12', '25', '30']);
+    expect(airports.filter(isHome).length).toBeGreaterThan(290);
+    for (const a of airports.filter(isHome)) {
+      const names = a.runways.flatMap((r) => r.names);
+      expect(new Set(names).size, a.icao).toBe(names.length);
+      // India's magnetic north is almost true north, so numbers and headings have to match closely
+      for (const way of approachesOf(a)) expect(Math.abs(((way.heading - parseInt(way.names[0], 10) * 10 + 540) % 360) - 180), `${a.icao} ${way.names[0]}`).toBeLessThan(21);
+    }
+    expect(makeRound(find('IN-0024'), weather(110, 9), now)!.report).toMatch(/^ZZZZ /);
+    const rng = seededRng(3);
+    const seen = new Set(Array.from({ length: 60 }, () => pickAirports(airports, 14, rng).map((a) => a.icao)).flat());
+    for (const icao of ['VAOZ', 'VASD', 'VANM']) expect(seen).toContain(icao);
+  });
+
   it('points every runway the way its number says, allowing for magnetic north', () => {
     const off = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
     // Magnetic north strays much further from true north near the poles
@@ -36,6 +53,10 @@ describe('real airports', () => {
     const near = (name: string, lat: number, lon: number, count = 1) => nearestAirports(airports, { name, lat, lon }, count).map((a) => a.icao);
     expect(near('New Delhi', NEW_DELHI.lat, NEW_DELHI.lon)).toEqual(['VIDP']);
     expect(near('Lucknow', 26.84, 80.92)).toEqual(['VILK']);
+    expect(near('Nashik', 20, 73.79)).toEqual(['VAOZ']);
+    expect(near('Shirdi', 19.77, 74.48)).toEqual(['VASD']);
+    // Bhilai's own airstrip is closer, but Raipur is where you would land
+    expect(near('Bhilai', 21.21, 81.38)).toEqual(['VERP']);
     // A town with no airport of its own, and the order to try others in
     expect(near('Agra side village', 27.3, 78.4, 3)).toHaveLength(3);
     const bern = nearestAirports(airports, { name: 'Bern', lat: 46.95, lon: 7.45 }, 10);
@@ -61,7 +82,7 @@ describe('real airports', () => {
       const winds = r.approaches.map((a) => windComponents(a.heading, r.direction, r.speed).headwind);
       expect(r.good).toHaveLength(1);
       expect(winds[r.good[0]]).toBe(Math.max(...winds));
-      expect(isInteresting(r.airport)).toBe(true);
+      expect(isInteresting(r.airport) || isHome(r.airport)).toBe(true);
       seen.add(r.airport.icao);
     }
     expect(seen.size).toBeGreaterThan(60);

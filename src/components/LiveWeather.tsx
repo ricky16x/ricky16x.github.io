@@ -113,11 +113,16 @@ export const LiveWeather: React.FC<{ onNavigate: (route: RouteState) => void }> 
   const sky = `${weather.place.name}, ${describeSky(weather.code, weather.isDay)}`;
   return (
     <section aria-label={`Weather in ${weather.place.name}`} className="animate-pop-in flex items-center gap-3.5">
-      <span title={sky} className="weather-drift">
-        <WeatherIcon code={weather.code} isDay={weather.isDay} className="h-11 w-11 stroke-[1.6]" />
-        <span className="sr-only">{sky}</span>
-      </span>
-      <span className="text-5xl leading-none font-semibold tracking-tight">{Math.round(weather.temperature)}°</span>
+      <div className="max-w-34 shrink-0 sm:max-w-52">
+        <div className="flex items-center gap-3.5">
+          <span title={sky} className="weather-drift">
+            <WeatherIcon code={weather.code} isDay={weather.isDay} className="h-11 w-11 stroke-[1.6]" />
+            <span className="sr-only">{sky}</span>
+          </span>
+          <span className="text-5xl leading-none font-semibold tracking-tight">{Math.round(weather.temperature)}°</span>
+        </div>
+        <p aria-hidden="true" className="mt-2 text-[0.88rem] leading-tight font-semibold break-words sm:text-lg">{weather.place.name}</p>
+      </div>
       <div>
         <Readings weather={weather} />
         <RouteLink
